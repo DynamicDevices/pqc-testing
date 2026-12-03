@@ -1,0 +1,19 @@
+{
+  "owner": "DynamicDevices",
+  "name": "pqc-testing",
+  "visibility": "public",
+  "description": "Reproducible post-quantum cryptography tests for Zephyr, MQTT over TLS, and HTTPS.",
+  "license": "MIT",
+  "topics": [
+    "pqc",
+    "post-quantum-cryptography",
+    "zephyr",
+    "mosquitto",
+    "mqtt",
+    "tls",
+    "https",
+    "embedded-security",
+    "ml-kem",
+    "ml-dsa"
+  ]
+}

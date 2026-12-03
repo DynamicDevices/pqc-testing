@@ -1,0 +1,12 @@
+# Generated builds, environments, and runtime secrets are not public source.
+.venv/
+__pycache__/
+build*/
+*.log
+*.key
+*.p12
+*.pfx
+*.csr
+.env
+secrets/
+certs/private/
