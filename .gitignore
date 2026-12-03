@@ -10,3 +10,6 @@ build*/
 .env
 secrets/
 certs/private/
+vendor/
+zephyr-workspace/
+results.json
