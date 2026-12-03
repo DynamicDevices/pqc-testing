@@ -1,7 +1,11 @@
 # Test a running strict-PQC lab
 
 `server_test.py` prints a table of 16 tests, their observations and what each
-result means. Only run it against a lab you are authorised to test. It publishes
+result means. HTTPS and MQTTS/MQTT have separate sections, with a colour-coded
+summary at the top. Each test has a result/name/timing row, followed by wrapped
+`Observed` and `Means` lines. Expected rejections are explicitly labelled.
+Output fits the terminal width (40–120 columns). Only run it against a lab you
+are authorised to test. It publishes
 a small message on a unique `lab/pqc-check/…` topic and attempts a forbidden
 publish. Do not point it at a production broker.
 
@@ -35,9 +39,29 @@ mechanism; do not put its value in shell command history. A command-line
 read/write access to `lab/#`, but no access to `forbidden/#`.
 
 Use `--openssl /path/to/openssl` for a specific executable. Add `--json` for
-structured results and environment versions, without credentials.
+structured results, environment versions and verified endpoint/certificate
+details, without credentials. Existing `environment` and `tests` fields are
+retained; `endpoints` is an additional field.
 Exit codes: **0** all pass; **1** a behaviour failed; **2** setup, transport or
 client errors (including runs which also have failures).
+
+## Colours, protocols and certificates
+
+Interactive terminals use green **PASS**, red **FAIL**, amber **ERROR** and cyan
+section headings. Status words remain visible without colour. Redirection,
+`NO_COLOR` and `TERM=dumb` disable automatic colour. Override with
+`--color always` or `--color never`; `--json` never contains colour escapes.
+
+Each endpoint shows the observed application protocol (HTTP version/status or
+MQTT5/QoS1), TLS version, cipher, hybrid key exchange and TLS handshake signature.
+Certificate information comes from the actual CA/name-verified Python TLS peer:
+subject, issuer, DNS SANs, public-key algorithm, certificate-signature algorithm,
+validity dates, full days remaining and full leaf SHA256 fingerprint. The TLS
+handshake signature and X.509 certificate signature are labelled separately.
+If both endpoints present the same leaf, its details are shown once and the
+other endpoint references it. Missing verified information is not filled in
+from an expected/configured profile. This is leaf inspection, not a complete
+certificate-chain or revocation audit.
 
 ## Reading the results
 
