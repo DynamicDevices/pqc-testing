@@ -1,0 +1,2 @@
+pyelftools==0.33
+west==1.5.0

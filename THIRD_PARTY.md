@@ -2,7 +2,7 @@
 
 The MIT licence at the repository root covers Dynamic Devices' original code
 and documentation. It does not relicense dependencies or their source code.
-No third-party source is included in this initial metadata-only candidate.
+Third-party source is fetched separately and excluded from this repository.
 
 The experiments use:
 
@@ -13,6 +13,9 @@ The experiments use:
 - [OpenSSL](https://github.com/openssl/openssl), version 3.5.5.
 - [Mosquitto](https://github.com/eclipse-mosquitto/mosquitto), version 2.0.22
   in the local broker attempt; that attempt did not complete successfully.
+  The deployed lab uses Debian Mosquitto2.0.21 with OpenSSL3.5.9; the live Python
+  client validation used OpenSSL3.5.5. These identify tested environments, not
+  a recommendation to freeze security updates.
 
 Before adding or distributing dependency source or binaries, retain the exact
 upstream licence and notices from the selected version and check applicable
