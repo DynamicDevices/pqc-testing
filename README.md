@@ -214,6 +214,15 @@ performs the HTTP/MQTT exchanges; this does **not** prove embedded PQC TLS or
 an ESP32 hardware port. The existing Python server runner has 16 checks;
 the simulator's smaller ten-check matrix is documented separately.
 
+## ESP32 CI test images
+
+[The self-hosted ESP32 build guide](docs/esp32-images.md) describes the six-image
+matrix, artifact downloads, checksums, development-board flashing and serial
+results. It uses the existing DD organisation runner, never GitHub-hosted CI.
+Baseline and ML-DSA-44 signature verification images are **not embedded PQC
+HTTPS/MQTTS clients**. Build success and actual hardware execution are recorded
+separately; no physical-board run is implied by a downloadable image.
+
 ## Remaining work
 
 Complete ported-source publication, then integrate and measure a Zephyr
