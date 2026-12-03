@@ -293,13 +293,13 @@ def report(rows, width=None, color="auto", endpoints=None, environment=None):
         explain("Python TLS", environment["python_tls"])
     groups = (("HTTPS", [x for x in rows if x["test"].startswith("HTTPS")]),
               ("MQTTS / MQTT", [x for x in rows if x["test"].startswith(("MQTT ", "MQTTS "))]),
-              ("MQTT over PQC WSS", [x for x in rows if x["test"].startswith("WSS")]),
+              ("WebSocket tests (MQTT over PQC WSS)", [x for x in rows if x["test"].startswith("WSS")]),
               ("Other checks", [x for x in rows if not x["test"].startswith(("HTTPS", "MQTT ", "MQTTS ", "WSS"))]))
     seen_certificates = {}
     for label, checks in groups:
         if not checks:
             continue
-        port_key = {"HTTPS": "https_port", "MQTTS / MQTT": "mqtt_port", "MQTT over PQC WSS": "wss_port"}.get(label)
+        port_key = {"HTTPS": "https_port", "MQTTS / MQTT": "mqtt_port", "WebSocket tests (MQTT over PQC WSS)": "wss_port"}.get(label)
         port = environment.get(port_key) if environment and port_key else None
         title = f"{label} :{port}" if port is not None else label
         heading(title)
