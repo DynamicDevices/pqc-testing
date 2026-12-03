@@ -1,7 +1,7 @@
 # Test a running strict-PQC lab
 
-`server_test.py` prints a table of 16 tests, their observations and what each
-result means. HTTPS and MQTTS/MQTT have separate sections, with a colour-coded
+`server_test.py` prints a table of 25 tests, their observations and what each
+result means. HTTPS, MQTTS/MQTT and MQTT-over-WSS have separate sections, with a colour-coded
 summary at the top. Each test has a result/name/timing row, followed by wrapped
 `Observed` and `Means` lines. Expected rejections are explicitly labelled.
 Output fits the terminal width (40–120 columns). Only run it against a lab you
@@ -20,14 +20,14 @@ or bootstrap trust by downloading a CA through the same unverified connection.
 ```sh
 python3 server_test.py \
   --host mqtt.example.test \
-  --https-port 8090 --mqtt-port 8890 \
+  --https-port 8090 --mqtt-port 8890 --wss-port 8891 \
   --cafile /path/outside/repository/lab-ca.pem \
   --username pqc-test \
   --password-file /path/outside/repository/mqtt-password.txt
 ```
 
 For the Dynamic Devices running lab, replace `mqtt.example.test` with
-`mqtt.dynamicdevices.co.uk`. Both ports have been exercised with this strict
+`mqtt.dynamicdevices.co.uk`. All three ports have been exercised with this strict
 profile. The private laboratory CA is not in normal browser trust stores.
 The initial leaf certificate expires **2 January 2027 at 14:39:22 UTC**;
 the live HTTPS test reports the current leaf expiry and SHA256 prefix.
@@ -58,8 +58,8 @@ Certificate information comes from the actual CA/name-verified Python TLS peer:
 subject, issuer, DNS SANs, public-key algorithm, certificate-signature algorithm,
 validity dates, full days remaining and full leaf SHA256 fingerprint. The TLS
 handshake signature and X.509 certificate signature are labelled separately.
-If both endpoints present the same leaf, its details are shown once and the
-other endpoint references it. Missing verified information is not filled in
+If endpoints present the same leaf, its details are shown once and the
+other endpoints reference it. Missing verified information is not filled in
 from an expected/configured profile. This is leaf inspection, not a complete
 certificate-chain or revocation audit.
 
@@ -77,6 +77,8 @@ certificate-chain or revocation audit.
 | MQTT publish/subscribe | MQTT5 QoS1 exact topic/payload delivery | Valid credentials, subscription and publication work over verified hybrid TLS |
 | MQTT bad password | CONNACK0x86/0x87 | Invalid credentials are refused |
 | MQTT forbidden topic | PUBACK0x87 | Publication is restricted by the test-account ACL |
+| WSS MQTT publish/subscribe | HTTP101, `mqtt` subprotocol, MQTT5 QoS1 exact delivery | Native MQTT over WebSockets works over CA/name-verified hybrid TLS |
+| WSS bad password / forbidden topic | CONNACK0x87 / PUBACK0x87 | WebSocket Upgrade does not bypass MQTT authentication or ACLs |
 
 **PASS on a negative test means rejection happened for the expected reason.**
 A timeout, refused TCP connection, unsupported local algorithm or setup error
@@ -90,6 +92,12 @@ observe the actual ServerHello group ID **0x11ec** (X25519MLKEM768). They use
 maintained OpenSSL group defaults: Python's `set_ecdh_curve()` API does not
 accept this hybrid group name. The strict server must reject other groups.
 An HTTP group header is not used as cryptographic proof.
+
+The six TLS checks run separately against every port. WSS adds three MQTT
+checks, bringing the original 16 checks to 25. The WSS transport validates the
+RFC6455 Upgrade/accept proof and MQTT subprotocol, masks client frames, and
+bounds headers, messages, fragments and control frames. No third-party Python
+WebSocket package is needed. See [Mosquitto WSS setup](mqtt-wss.md).
 
 This fixed lab profile expects a `PQC lab: TLS 1.3` marker in the root HTTPS page
 and MQTT5 ACL reason codes. It does not prove every classical algorithm is
