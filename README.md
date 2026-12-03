@@ -165,6 +165,7 @@ validation is recorded separately; do not assume the whole matrix has been rerun
 | HTTPS | Loopback and deployed TLS1.3 with X25519MLKEM768; real verified HTTPS transfer and negative controls | Zephyr networking client |
 | Certificates | Host TLS with ML-DSA-65 CA and server certificates; strict hybrid key exchange; classical-only key exchange and signature capabilities rejected | Embedded TLS compatibility and deployment |
 | MQTTS | Deployed Mosquitto: verified PQC TLS, authenticated MQTT5 QoS1 publish/subscribe; bad password, forbidden topic and classical-only clients rejected | Zephyr networking client |
+| Zephyr native simulator | Zephyr4.4.2 application with host OpenSSL3.5.5: 10 live HTTPS/MQTT and rejection checks pass | Embedded TLS provider and physical-board measurements; host TLS is not an MCU result |
 
 Hybrid key exchange is not the same as a post-quantum certificate signature.
 The initial HTTPS tests used classical ECDSA certificates. The separate
@@ -188,10 +189,37 @@ examples will use `mqtt.example.test`. Keep all private keys and credentials
 outside the repository. Lab certificates are not publicly trusted browser
 certificates or a production PKI recommendation.
 
+The deployed web server is **Nginx**. The dated package versions, verified
+service sandbox, runtime-directory fix and restart checks are captured in
+[server hardening](docs/server-hardening.md), without private infrastructure
+identifiers, credentials or deployment logs.
+
+## Run the Zephyr simulator
+
+See [the simulator setup guide](docs/zephyr-simulator.md) for a fresh Linux
+installation, build commands, server credentials, expected output and ESP32 /
+ESP8266 limitations.
+
+```sh
+python simulator_test.py \
+  --host mqtt.example.test \
+  --cafile /path/outside/repository/lab-ca.pem \
+  --password-file /path/outside/repository/mqtt-password.txt
+```
+
+On 3 December 2026, the pinned Zephyr 4.4.2 `native_sim/native/64` application
+passed **10/10 live HTTPS/MQTTS checks** against the deployed lab. Its TLS
+backend is **host OpenSSL 3.5.5**, not Zephyr Mbed TLS. Zephyr application code
+performs the HTTP/MQTT exchanges; this does **not** prove embedded PQC TLS or
+an ESP32 hardware port. The existing Python server runner has 16 checks;
+the simulator's smaller ten-check matrix is documented separately.
+
 ## Remaining work
 
 Complete ported-source publication, then integrate and measure a Zephyr
-networking client. Do not copy
+embedded-TLS networking client. The host-offloaded simulator above is available
+now; on-device PQC TLS, ESP32 memory/timing measurements and a suitable embedded
+TLS provider remain unfinished. Do not copy
 private infrastructure records or raw local logs into the public package.
 
 The local experiments used OpenSSL 3.5.5, Zephyr 4.4.2 at commit
