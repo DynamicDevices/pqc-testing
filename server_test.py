@@ -14,8 +14,11 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import ssl
 import subprocess
+import sys
+import textwrap
 import time
 
 from transport_test import TLS, group_check, mqtt_connect, packet, send, string
@@ -71,6 +74,7 @@ class Suite:
     def __init__(self, options, password):
         self.options, self.password = options, password
         self.rows = []
+        self.endpoints = {}
 
     def check(self, name, meaning, action):
         started = time.monotonic()
@@ -85,8 +89,46 @@ class Suite:
                           "meaning": meaning, "milliseconds": round((time.monotonic()-started)*1000)})
 
     def connect(self, port, **kwargs):
-        return TLS(port, str(self.options.cafile), hostname=kwargs.pop("hostname", self.options.host),
-                   address=self.options.host, **kwargs)
+        negative = bool(kwargs)
+        client = TLS(port, str(self.options.cafile), hostname=kwargs.pop("hostname", self.options.host),
+                     address=self.options.host, **kwargs)
+        try:
+            if not negative:
+                self.remember_certificate(port, client)
+            return client
+        except BaseException:
+            client.close()
+            raise
+
+    def remember_certificate(self, port, client):
+        """Record public details only after Python verifies the TLS peer."""
+        endpoint = self.endpoints.setdefault(str(port), {})
+        der = client.tls.getpeercert(binary_form=True)
+        fingerprint = hashlib.sha256(der).hexdigest()
+        if endpoint.get("certificate", {}).get("sha256") == fingerprint:
+            return
+        cert = client.tls.getpeercert()
+        parsed = subprocess.run([self.options.openssl, "x509", "-inform", "DER", "-noout", "-text"],
+                                input=der, capture_output=True, check=True, timeout=5).stdout.decode()
+        def field(label):
+            match = re.search(r"^\s*" + re.escape(label) + r":\s*(.+)$", parsed, re.M)
+            require(match is not None, "Missing certificate " + label)
+            return match[1].strip()
+        def distinguished_name(parts):
+            return ", ".join(f"{key}={value}" for part in parts for key, value in part)
+        expires = ssl.cert_time_to_seconds(cert["notAfter"])
+        endpoint.update(tls_version=client.tls.version(), cipher=client.tls.cipher()[0],
+                        key_exchange=GROUP if client.groups == [0x11ec] else str(client.groups),
+                        certificate={
+                            "subject": distinguished_name(cert.get("subject", ())),
+                            "issuer": distinguished_name(cert.get("issuer", ())),
+                            "san": [kind + ":" + value for kind, value in cert.get("subjectAltName", ())],
+                            "public_key_algorithm": field("Public Key Algorithm"),
+                            "signature_algorithm": field("Signature Algorithm"),
+                            "valid_from": cert["notBefore"], "valid_until": cert["notAfter"],
+                            "days_remaining": int((expires-time.time())//86400),
+                            "sha256": fingerprint, "ca_and_hostname_verified": True,
+                        })
 
     def openssl(self, port, mode):
         base = [self.options.openssl, "s_client", "-connect", f"{self.options.host}:{port}",
@@ -99,7 +141,13 @@ class Suite:
             "TLS1.2": ["-tls1_2"],
         }
         result = subprocess.run(base + profiles[mode], input="", text=True, capture_output=True, timeout=10)
-        return handshake_result(result, positive=mode == "pqc")
+        detail = handshake_result(result, positive=mode == "pqc")
+        if mode == "pqc":
+            text = result.stdout + result.stderr
+            cipher = next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("Ciphersuite: ")), "unknown")
+            self.endpoints.setdefault(str(port), {}).update(
+                tls_version="TLSv1.3", key_exchange=GROUP, handshake_signature=SIGNATURE, cipher=cipher)
+        return detail
 
     def certificate_rejection(self, port, hostname=True):
         options = {"hostname": "wrong-hostname.invalid"} if hostname else {"trust": False}
@@ -131,6 +179,7 @@ class Suite:
             headers, separator, body = bytes(response).partition(b"\r\n\r\n")
             require(separator and re.match(rb"HTTP/1\.[01] 200(?: |\r|$)", headers), "HTTPS did not return HTTP 200")
             require(b"PQC lab: TLS 1.3" in body, "Missing expected PQC lab test page")
+            self.endpoints[str(self.options.https_port)]["application"] = headers.split(b" ", 1)[0].decode() + " / HTTP 200"
             return (f"HTTP 200; page matched; group 0x11ec; leaf SHA256 {fingerprint[:16]}…; "
                     f"expires {cert.get('notAfter', 'unknown')}")
 
@@ -160,6 +209,7 @@ class Suite:
             send(subscriber, 0x40, body[2+size:4+size])
             send(publisher, 0xe0, b"")
             send(subscriber, 0xe0, b"")
+        self.endpoints[str(self.options.mqtt_port)]["application"] = "MQTT 5 / QoS 1 / exact payload delivered"
         return f"MQTT5; QoS1; {len(message)} bytes delivered exactly; group 0x11ec"
 
     def mqtt_bad_password(self):
@@ -197,15 +247,92 @@ class Suite:
         return self.rows
 
 
-def report(rows):
-    print("\nTEST | RESULT | OBSERVED | WHAT IT MEANS")
-    print("-" * 100)
-    for row in rows:
-        print(f"{row['test']} | {row['status']} | {row['observed']} ({row['milliseconds']} ms) | {row['meaning']}")
+def use_color(mode):
+    return mode == "always" or (mode == "auto" and sys.stdout.isatty()
+                               and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb")
+
+
+def report(rows, width=None, color="auto", endpoints=None, environment=None):
+    """Grouped, coloured terminal report; never truncate test evidence."""
+    width = max(40, min(width or shutil.get_terminal_size((100, 24)).columns, 120))
+    name_width = width - 19
+    colors = {"PASS": "32", "FAIL": "31", "ERROR": "33", "heading": "1;36", "muted": "90"}
+    enabled = use_color(color)
+    def clean(value):
+        return re.sub(r"[\x00-\x1f\x7f-\x9f]", "?", str(value))
+    def paint(value, kind):
+        return f"\033[{colors[kind]}m{value}\033[0m" if enabled else value
+    def heading(value):
+        print("\n" + paint(clean(value), "heading"))
+        print(paint("─" * width, "muted"))
+
+    def explain(label, value):
+        print(textwrap.fill(clean(value), width=width, initial_indent="  " + label + ": ",
+                            subsequent_indent="    "))
+
     counts = {status: sum(x["status"] == status for x in rows) for status in ("PASS", "FAIL", "ERROR")}
-    print("\n" + "; ".join(f"{v} {k}" for k, v in counts.items()))
-    print("PASS on a rejection test means the unwanted connection was refused for the expected reason.")
-    print("ERROR means no security conclusion: fix client setup/network and rerun. This is not a compliance certificate.")
+    heading("PQC SERVER CHECK")
+    print(" | ".join(paint(f"{v} {k}", k) for k, v in counts.items()))
+    if environment:
+        explain("Server", environment["host"])
+        explain("Client CLI", environment["openssl_cli"])
+        explain("Python TLS", environment["python_tls"])
+    groups = (("HTTPS", [x for x in rows if x["test"].startswith("HTTPS")]),
+              ("MQTTS / MQTT", [x for x in rows if x["test"].startswith(("MQTT ", "MQTTS "))]),
+              ("Other checks", [x for x in rows if not x["test"].startswith(("HTTPS", "MQTT ", "MQTTS "))]))
+    seen_certificates = {}
+    for label, checks in groups:
+        if not checks:
+            continue
+        port = environment.get("https_port" if label == "HTTPS" else "mqtt_port") if environment else None
+        title = f"{label} :{port}" if port is not None else label
+        heading(title)
+        info = (endpoints or {}).get(str(port), {})
+        if info:
+            explain("Protocol", info.get("application", "Application not verified"))
+            explain("Transport", info.get("tls_version", "not observed"))
+            explain("Hybrid group", info.get("key_exchange", "not observed"))
+            explain("TLS authentication", info.get("handshake_signature", "not observed"))
+            explain("Cipher", info.get("cipher", "not observed"))
+            cert = info.get("certificate")
+            if cert:
+                if cert["sha256"] in seen_certificates:
+                    explain("Certificate", "Same verified leaf as " + seen_certificates[cert["sha256"]])
+                else:
+                    seen_certificates[cert["sha256"]] = title
+                    explain("Certificate subject", cert["subject"])
+                    explain("Issued by", cert["issuer"])
+                    explain("DNS / SAN", ", ".join(cert["san"]))
+                    explain("Certificate algorithms", f"key {cert['public_key_algorithm']}; signature {cert['signature_algorithm']}")
+                    explain("Valid from", cert["valid_from"])
+                    explain("Expires", f"{cert['valid_until']} ({cert['days_remaining']} full days remaining)")
+                    explain("Leaf SHA256", cert["sha256"])
+                    explain("Trust", "CA chain and hostname verified against supplied lab CA")
+            else:
+                explain("Certificate", "Not observed on a verified Python application connection")
+            print()
+        print(f"{'RESULT':<6}  {'TEST':<{name_width}}  {'TIME':>9}")
+        for row in checks:
+            names = textwrap.wrap(clean(row["test"]), width=name_width) or [""]
+            for index, name in enumerate(names):
+                status = paint(f"{row['status']:<6}", row["status"]) if index == 0 else " " * 6
+                elapsed = str(row["milliseconds"]) + " ms" if index == len(names)-1 else ""
+                print(f"{status}  {name:<{name_width}}  {elapsed:>9}")
+            observed = row["observed"]
+            if row["status"] == "PASS" and "reject" in row["test"]:
+                observed = "Expected rejection — " + observed
+            explain("Observed", observed)
+            explain("Means", row["meaning"])
+            print()
+    heading("HOW TO READ THIS")
+    print()
+    for note in (
+        "PASS on a rejection test means the unwanted connection was refused for the expected reason.",
+        "FAIL means the expected behaviour was not observed.",
+        "ERROR means no security conclusion: fix client setup/network and rerun.",
+        "These tests are not a compliance certificate.",
+    ):
+        print(textwrap.fill(note, width=width))
 
 
 def main(argv=None):
@@ -218,6 +345,8 @@ def main(argv=None):
     parser.add_argument("--password-file", type=Path, help="Password file; otherwise read PQC_MQTT_PASSWORD")
     parser.add_argument("--openssl", default="openssl", help="OpenSSL 3.5+ CLI")
     parser.add_argument("--json", action="store_true", help="Print structured results instead of the table")
+    parser.add_argument("--color", choices=("auto", "always", "never"), default="auto",
+                        help="Terminal colours (auto respects NO_COLOR and redirected output)")
     options = parser.parse_args(argv)
     try:
         password = options.password_file.read_text().rstrip("\r\n") if options.password_file else os.environ.get("PQC_MQTT_PASSWORD", "")
@@ -237,11 +366,9 @@ def main(argv=None):
                 "openssl_cli": version, "python_tls": ssl.OPENSSL_VERSION,
                 "utc": datetime.now(timezone.utc).isoformat()}
     if options.json:
-        print(json.dumps({"environment": metadata, "tests": rows}, indent=2))
+        print(json.dumps({"environment": metadata, "endpoints": suite.endpoints, "tests": rows}, indent=2))
     else:
-        print(f"Strict-PQC lab: {options.host}; HTTPS {options.https_port}; MQTTS {options.mqtt_port}")
-        print(f"CLI: {version}\nPython TLS: {ssl.OPENSSL_VERSION}")
-        report(rows)
+        report(rows, color=options.color, endpoints=suite.endpoints, environment=metadata)
     return 2 if any(row["status"] == "ERROR" for row in rows) else int(any(row["status"] == "FAIL" for row in rows))
 
 

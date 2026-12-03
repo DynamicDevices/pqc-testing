@@ -30,6 +30,130 @@ rejection, trust/name validation and MQTT authentication/ACLs. Network/setup
 errors never count as successful rejection. See [server-test instructions and
 result meanings](docs/server-tests.md), including prerequisites and exit codes.
 
+## Example live test output
+
+Captured on **3 December 2026** against the Dynamic Devices lab: **16 passed,
+0 failed, 0 errors**. Timings and certificate lifetime below are a snapshot,
+not current monitoring. Interactive terminals colour PASS green, FAIL red and
+ERROR amber; this Markdown example is plain text. Use `--color always` to
+force terminal colour or `--color never` to disable it.
+
+<details>
+<summary>Show the full report, including protocols and verified certificate details</summary>
+
+```text
+PQC SERVER CHECK
+────────────────────────────────────────────────────────────────────────────────────────────────────
+16 PASS | 0 FAIL | 0 ERROR
+  Server: mqtt.dynamicdevices.co.uk
+  Client CLI: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+  Python TLS: OpenSSL 3.5.5 27 Jan 2026
+
+HTTPS :8090
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  Protocol: HTTP/1.1 / HTTP 200
+  Transport: TLSv1.3
+  Hybrid group: X25519MLKEM768
+  TLS authentication: mldsa65
+  Cipher: TLS_AES_256_GCM_SHA384
+  Certificate subject: commonName=mqtt.dynamicdevices.co.uk
+  Issued by: commonName=Dynamic Devices PQC Test CA
+  DNS / SAN: DNS:mqtt.dynamicdevices.co.uk
+  Certificate algorithms: key ML-DSA-65; signature ML-DSA-65
+  Valid from: Dec  3 14:39:22 2026 GMT
+  Expires: Jan  2 14:39:22 2027 GMT (29 full days remaining)
+  Leaf SHA256: 91e46ac6a90bd5886b529a1ccd58fe189861673e554b6dae5f50b5210129afc7
+  Trust: CA chain and hostname verified against supplied lab CA
+
+RESULT  TEST                                                                                    TIME
+PASS    HTTPS PQC TLS                                                                         223 ms
+  Observed: TLS1.3; X25519MLKEM768; mldsa65; TLS_AES_256_GCM_SHA384
+  Means: Verified hybrid key exchange AND ML-DSA-65 server authentication.
+
+PASS    HTTPS reject classical group                                                          102 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: X25519-only key exchange must fail: no classical-only fallback.
+
+PASS    HTTPS reject classical signature                                                      103 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: RSA-only authentication must fail: ML-DSA-65 capability is required.
+
+PASS    HTTPS reject TLS1.2                                                                   111 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: Older TLS protocol must fail: this listener requires TLS1.3.
+
+PASS    HTTPS reject wrong name                                                               101 ms
+  Observed: Expected rejection — Certificate verification rejected (code 62)
+  Means: Client must reject a certificate for another DNS name.
+
+PASS    HTTPS reject untrusted CA                                                             106 ms
+  Observed: Expected rejection — Certificate verification rejected (code 19)
+  Means: Client with an empty trust store must reject the lab chain.
+
+PASS    HTTPS page                                                                            255 ms
+  Observed: HTTP 200; page matched; group 0x11ec; leaf SHA256 91e46ac6a90bd588…; expires Jan  2
+    14:39:22 2027 GMT
+  Means: A verified Python TLS connection transfers the expected lab page.
+
+
+MQTTS / MQTT :8890
+────────────────────────────────────────────────────────────────────────────────────────────────────
+  Protocol: MQTT 5 / QoS 1 / exact payload delivered
+  Transport: TLSv1.3
+  Hybrid group: X25519MLKEM768
+  TLS authentication: mldsa65
+  Cipher: TLS_AES_256_GCM_SHA384
+  Certificate: Same verified leaf as HTTPS :8090
+
+RESULT  TEST                                                                                    TIME
+PASS    MQTTS PQC TLS                                                                         202 ms
+  Observed: TLS1.3; X25519MLKEM768; mldsa65; TLS_AES_256_GCM_SHA384
+  Means: Verified hybrid key exchange AND ML-DSA-65 server authentication.
+
+PASS    MQTTS reject classical group                                                          101 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: X25519-only key exchange must fail: no classical-only fallback.
+
+PASS    MQTTS reject classical signature                                                       91 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: RSA-only authentication must fail: ML-DSA-65 capability is required.
+
+PASS    MQTTS reject TLS1.2                                                                   108 ms
+  Observed: Expected rejection — Server sent fatal TLS rejection alert
+  Means: Older TLS protocol must fail: this listener requires TLS1.3.
+
+PASS    MQTTS reject wrong name                                                               116 ms
+  Observed: Expected rejection — Certificate verification rejected (code 62)
+  Means: Client must reject a certificate for another DNS name.
+
+PASS    MQTTS reject untrusted CA                                                             106 ms
+  Observed: Expected rejection — Certificate verification rejected (code 19)
+  Means: Client with an empty trust store must reject the lab chain.
+
+PASS    MQTT publish/subscribe                                                                604 ms
+  Observed: MQTT5; QoS1; 58 bytes delivered exactly; group 0x11ec
+  Means: Real authenticated delivery, not merely a successful TLS handshake.
+
+PASS    MQTT reject bad password                                                              227 ms
+  Observed: Expected rejection — CONNACK 0x87: bad credentials/not authorised
+  Means: TLS encryption does not replace MQTT authentication.
+
+PASS    MQTT reject forbidden topic                                                           357 ms
+  Observed: Expected rejection — PUBACK 0x87: Not authorised
+  Means: Test user may publish to lab/#, not arbitrary broker topics.
+
+
+HOW TO READ THIS
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+PASS on a rejection test means the unwanted connection was refused for the expected reason.
+FAIL means the expected behaviour was not observed.
+ERROR means no security conclusion: fix client setup/network and rerun.
+These tests are not a compliance certificate.
+```
+
+</details>
+
 ## What has been tested
 
 The following results come from the original local experiments. Ported-source
