@@ -14,6 +14,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Compile Python sources
-        run: python3 -m compileall -q run.py firmware_test.py transport_test.py certificate_test.py server_test.py tests
+        run: python3 -m compileall -q run.py firmware_test.py transport_test.py certificate_test.py server_test.py simulator_test.py tests
       - name: Run offline tests
         run: python3 -m unittest discover -s tests -v
