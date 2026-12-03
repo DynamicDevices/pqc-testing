@@ -291,7 +291,7 @@ def report(rows, width=None, color="auto", endpoints=None, environment=None):
         if info:
             explain("Protocol", info.get("application", "Application not verified"))
             explain("Transport", info.get("tls_version", "not observed"))
-            explain("Key exchange", info.get("key_exchange", "not observed"))
+            explain("Hybrid group", info.get("key_exchange", "not observed"))
             explain("TLS authentication", info.get("handshake_signature", "not observed"))
             explain("Cipher", info.get("cipher", "not observed"))
             cert = info.get("certificate")

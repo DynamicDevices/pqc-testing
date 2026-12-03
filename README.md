@@ -53,7 +53,7 @@ HTTPS :8090
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   Protocol: HTTP/1.1 / HTTP 200
   Transport: TLSv1.3
-  Key exchange: X25519MLKEM768
+  Hybrid group: X25519MLKEM768
   TLS authentication: mldsa65
   Cipher: TLS_AES_256_GCM_SHA384
   Certificate subject: commonName=mqtt.dynamicdevices.co.uk
@@ -100,7 +100,7 @@ MQTTS / MQTT :8890
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   Protocol: MQTT 5 / QoS 1 / exact payload delivered
   Transport: TLSv1.3
-  Key exchange: X25519MLKEM768
+  Hybrid group: X25519MLKEM768
   TLS authentication: mldsa65
   Cipher: TLS_AES_256_GCM_SHA384
   Certificate: Same verified leaf as HTTPS :8090
