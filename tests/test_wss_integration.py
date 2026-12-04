@@ -17,7 +17,7 @@ class IntegrationTests(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             report([row], color="never", environment=environment,
                    endpoints={"8891": {"application": "WSS / HTTP101", "tls_version": "TLSv1.3"}})
-        self.assertIn("MQTT over PQC WSS :8891", output.getvalue())
+        self.assertIn("WebSocket tests (MQTT over PQC WSS) :8891", output.getvalue())
         self.assertIn("WSS / HTTP101", output.getvalue())
         self.assertNotIn(":8890", output.getvalue())
 

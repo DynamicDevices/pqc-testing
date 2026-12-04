@@ -35,6 +35,9 @@ result meanings](docs/server-tests.md), including prerequisites and exit codes.
 The **25-check public run on 3 December 2026 passed in full**, including the
 new direct Mosquitto WSS endpoint `wss://mqtt.dynamicdevices.co.uk:8891/mqtt`.
 TLS terminates at Mosquitto, not a proxy or HTTP-to-MQTT adapter.
+Read the [complete dated results](docs/testing-results.md), including all25checks,
+protocol/certificate evidence and the separate browser trust limitation, or the
+[full terminal report](docs/results/2026-12-03-server-tests.txt).
 
 | Endpoint | Application check | Required TLS profile |
 | --- | --- | --- |
@@ -45,7 +48,7 @@ TLS terminates at Mosquitto, not a proxy or HTTP-to-MQTT adapter.
 ```text
 25 PASS | 0 FAIL | 0 ERROR
 
-MQTT over PQC WSS :8891
+WebSocket tests (MQTT over PQC WSS) :8891
   Protocol: WSS / HTTP101 / mqtt subprotocol / MQTT 5 / QoS 1 / exact payload delivered
   Transport: TLSv1.3
   Hybrid group: X25519MLKEM768
