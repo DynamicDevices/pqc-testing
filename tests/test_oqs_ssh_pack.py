@@ -58,7 +58,7 @@ class MacHelperTests(unittest.TestCase):
   self.assertEqual((destination/(name+'.sha256')).read_text(),
                    hashlib.sha256(data).hexdigest()+'  '+name+'\n')
   with zipfile.ZipFile(io.BytesIO(data)) as archive:
-   self.assertEqual(sorted(archive.namelist()),['LICENSE','README.md','SHA256SUMS','mac-client.sh'])
+   self.assertEqual(sorted(archive.namelist()),['LICENSE','README.md','SHA256SUMS','mac-client.sh','pqc-lab.sshconfig','use-pqc.sh'])
    for line in archive.read('SHA256SUMS').decode().splitlines():
     digest,member=line.split('  ',1)
     self.assertEqual(hashlib.sha256(archive.read(member)).hexdigest(),digest)
@@ -67,6 +67,47 @@ class MacHelperTests(unittest.TestCase):
                  (ROOT.parents[1]/'site/ssh/index.html').read_bytes())
  def test_shell_syntax(self):
   subprocess.run(['sh','-n',str(ROOT/'mac-client.sh')],check=True)
+ def test_profile_is_scoped_and_keeps_strict_settings(self):
+  lines=[line.strip() for line in (ROOT/'pqc-lab.sshconfig').read_text().splitlines()
+         if line.strip() and not line.startswith('#')]
+  self.assertEqual(lines[0],'IgnoreUnknown UseKeychain')
+  self.assertEqual(lines[1],'Host pqc-lab')
+  self.assertEqual(lines[-2],'Host *')
+  self.assertEqual(lines[-1],'Include ~/.ssh/config')
+  settings=dict(line.split(None,1) for line in lines[2:-2])
+  for key,value in {'KexAlgorithms':'mlkem768x25519-sha256',
+                    'HostKeyAlgorithms':'ssh-mldsa-65',
+                    'PubkeyAcceptedAlgorithms':'ssh-mldsa-65',
+                    'StrictHostKeyChecking':'yes','PasswordAuthentication':'no',
+                    'KbdInteractiveAuthentication':'no','IdentityAgent':'none',
+                    'ForwardAgent':'no','ForwardX11':'no',
+                    'ClearAllForwardings':'yes','ProxyCommand':'none',
+                    'ProxyJump':'none'}.items():
+   self.assertEqual(settings[key],value)
+  self.assertNotIn('IgnoreUnknown',settings)
+ def test_activation_selects_tools_without_editing_home(self):
+  with tempfile.TemporaryDirectory() as folder:
+   base=Path(folder);bin_dir=base/'client/bin';bin_dir.mkdir(parents=True)
+   for tool in ('ssh','scp'):
+    target=bin_dir/tool
+    target.write_text('#!'+sys.executable+'\nimport json,sys\nprint(json.dumps(sys.argv[1:]))\n')
+    target.chmod(0o755)
+   env=dict(os.environ,HOME=str(base),PQC_CLIENT_PREFIX=str(bin_dir.parent),
+            PQC_CLIENT_CONFIG=str(ROOT/'pqc-lab.sshconfig'))
+   result=subprocess.run(['sh','-c','. ./use-pqc.sh && ssh pqc-lab && scp "example file.txt" pqc-lab:./ && unset -f ssh scp'],
+                         cwd=ROOT,env=env,capture_output=True,text=True,timeout=10)
+   self.assertEqual(result.returncode,0,result.stderr)
+   calls=[json.loads(line) for line in result.stdout.splitlines() if line.startswith('[')]
+   self.assertEqual(calls,[['-F',str(ROOT/'pqc-lab.sshconfig'),'pqc-lab'],
+                           ['-S',str(bin_dir/'ssh'),'-F',str(ROOT/'pqc-lab.sshconfig'),
+                            'example file.txt','pqc-lab:./']])
+   self.assertEqual(sorted(p.name for p in base.iterdir()),['client'])
+   (bin_dir/'scp').unlink()
+   result=subprocess.run(['sh','-c','. ./use-pqc.sh && ssh pqc-lab && scp file pqc-lab:./'],
+                         cwd=ROOT,env=env,capture_output=True,text=True,timeout=10)
+   self.assertEqual(result.returncode,127)
+   self.assertIn('scp is not installed',result.stderr)
+   self.assertIn('pqc-lab',result.stdout)
  def test_client_only_install_and_existing_prefix_refusal(self):
   with tempfile.TemporaryDirectory(prefix='mac-helper-test-',dir=ROOT) as folder:
    base=Path(folder);tools=base/'tools';tools.mkdir()
