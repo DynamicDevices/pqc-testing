@@ -82,6 +82,10 @@ mosquitto_pub -h mqtt.dynamicdevices.co.uk -p 8890 \
 Both subscribers should print `purple`. This proves fan-out through the strict
 broker, not that any physical LED changed. Adapt your device code to subscribe
 to this broker/topic, validate the colour against the list, then update the LEDs.
+The recorded successful fan-out used verified Python clients on server loopback.
+A separate native Mosquitto CLI trial toward the public hostname did not complete
+before its executor deadline; the commands above are setup examples, not a
+claimed end-to-end pass for that trial or a visitor's network.
 Existing CheerLights devices need compatible PQC software; changing their broker
 address alone doesn't add PQC support.
 

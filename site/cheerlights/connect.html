@@ -58,6 +58,7 @@ openssl x509 -in lab-ca.pem -noout -subject -fingerprint -sha256</code></pre>
   --cafile ./lab-ca.pem --tls-version tlsv1.3 \
   -u pqc-demo -P public-pqc-demo -t cheerlights -q 0 -m purple</code></pre>
 <p>Both listeners should print <code>purple</code>. That shows the shared message reached two clients—not that a physical LED has changed. Remove <code>-C 1 -W 60</code> when you want a listener to stay connected.</p>
+<p class="small">These are setup examples, not a claim that every client/network has passed. Our recorded successful shared-colour checks used verified Python clients on server loopback. A separate Mosquitto CLI trial toward the public hostname did not complete before its deadline; these exact terminal examples remain to be verified end to end.</p>
 </section>
 
 <section>
