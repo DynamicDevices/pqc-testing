@@ -1,0 +1,42 @@
+name: Publish browser test hub
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml', 'ci_runner.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pqc-pages
+  cancel-in-progress: false
+jobs:
+  pages:
+    if: github.repository == 'DynamicDevices/pqc-testing' && github.ref == 'refs/heads/main' && github.actor == 'ajlennon'
+    runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node24
+        with:
+          persist-credentials: false
+      - name: Verify the organisation runner assignment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci_runner.py pages
+      - name: Check the static public artifact
+        run: python3 -m unittest discover -s tests -p test_browser_site.py -v
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6, Node24
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5; pinned upload-artifact v7, Node24
+        with:
+          path: site
+      - name: Deploy protected-main static files only
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1, Node24
