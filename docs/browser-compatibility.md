@@ -41,6 +41,30 @@ WebAssembly does not by itself change the browser's TLS stack. If a browser
 emulator contains its own TLS implementation, record that as a separate client
 with its own trust and transport evidence, not as native browser support.
 
+## Certificate trust first
+
+On 4 December 2026, direct navigation to strict HTTPS8090 in the connected
+Chromium-based test browser returned **`net::ERR_CERT_AUTHORITY_INVALID`**.
+That identifies an untrusted certificate authority in this test, not a proven
+ML-DSA algorithm failure. Alex also reported Chrome and Brave connection failures;
+their exact error codes and builds have not been independently recorded.
+
+The strict server uses a private ML-DSA lab CA, not a root distributed with
+browsers. Obtain the public CA and independently verify its fingerprint with
+the operator. In an explicitly authorised, isolated test profile/environment,
+use the browser/OS certificate manager to trust that specific CA for websites.
+Chrome and Brave's certificate-manager controls vary by OS/version. Do not
+import a private key, disable certificate verification, bypass an interstitial
+or run with an ignore-certificate-errors flag. This work has not changed any
+browser or operating-system trust store.
+
+After explicit CA setup, test strict HTTPS8090 again, then WSS8891. A remaining
+failure needs its own error evidence; CA import does not add algorithm support
+or establish complete browser compatibility. Normal page JavaScript cannot
+disable TLS certificate checks for fetch or WebSocket connections. A public-CA
+ECDSA certificate would be a different authentication profile, not a strict-PQC
+fix; no such fallback has been added.
+
 ## How to verify a browser
 
 1. Record browser name, exact version/build, operating system, TLS-library
@@ -53,9 +77,11 @@ with its own trust and transport evidence, not as native browser support.
    JavaScript fetch tests, verify the strict endpoint's actual CORS configuration
    too: CORS failure is not proof that the cryptography is unsupported.
 4. Test native WSS8891 with real MQTT authentication, subscribe, publish and
-   exact returned payload using a restricted private test account. The public
-   `pqc-demo` account is NOT an account for the strict broker. Do not publish or
-   embed private broker credentials in static assets.
+   exact returned payload. The intentionally public `pqc-demo` account now works
+   on the strict broker for `cheerlights` and `lab/browser/pqc-demo/#`; see the
+   [shared-channel guide](cheerlights.md). The core isolated test also supports
+   operator-issued private credentials. Never publish or embed private broker
+   credentials in static assets; the deliberate public demo login is separate.
 5. Capture trusted server-side or TLS-client evidence for **this connection**:
    negotiated TLS version/group, ML-DSA handshake signature, certificate
    algorithms, successful name/chain verification and application result.
