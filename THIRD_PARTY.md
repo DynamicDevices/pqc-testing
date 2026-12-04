@@ -4,6 +4,14 @@ The MIT licence at the repository root covers Dynamic Devices' original code
 and documentation. It does not relicense dependencies or their source code.
 Third-party source is fetched separately and excluded from this repository.
 
+The AndySC Docker handoff under `examples/andysc/` includes a one-line webhook
+patch for Andy Stanford-Clark's existing page, not his full HTML source. Its
+bundled example UIs and adapter are new Dynamic Devices MIT code. No licence for
+Andy's original page or its external Tailwind styling is asserted or changed.
+The Docker image uses official Debian packages, whose upstream licences are not
+replaced by this repository's MIT licence. See its SBOM and stated licence-audit
+limits; NOASSERTION is not a claim that a dependency is MIT.
+
 The browser installer self-hosts integrity-pinned runtime packages:
 
 - [esptool-js](https://github.com/espressif/esptool-js), 0.7.1, Apache-2.0.

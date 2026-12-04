@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheerLightsQ | HTTP colour controller</title><style>body{margin:0;background:#f3f4f6;color:#1f2937;font:16px/1.5 system-ui;min-height:100vh;display:grid;place-items:center}.card{width:min(420px,calc(100% - 64px));background:white;border-radius:16px;padding:24px;box-shadow:0 12px 30px #0002}h1{text-align:center;font-size:28px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.tile{height:80px;border:1px solid #d1d5db;border-radius:8px;font:700 16px system-ui;text-transform:uppercase;box-shadow:0 4px 8px #0002;cursor:pointer}.tile:hover{transform:translateY(-2px)}button:disabled{opacity:.5;cursor:default}#connection{display:block;min-height:3em;font-size:14px;text-align:center}.error{color:#b91c1c}small{display:block;margin-top:16px;color:#536373}a{color:#086c78}@media(min-width:480px){.grid{grid-template-columns:repeat(3,1fr)}}</style>
+<main class="card"><h1>Change CheerLightsQ</h1>
+<output id="connection" role="status">Choose a colour to share.</output><div class="grid" id="tiles"></div>
+<small>This example sends HTTPS JSON to the server-side MQTT adapter. It contains no broker credentials and is not a live subscriber. <a href="/">Lab home</a></small>
+<small>Dynamic Devices example UI; MIT. Assisted-by: Briar. Apply the separate one-line patch to keep Andy's own page.</small></main>
+<script>
+'use strict';
+const webhookUrl = '/api/cheerlights';
+const palette={red:'#ff0000',green:'#008000',blue:'#0000ff',cyan:'#00ffff',white:'#ffffff',oldlace:'#fdf5e6',magenta:'#ff00ff',yellow:'#ffff00',orange:'#ffa500',pink:'#ffc0cb',purple:'#800080'};
+const grid=document.getElementById('tiles'), notice=document.getElementById('connection');
+for(const [colour,hex] of Object.entries(palette)){
+ const tile=document.createElement('button');tile.type='button';tile.className='tile';tile.textContent=colour;tile.style.background=hex;
+ tile.style.color=['white','oldlace','yellow','cyan','pink'].includes(colour)?'#1f2937':'white';
+ tile.onclick=async()=>{
+  for(const button of grid.children)button.disabled=true;
+  notice.textContent='Sending '+colour+'…';notice.className='';
+  try{
+   const response=await fetch(webhookUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({colour})});
+   if(!response.ok)throw Error(response.status===429?'Too many changes. Please wait a minute.':'HTTP '+response.status+' — check the lab and certificate setup.');
+   const result=await response.json();if(result.success!==1)throw Error(result.message||'Broker publication failed.');
+   notice.textContent='Broker accepted '+colour+'.';
+  }catch(error){notice.textContent=error.message;notice.className='error';}
+  finally{for(const button of grid.children)button.disabled=false;}
+ };
+ grid.appendChild(tile);
+}
+</script></html>

@@ -1,0 +1,3071 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "CheerLightsQ Docker image SBOM",
+  "documentNamespace": "https://dynamicdevices.co.uk/spdx/6f6260bc-0e04-4ebe-aea6-1c765a25daf0",
+  "creationInfo": {
+    "created": "2026-12-04T16:26:31Z",
+    "creators": [
+      "Organization: Dynamic Devices",
+      "Tool: cheerlightsq-inventory-2"
+    ]
+  },
+  "documentDescribes": [
+    "SPDXRef-Image"
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Image",
+      "name": "cheerlightsq-lab",
+      "versionInfo": "sha256:44ccb0a915c4d82351537c814758dfc5aeb003d5878d57f43b39e27839a8db5f",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "comment": "versionInfo is the Docker IMAGE CONFIG digest, not a registry manifest digest or a tar checksum."
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5cdcab118c992c42846e",
+      "name": "adduser",
+      "versionInfo": "3.152",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/adduser@3.152?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-28e281b672aec32fbb45",
+      "name": "apt",
+      "versionInfo": "3.0.4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/apt@3.0.4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-aee210c960542ccb0ce0",
+      "name": "base-files",
+      "versionInfo": "13.8+deb13u8",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/base-files@13.8%2Bdeb13u8?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ea0a7eff121103075e64",
+      "name": "base-passwd",
+      "versionInfo": "3.6.7",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/base-passwd@3.6.7?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-9b36c3e3972721abb198",
+      "name": "bash",
+      "versionInfo": "5.2.37-2+b10",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-d36c75cfb34fe60dbae7",
+      "name": "bsdutils",
+      "versionInfo": "1:2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-86e316188373626f6e3b",
+      "name": "ca-certificates",
+      "versionInfo": "20250419+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/ca-certificates@20250419%2Bdeb13u1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-d942254b00a99c73e811",
+      "name": "coreutils",
+      "versionInfo": "9.7-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/coreutils@9.7-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-010f045d5a1a498ec97e",
+      "name": "dash",
+      "versionInfo": "0.5.12-12",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/dash@0.5.12-12?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5426f0a8ca566e75479b",
+      "name": "debconf",
+      "versionInfo": "1.5.91",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-f569b008ddd02afff07a",
+      "name": "debian-archive-keyring",
+      "versionInfo": "2025.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/debian-archive-keyring@2025.1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-bff5a9551e518425fee3",
+      "name": "debianutils",
+      "versionInfo": "5.23.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/debianutils@5.23.2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-1f7fa9e50911364265e4",
+      "name": "diffutils",
+      "versionInfo": "1:3.10-4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/diffutils@1%3A3.10-4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5d7951a6cc0c3d9ab5a7",
+      "name": "dpkg",
+      "versionInfo": "1.22.22",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/dpkg@1.22.22?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8a9f5de9e7379a27e22c",
+      "name": "findutils",
+      "versionInfo": "4.10.0-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/findutils@4.10.0-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-861a716c0102d1ebea7f",
+      "name": "gcc-14-base",
+      "versionInfo": "14.2.0-19",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/gcc-14-base@14.2.0-19?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-bd7d11894294db89d1ca",
+      "name": "grep",
+      "versionInfo": "3.11-4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/grep@3.11-4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8d420b575262aaff0a25",
+      "name": "gzip",
+      "versionInfo": "1.13-1+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/gzip@1.13-1%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-f3e4f23e66de8626e3a8",
+      "name": "hostname",
+      "versionInfo": "3.25",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/hostname@3.25?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-9135be6ba826fdf9bba8",
+      "name": "init-system-helpers",
+      "versionInfo": "1.69~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/init-system-helpers@1.69~deb13u1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7fd7b9a68e7a342c670c",
+      "name": "iproute2",
+      "versionInfo": "6.15.0-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/iproute2@6.15.0-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b57dab380f208dadc260",
+      "name": "libacl1",
+      "versionInfo": "2.3.2-2+b1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cbc2c839fd847c498a19",
+      "name": "libapt-pkg7.0",
+      "versionInfo": "3.0.4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libapt-pkg7.0@3.0.4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-2d0637eae802f18f2cd6",
+      "name": "libattr1",
+      "versionInfo": "1:2.5.2-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libattr1@1%3A2.5.2-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-97a1ce1b5cf83ea38ebc",
+      "name": "libaudit-common",
+      "versionInfo": "1:4.0.2-2+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libaudit-common@1%3A4.0.2-2%2Bdeb13u1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-d45024aa10fabb0157aa",
+      "name": "libaudit1",
+      "versionInfo": "1:4.0.2-2+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libaudit1@1%3A4.0.2-2%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b13270ba16adfd470a76",
+      "name": "libblkid1",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b9867996ca7e2759c28b",
+      "name": "libbpf1",
+      "versionInfo": "1:1.5.0-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libbpf1@1%3A1.5.0-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-f86a66b0319ec701a9fa",
+      "name": "libbsd0",
+      "versionInfo": "0.12.2-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libbsd0@0.12.2-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-6f954f743907606eed19",
+      "name": "libbz2-1.0",
+      "versionInfo": "1.0.8-6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libbz2-1.0@1.0.8-6?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-a4fc2a3be0d495785276",
+      "name": "libc-bin",
+      "versionInfo": "2.41-12+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-057a44a5f0ebef440fe3",
+      "name": "libc6",
+      "versionInfo": "2.41-12+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libc6@2.41-12%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-6959c150227a1ce14ee3",
+      "name": "libcap-ng0",
+      "versionInfo": "0.8.5-4+b1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcap-ng0@0.8.5-4%2Bb1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-312dbba01c2ed818cf36",
+      "name": "libcap2",
+      "versionInfo": "1:2.75-10+deb13u1+b3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcap2@1%3A2.75-10%2Bdeb13u1%2Bb3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7b27773bfe616bc7d060",
+      "name": "libcap2-bin",
+      "versionInfo": "1:2.75-10+deb13u1+b3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcap2-bin@1%3A2.75-10%2Bdeb13u1%2Bb3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ca01960b6d7e1c3a55f9",
+      "name": "libcjson1",
+      "versionInfo": "1.7.18-3.1+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcjson1@1.7.18-3.1%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-710369ba5e578648a269",
+      "name": "libcom-err2",
+      "versionInfo": "1.47.2-3+b12",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcom-err2@1.47.2-3%2Bb12?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8591f54491fc3452abde",
+      "name": "libcrypt1",
+      "versionInfo": "1:4.4.38-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libcrypt1@1%3A4.4.38-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-e90f0527679eb6d9b707",
+      "name": "libdb5.3t64",
+      "versionInfo": "5.3.28+dfsg2-9",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libdb5.3t64@5.3.28%2Bdfsg2-9?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-a7e0741685cb7083fd46",
+      "name": "libdebconfclient0",
+      "versionInfo": "0.280",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libdebconfclient0@0.280?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-f7801497ec3b9fe698e0",
+      "name": "libdlt2",
+      "versionInfo": "2.18.10-10+b1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libdlt2@2.18.10-10%2Bb1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5fe7b885885d0cbd01ec",
+      "name": "libelf1t64",
+      "versionInfo": "0.192-4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libelf1t64@0.192-4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-56d6cf479e0649de3308",
+      "name": "libexpat1",
+      "versionInfo": "2.9.0-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libexpat1@2.9.0-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-a2430785dad97072eb6c",
+      "name": "libffi8",
+      "versionInfo": "3.4.8-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libffi8@3.4.8-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-4fa73b1502f5e4c7e45a",
+      "name": "libgcc-s1",
+      "versionInfo": "14.2.0-19",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-32c04cb72b5c6e3f8242",
+      "name": "libgmp10",
+      "versionInfo": "2:6.3.0+dfsg-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libgmp10@2%3A6.3.0%2Bdfsg-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-0dccf3a791a7dd055365",
+      "name": "libgssapi-krb5-2",
+      "versionInfo": "1.21.3-5+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-efe13aadfa9c6b2e6dbc",
+      "name": "libhogweed6t64",
+      "versionInfo": "3.10.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libhogweed6t64@3.10.1-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-877bd63a960514909172",
+      "name": "libk5crypto3",
+      "versionInfo": "1.21.3-5+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-298f317f6dfeee853eb3",
+      "name": "libkeyutils1",
+      "versionInfo": "1.6.3-6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libkeyutils1@1.6.3-6?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-26fef22019c0ddca8b0b",
+      "name": "libkrb5-3",
+      "versionInfo": "1.21.3-5+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-58e22f1a393d78f8d819",
+      "name": "libkrb5support0",
+      "versionInfo": "1.21.3-5+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-2a96e8f600557c6648bc",
+      "name": "liblastlog2-2",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-18fb2e60c44ac7d2356d",
+      "name": "liblz4-1",
+      "versionInfo": "1.10.0-4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-34758c47cfffe2163204",
+      "name": "liblzma5",
+      "versionInfo": "5.8.1-1+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/liblzma5@5.8.1-1%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-371a5aae3c973855fe09",
+      "name": "libmd0",
+      "versionInfo": "1.1.0-2+b1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libmd0@1.1.0-2%2Bb1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b71a64cc7f2e02a4fca1",
+      "name": "libmnl0",
+      "versionInfo": "1.0.5-3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libmnl0@1.0.5-3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b2d463cefb3230a26105",
+      "name": "libmosquitto1",
+      "versionInfo": "2.0.21-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libmosquitto1@2.0.21-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5eb60d2c9815ddff853d",
+      "name": "libmount1",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cb182da216dc4e7a24a1",
+      "name": "libncursesw6",
+      "versionInfo": "6.5+20250216-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-4b7b32fa00d2d85ae067",
+      "name": "libnettle8t64",
+      "versionInfo": "3.10.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libnettle8t64@3.10.1-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-83cf1cd5276f8f6e9ed9",
+      "name": "libnginx-mod-http-echo",
+      "versionInfo": "1:0.63-7",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libnginx-mod-http-echo@1%3A0.63-7?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-460f347c9619ce8db451",
+      "name": "libpam-modules",
+      "versionInfo": "1.7.0-5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpam-modules@1.7.0-5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-88a66bff73fdf00af9e7",
+      "name": "libpam-modules-bin",
+      "versionInfo": "1.7.0-5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpam-modules-bin@1.7.0-5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-46039195cf5d404d166d",
+      "name": "libpam-runtime",
+      "versionInfo": "1.7.0-5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpam-runtime@1.7.0-5?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ebbce0dce72fba88c28d",
+      "name": "libpam0g",
+      "versionInfo": "1.7.0-5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-2497ce37e246ccac0ec3",
+      "name": "libpcre2-8-0",
+      "versionInfo": "10.46-1~deb13u3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpcre2-8-0@10.46-1~deb13u3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-97eda342b96c75c96282",
+      "name": "libpython3-stdlib",
+      "versionInfo": "3.13.5-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpython3-stdlib@3.13.5-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-1c824fa916639ea831c3",
+      "name": "libpython3.13-minimal",
+      "versionInfo": "3.13.5-2+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpython3.13-minimal@3.13.5-2%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-28d18ec433f537cce790",
+      "name": "libpython3.13-stdlib",
+      "versionInfo": "3.13.5-2+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libpython3.13-stdlib@3.13.5-2%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-9644d843ab49bc9c3fad",
+      "name": "libreadline8t64",
+      "versionInfo": "8.2-6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libreadline8t64@8.2-6?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-33b1708a610480f43fd7",
+      "name": "libseccomp2",
+      "versionInfo": "2.6.0-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libseccomp2@2.6.0-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-0a0e2d1bb3ea43c6d40d",
+      "name": "libselinux1",
+      "versionInfo": "3.8.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ec00b138860c414843f8",
+      "name": "libsemanage-common",
+      "versionInfo": "3.8.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsemanage-common@3.8.1-1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-fb75f3818d95d1ff21a7",
+      "name": "libsemanage2",
+      "versionInfo": "3.8.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsemanage2@3.8.1-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5a11a7cf49d8e6240814",
+      "name": "libsepol2",
+      "versionInfo": "3.8.1-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsepol2@3.8.1-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-34a27ba2608806b0b7ff",
+      "name": "libsmartcols1",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-240510b95a06954bf51a",
+      "name": "libsqlite3-0",
+      "versionInfo": "3.46.1-7+deb13u2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-42e9eff20e941d1a9593",
+      "name": "libssl3t64",
+      "versionInfo": "3.5.10-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8dc940dcd9b2606ec3c6",
+      "name": "libstdc++6",
+      "versionInfo": "14.2.0-19",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b30bc856e4ca34382c58",
+      "name": "libsystemd0",
+      "versionInfo": "257.13-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-912d21ec43769f652666",
+      "name": "libtinfo6",
+      "versionInfo": "6.5+20250216-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-1a7b4108e1cf286e6faa",
+      "name": "libtirpc-common",
+      "versionInfo": "1.3.6+ds-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libtirpc-common@1.3.6%2Bds-1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7fd6895dd7fc4635f260",
+      "name": "libtirpc3t64",
+      "versionInfo": "1.3.6+ds-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libtirpc3t64@1.3.6%2Bds-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-afc627caea66ef553e2f",
+      "name": "libudev1",
+      "versionInfo": "257.13-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-9f2390dd8dce6f004f0a",
+      "name": "libuuid1",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-46e713d44a8bd299c940",
+      "name": "libwebsockets19t64",
+      "versionInfo": "4.3.5-1+deb13u3",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libwebsockets19t64@4.3.5-1%2Bdeb13u3?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-6b84fb4cffebbaa514d1",
+      "name": "libwrap0",
+      "versionInfo": "7.6.q-36",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libwrap0@7.6.q-36?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5023a773a00ad1a55ef0",
+      "name": "libxtables12",
+      "versionInfo": "1.8.11-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libxtables12@1.8.11-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-a6d30e3a8910c0204f3c",
+      "name": "libxxhash0",
+      "versionInfo": "0.8.3-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libxxhash0@0.8.3-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-d24930e9e24bf64a0fcb",
+      "name": "libzstd1",
+      "versionInfo": "1.5.7+dfsg-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-2f250ca9729619ae6ffa",
+      "name": "login",
+      "versionInfo": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-21d0f3795dc7f17e7eef",
+      "name": "login.defs",
+      "versionInfo": "1:4.17.4-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/login.defs@1%3A4.17.4-2?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cf9c05755af58ddfff2a",
+      "name": "mawk",
+      "versionInfo": "1.3.4.20250131-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/mawk@1.3.4.20250131-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-efc2bf9f55fa60e98bff",
+      "name": "media-types",
+      "versionInfo": "13.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/media-types@13.0.0?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ab8de72fee0c32b328f8",
+      "name": "mosquitto",
+      "versionInfo": "2.0.21-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/mosquitto@2.0.21-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-85917e0ebc94ae4c7d6a",
+      "name": "mosquitto-clients",
+      "versionInfo": "2.0.21-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/mosquitto-clients@2.0.21-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-ae1872c17ebe7aec1c65",
+      "name": "mount",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7a1b2d482b640b4fdb48",
+      "name": "ncurses-base",
+      "versionInfo": "6.5+20250216-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-b24a2fb83de40a7526f2",
+      "name": "ncurses-bin",
+      "versionInfo": "6.5+20250216-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5c4e403377d71478bdcd",
+      "name": "netbase",
+      "versionInfo": "6.5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/netbase@6.5?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-fc54385bb833f74ce18d",
+      "name": "nginx",
+      "versionInfo": "1.26.3-3+deb13u12",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/nginx@1.26.3-3%2Bdeb13u12?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-512a0f43803bf55e03fd",
+      "name": "nginx-common",
+      "versionInfo": "1.26.3-3+deb13u12",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/nginx-common@1.26.3-3%2Bdeb13u12?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-c3476b01628fb40330ec",
+      "name": "nginx-light",
+      "versionInfo": "1.26.3-3+deb13u12",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/nginx-light@1.26.3-3%2Bdeb13u12?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8b1dbe6f122dd1eec592",
+      "name": "openssl",
+      "versionInfo": "3.5.10-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-0fe43e48a14a5f95a651",
+      "name": "openssl-provider-legacy",
+      "versionInfo": "3.5.10-1~deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/openssl-provider-legacy@3.5.10-1~deb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-60602c94cf6c3e0345cf",
+      "name": "passwd",
+      "versionInfo": "1:4.17.4-2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/passwd@1%3A4.17.4-2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-333b2f51085d8c7877f5",
+      "name": "perl-base",
+      "versionInfo": "5.40.1-6+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-5baf0a7a48f477aafdf8",
+      "name": "python3",
+      "versionInfo": "3.13.5-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/python3@3.13.5-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-0edbd9602b3d9a715ff6",
+      "name": "python3-minimal",
+      "versionInfo": "3.13.5-1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/python3-minimal@3.13.5-1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-79965bbdbf1b3ccbb626",
+      "name": "python3.13",
+      "versionInfo": "3.13.5-2+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/python3.13@3.13.5-2%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-7658b5e4d1444698bf77",
+      "name": "python3.13-minimal",
+      "versionInfo": "3.13.5-2+deb13u5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/python3.13-minimal@3.13.5-2%2Bdeb13u5?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-06b4925015a38a81897e",
+      "name": "readline-common",
+      "versionInfo": "8.2-6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/readline-common@8.2-6?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-4a4339b6f8e05c06bc4f",
+      "name": "sed",
+      "versionInfo": "4.9-2+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/sed@4.9-2%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-e96a5247f04b2dcfc38b",
+      "name": "sqv",
+      "versionInfo": "1.3.0-3+b2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/sqv@1.3.0-3%2Bb2?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-06dd2db14e0b9f913aa2",
+      "name": "sysvinit-utils",
+      "versionInfo": "3.14-4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/sysvinit-utils@3.14-4?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-e17730fe16ebea30c5ff",
+      "name": "tar",
+      "versionInfo": "1.35+dfsg-3.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/tar@1.35%2Bdfsg-3.1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-8caafd1f6cc70efc32b5",
+      "name": "tini",
+      "versionInfo": "0.19.0-3+b8",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/tini@0.19.0-3%2Bb8?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-a1d109f9dca8c76cdb48",
+      "name": "tzdata",
+      "versionInfo": "2026f-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/tzdata@2026f-0%2Bdeb13u1?arch=all&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-90ed5b52f98466a819f9",
+      "name": "util-linux",
+      "versionInfo": "2.41.5-0+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-c4ba81ea25d5949942a6",
+      "name": "zlib1g",
+      "versionInfo": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:deb/debian/zlib1g@1%3A1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "SPDXID": "SPDXRef-File-2f754321d62f08ba8392",
+      "fileName": "./.dockerignore",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5fa34f7224992c910c2c3266fb986b7260a37e336d1e5416c3a18ef67be5351d"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-a3046da0d15a27e89f2a",
+      "fileName": "./.env.example",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c5d13fe1f153e7f396157694b944cee9a9f89a48f880a1def1707f1df8272f8e"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-dd2c0eb6ea5cfc6c4bd4",
+      "fileName": "./Dockerfile",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "36f156704381f50a32a3d3985193ae094c16788e19818c9aded521aeb4ae437a"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-c693279643b8cd5d2481",
+      "fileName": "./LICENSE",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a805fe4606166e4bd5b998b9a4a29871493edeb909c6273720ee224ea5432dcf"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-ce533d6db668e26b280e",
+      "fileName": "./adapter.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "18ff4f68092dfd82bb76c9eee7cdbe432c8dd0104d2cf96b01393508d0384312"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-2e22531a3a221882af68",
+      "fileName": "./adapter_test.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "213eeb09bb5c96ac26142b28e206085642a3bdbd4ec361b135a7d7ddd03297ab"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-facaded51b7d1c9656ae",
+      "fileName": "./compose.yaml",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1fd81bffcb89e72467973e16cb268dd2503798ca326337f7a8f341448f5f2795"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-a82cf8cd3ff2be89dd79",
+      "fileName": "./docker.sh",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "968fb9a4188998915e040f6a7963e00d79b0e71ef16cc05c31b5e4718ec9865b"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-3848dc4f3478556a094f",
+      "fileName": "./inventory.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6fdff53a8b113871d668d3910f8c8d62f1d5bbe47cb182a5348ad367bdf20ff2"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-57f701b24994e3ca4194",
+      "fileName": "./manage.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3ef23ea20bf86663cf698d1fb8580d57e686c3474c74021ef53288875fcea8e0"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-694d8f85f5cf9ff60252",
+      "fileName": "./mosquitto.acl",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ac5d83a10b250c7de5807e6cbf66c1d5a22f600997e0431a857ae201801f36f6"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-cee5b502488aebca8efb",
+      "fileName": "./mosquitto.conf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f06764cacfdc40fdee98c02c8bec848d50cb04a84370ae8dc74a6e72d692a158"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-1f91f64bfa3fb0a1ece8",
+      "fileName": "./nginx.conf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3b1d610ba5472d43bb93a073922603384b498a0817ed78e0ff9a980c6c79ce59"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-658483e9e96643ae9f86",
+      "fileName": "./openssl.cnf",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fce2212f9b36f3374bc02dc1dad6521c0bb4c892974aa775319b52624cf1630a"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-5b672095d402af65562b",
+      "fileName": "./protocol_tests.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "fbe7241c836bb0eaa4718853adddb0b75ff696c0fccecd0007dfa7c9b1af924e"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-542dc07fcdf23df961bd",
+      "fileName": "./server_test.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bd0d202f83da19b250dd0219de0a5a58ec1ca97f591a5f0861e0978f51db9f77"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-690566594799e4e8f81d",
+      "fileName": "./tests/test_adapter.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0b09bc5165cf3eab5b8321b95a4b54ddfdc1ca73409d7c75780329680f13a5ae"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-73895be5182161175ba1",
+      "fileName": "./transport_test.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "43d9594b4cc6e27835143fcc5716155f6f9330c96469e0f4bdab7cad66da1b32"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-ad3587ae65afa1c1802e",
+      "fileName": "./websocket_tls.py",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "7a611c67433c3058c5650abe91a5fa1fc39badabbb28ce91920491331c6f7fb7"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-0ccfb4a85d8a07eb1562",
+      "fileName": "./www/cheerlights/index.html",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "719ea541baf75d79bb777fbdbc5a2c1ca17592880293193cefe40f06c944b21a"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-55fccda8bc7d12482c9e",
+      "fileName": "./www/direct/index.html",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "084477375d5dcaee25176d5228cbf13c9d1748d3865ac5d9b4e0b5538cec4293"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    },
+    {
+      "SPDXID": "SPDXRef-File-83be62c8be02ed9ac6fd",
+      "fileName": "./www/index.html",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4794928b1bf9c77f508bc047319557e421ef93e372878a866a6fcfe906b8b002"
+        }
+      ],
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5cdcab118c992c42846e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-28e281b672aec32fbb45"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-aee210c960542ccb0ce0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ea0a7eff121103075e64"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-9b36c3e3972721abb198"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-d36c75cfb34fe60dbae7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-86e316188373626f6e3b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-d942254b00a99c73e811"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-010f045d5a1a498ec97e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5426f0a8ca566e75479b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-f569b008ddd02afff07a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-bff5a9551e518425fee3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-1f7fa9e50911364265e4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5d7951a6cc0c3d9ab5a7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8a9f5de9e7379a27e22c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-861a716c0102d1ebea7f"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-bd7d11894294db89d1ca"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8d420b575262aaff0a25"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-f3e4f23e66de8626e3a8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-9135be6ba826fdf9bba8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-7fd7b9a68e7a342c670c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b57dab380f208dadc260"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-cbc2c839fd847c498a19"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-2d0637eae802f18f2cd6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-97a1ce1b5cf83ea38ebc"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-d45024aa10fabb0157aa"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b13270ba16adfd470a76"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b9867996ca7e2759c28b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-f86a66b0319ec701a9fa"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-6f954f743907606eed19"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-a4fc2a3be0d495785276"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-057a44a5f0ebef440fe3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-6959c150227a1ce14ee3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-312dbba01c2ed818cf36"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-7b27773bfe616bc7d060"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ca01960b6d7e1c3a55f9"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-710369ba5e578648a269"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8591f54491fc3452abde"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-e90f0527679eb6d9b707"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-a7e0741685cb7083fd46"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-f7801497ec3b9fe698e0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5fe7b885885d0cbd01ec"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-56d6cf479e0649de3308"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-a2430785dad97072eb6c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-4fa73b1502f5e4c7e45a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-32c04cb72b5c6e3f8242"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-0dccf3a791a7dd055365"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-efe13aadfa9c6b2e6dbc"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-877bd63a960514909172"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-298f317f6dfeee853eb3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-26fef22019c0ddca8b0b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-58e22f1a393d78f8d819"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-2a96e8f600557c6648bc"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-18fb2e60c44ac7d2356d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-34758c47cfffe2163204"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-371a5aae3c973855fe09"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b71a64cc7f2e02a4fca1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b2d463cefb3230a26105"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5eb60d2c9815ddff853d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-cb182da216dc4e7a24a1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-4b7b32fa00d2d85ae067"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-83cf1cd5276f8f6e9ed9"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-460f347c9619ce8db451"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-88a66bff73fdf00af9e7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-46039195cf5d404d166d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ebbce0dce72fba88c28d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-2497ce37e246ccac0ec3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-97eda342b96c75c96282"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-1c824fa916639ea831c3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-28d18ec433f537cce790"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-9644d843ab49bc9c3fad"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-33b1708a610480f43fd7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-0a0e2d1bb3ea43c6d40d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ec00b138860c414843f8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-fb75f3818d95d1ff21a7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5a11a7cf49d8e6240814"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-34a27ba2608806b0b7ff"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-240510b95a06954bf51a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-42e9eff20e941d1a9593"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8dc940dcd9b2606ec3c6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b30bc856e4ca34382c58"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-912d21ec43769f652666"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-1a7b4108e1cf286e6faa"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-7fd6895dd7fc4635f260"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-afc627caea66ef553e2f"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-9f2390dd8dce6f004f0a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-46e713d44a8bd299c940"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-6b84fb4cffebbaa514d1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5023a773a00ad1a55ef0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-a6d30e3a8910c0204f3c"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-d24930e9e24bf64a0fcb"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-2f250ca9729619ae6ffa"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-21d0f3795dc7f17e7eef"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-cf9c05755af58ddfff2a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-efc2bf9f55fa60e98bff"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ab8de72fee0c32b328f8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-85917e0ebc94ae4c7d6a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-ae1872c17ebe7aec1c65"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-7a1b2d482b640b4fdb48"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-b24a2fb83de40a7526f2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5c4e403377d71478bdcd"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-fc54385bb833f74ce18d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-512a0f43803bf55e03fd"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-c3476b01628fb40330ec"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8b1dbe6f122dd1eec592"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-0fe43e48a14a5f95a651"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-60602c94cf6c3e0345cf"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-333b2f51085d8c7877f5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-5baf0a7a48f477aafdf8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-0edbd9602b3d9a715ff6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-79965bbdbf1b3ccbb626"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-7658b5e4d1444698bf77"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-06b4925015a38a81897e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-4a4339b6f8e05c06bc4f"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-e96a5247f04b2dcfc38b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-06dd2db14e0b9f913aa2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-e17730fe16ebea30c5ff"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-8caafd1f6cc70efc32b5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-a1d109f9dca8c76cdb48"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-90ed5b52f98466a819f9"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-Package-c4ba81ea25d5949942a6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-2f754321d62f08ba8392"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-a3046da0d15a27e89f2a"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-dd2c0eb6ea5cfc6c4bd4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-c693279643b8cd5d2481"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-ce533d6db668e26b280e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-2e22531a3a221882af68"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-facaded51b7d1c9656ae"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-a82cf8cd3ff2be89dd79"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-3848dc4f3478556a094f"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-57f701b24994e3ca4194"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-694d8f85f5cf9ff60252"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-cee5b502488aebca8efb"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-1f91f64bfa3fb0a1ece8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-658483e9e96643ae9f86"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-5b672095d402af65562b"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-542dc07fcdf23df961bd"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-690566594799e4e8f81d"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-73895be5182161175ba1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-ad3587ae65afa1c1802e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-0ccfb4a85d8a07eb1562"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-55fccda8bc7d12482c9e"
+    },
+    {
+      "spdxElementId": "SPDXRef-Image",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-File-83be62c8be02ed9ac6fd"
+    }
+  ],
+  "comment": "Installed dpkg package inventory and explicit /app file hashes. Not complete OS-file hashing, resolved dependency edges, runtime-download/browser/CDN inventory, licence audit or vulnerability scan. Package licences are NOASSERTION, not assumed MIT."
+}

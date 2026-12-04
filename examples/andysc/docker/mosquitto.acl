@@ -1,0 +1,12 @@
+# Private per-install identities: never placed in browser HTML.
+user colour-gateway
+topic write cheerlights
+
+user pqc-test
+topic readwrite lab/#
+
+# Intentional PUBLIC identity for the separate direct-WebSocket experiment.
+# It is not the adapter's credential and is not embedded in Andy's HTTP page.
+user pqc-demo
+topic readwrite cheerlights
+topic readwrite lab/browser/pqc-demo/#

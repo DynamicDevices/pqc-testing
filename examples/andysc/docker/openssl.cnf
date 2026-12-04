@@ -1,0 +1,10 @@
+openssl_conf = pqc_init
+[pqc_init]
+ssl_conf = pqc_ssl
+[pqc_ssl]
+system_default = pqc_defaults
+[pqc_defaults]
+MinProtocol = TLSv1.3
+MaxProtocol = TLSv1.3
+Groups = X25519MLKEM768
+SignatureAlgorithms = mldsa65

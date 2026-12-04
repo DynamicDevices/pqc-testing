@@ -1,0 +1,5 @@
+--- cheerlights/index.html
++++ cheerlights/index.html
+@@ -93,1 +93,1 @@
+-        const webhookUrl = '/cgi-bin/cheerlights_webhook.pl';
++        const webhookUrl = 'https://YOUR-LAB-HOST:8090/api/cheerlights';

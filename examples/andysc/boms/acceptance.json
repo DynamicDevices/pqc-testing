@@ -1,0 +1,303 @@
+{
+  "timestamp": "2026-12-04T16:26:31.046034+00:00",
+  "subjectImageId": "sha256:44ccb0a915c4d82351537c814758dfc5aeb003d5878d57f43b39e27839a8db5f",
+  "protocol": {
+    "environment": {
+      "host": "localhost",
+      "https_port": 8090,
+      "mqtt_port": 8890,
+      "wss_port": 8891,
+      "openssl_cli": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+      "python_tls": "OpenSSL 3.5.10 1 Dec 2026",
+      "utc": "2026-12-04T16:26:30.370332+00:00"
+    },
+    "endpoints": {
+      "8090": {
+        "tls_version": "TLSv1.3",
+        "key_exchange": "X25519MLKEM768",
+        "handshake_signature": "mldsa65",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "certificate": {
+          "subject": "commonName=lab.example.test",
+          "issuer": "commonName=CheerLightsQ independent lab CA",
+          "san": [
+            "DNS:lab.example.test",
+            "DNS:localhost"
+          ],
+          "public_key_algorithm": "ML-DSA-65",
+          "signature_algorithm": "ML-DSA-65",
+          "valid_from": "Dec  4 16:09:16 2026 GMT",
+          "valid_until": "Jan  3 16:09:16 2027 GMT",
+          "days_remaining": 29,
+          "sha256": "f9062c2507659f8af5896a49015a3e5b4f161da0684589ce02a539efbaef3e31",
+          "ca_and_hostname_verified": true
+        },
+        "application": "HTTP/1.1 / HTTP 200"
+      },
+      "8890": {
+        "tls_version": "TLSv1.3",
+        "key_exchange": "X25519MLKEM768",
+        "handshake_signature": "mldsa65",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "certificate": {
+          "subject": "commonName=lab.example.test",
+          "issuer": "commonName=CheerLightsQ independent lab CA",
+          "san": [
+            "DNS:lab.example.test",
+            "DNS:localhost"
+          ],
+          "public_key_algorithm": "ML-DSA-65",
+          "signature_algorithm": "ML-DSA-65",
+          "valid_from": "Dec  4 16:09:16 2026 GMT",
+          "valid_until": "Jan  3 16:09:16 2027 GMT",
+          "days_remaining": 29,
+          "sha256": "f9062c2507659f8af5896a49015a3e5b4f161da0684589ce02a539efbaef3e31",
+          "ca_and_hostname_verified": true
+        },
+        "application": "MQTT 5 / QoS 1 / exact payload delivered"
+      },
+      "8891": {
+        "tls_version": "TLSv1.3",
+        "key_exchange": "X25519MLKEM768",
+        "handshake_signature": "mldsa65",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "certificate": {
+          "subject": "commonName=lab.example.test",
+          "issuer": "commonName=CheerLightsQ independent lab CA",
+          "san": [
+            "DNS:lab.example.test",
+            "DNS:localhost"
+          ],
+          "public_key_algorithm": "ML-DSA-65",
+          "signature_algorithm": "ML-DSA-65",
+          "valid_from": "Dec  4 16:09:16 2026 GMT",
+          "valid_until": "Jan  3 16:09:16 2027 GMT",
+          "days_remaining": 29,
+          "sha256": "f9062c2507659f8af5896a49015a3e5b4f161da0684589ce02a539efbaef3e31",
+          "ca_and_hostname_verified": true
+        },
+        "application": "WSS / HTTP101 / mqtt subprotocol / MQTT 5 / QoS 1 / exact payload delivered"
+      }
+    },
+    "tests": [
+      {
+        "test": "HTTPS PQC TLS",
+        "status": "PASS",
+        "observed": "TLS1.3; X25519MLKEM768; mldsa65; TLS_AES_256_GCM_SHA384",
+        "meaning": "Verified hybrid key exchange AND ML-DSA-65 server authentication.",
+        "milliseconds": 7
+      },
+      {
+        "test": "HTTPS reject classical group",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "X25519-only key exchange must fail: no classical-only fallback.",
+        "milliseconds": 7
+      },
+      {
+        "test": "HTTPS reject classical signature",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "RSA-only authentication must fail: ML-DSA-65 capability is required.",
+        "milliseconds": 6
+      },
+      {
+        "test": "HTTPS reject TLS1.2",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "Older TLS protocol must fail: this listener requires TLS1.3.",
+        "milliseconds": 4
+      },
+      {
+        "test": "HTTPS reject wrong name",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 62)",
+        "meaning": "Client must reject a certificate for another DNS name.",
+        "milliseconds": 3
+      },
+      {
+        "test": "HTTPS reject untrusted CA",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 19)",
+        "meaning": "Client with an empty trust store must reject the lab chain.",
+        "milliseconds": 1
+      },
+      {
+        "test": "MQTTS PQC TLS",
+        "status": "PASS",
+        "observed": "TLS1.3; X25519MLKEM768; mldsa65; TLS_AES_256_GCM_SHA384",
+        "meaning": "Verified hybrid key exchange AND ML-DSA-65 server authentication.",
+        "milliseconds": 7
+      },
+      {
+        "test": "MQTTS reject classical group",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "X25519-only key exchange must fail: no classical-only fallback.",
+        "milliseconds": 5
+      },
+      {
+        "test": "MQTTS reject classical signature",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "RSA-only authentication must fail: ML-DSA-65 capability is required.",
+        "milliseconds": 7
+      },
+      {
+        "test": "MQTTS reject TLS1.2",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "Older TLS protocol must fail: this listener requires TLS1.3.",
+        "milliseconds": 4
+      },
+      {
+        "test": "MQTTS reject wrong name",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 62)",
+        "meaning": "Client must reject a certificate for another DNS name.",
+        "milliseconds": 1
+      },
+      {
+        "test": "MQTTS reject untrusted CA",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 19)",
+        "meaning": "Client with an empty trust store must reject the lab chain.",
+        "milliseconds": 2
+      },
+      {
+        "test": "WSS PQC TLS",
+        "status": "PASS",
+        "observed": "TLS1.3; X25519MLKEM768; mldsa65; TLS_AES_256_GCM_SHA384",
+        "meaning": "Verified hybrid key exchange AND ML-DSA-65 server authentication.",
+        "milliseconds": 308
+      },
+      {
+        "test": "WSS reject classical group",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "X25519-only key exchange must fail: no classical-only fallback.",
+        "milliseconds": 5
+      },
+      {
+        "test": "WSS reject classical signature",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "RSA-only authentication must fail: ML-DSA-65 capability is required.",
+        "milliseconds": 106
+      },
+      {
+        "test": "WSS reject TLS1.2",
+        "status": "PASS",
+        "observed": "Server sent fatal TLS rejection alert",
+        "meaning": "Older TLS protocol must fail: this listener requires TLS1.3.",
+        "milliseconds": 4
+      },
+      {
+        "test": "WSS reject wrong name",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 62)",
+        "meaning": "Client must reject a certificate for another DNS name.",
+        "milliseconds": 102
+      },
+      {
+        "test": "WSS reject untrusted CA",
+        "status": "PASS",
+        "observed": "Certificate verification rejected (code 19)",
+        "meaning": "Client with an empty trust store must reject the lab chain.",
+        "milliseconds": 1
+      },
+      {
+        "test": "HTTPS page",
+        "status": "PASS",
+        "observed": "HTTP 200; page matched; group 0x11ec; leaf SHA256 f9062c2507659f8a\u2026; expires Jan  3 16:09:16 2027 GMT",
+        "meaning": "A verified Python TLS connection transfers the expected lab page.",
+        "milliseconds": 18
+      },
+      {
+        "test": "MQTT publish/subscribe",
+        "status": "PASS",
+        "observed": "MQTT5; QoS1; 58 bytes delivered exactly; group 0x11ec",
+        "meaning": "Real authenticated delivery, not merely a successful TLS handshake.",
+        "milliseconds": 99
+      },
+      {
+        "test": "MQTT reject bad password",
+        "status": "PASS",
+        "observed": "CONNACK 0x87: bad credentials/not authorised",
+        "meaning": "TLS encryption does not replace MQTT authentication.",
+        "milliseconds": 2
+      },
+      {
+        "test": "MQTT reject forbidden topic",
+        "status": "PASS",
+        "observed": "PUBACK 0x87: Not authorised",
+        "meaning": "Test user may publish to lab/#, not arbitrary broker topics.",
+        "milliseconds": 43
+      },
+      {
+        "test": "WSS MQTT publish/subscribe",
+        "status": "PASS",
+        "observed": "WSS / HTTP101 / mqtt subprotocol / MQTT5; QoS1; 58 bytes delivered exactly; group 0x11ec",
+        "meaning": "HTTP101 and mqtt subprotocol plus actual authenticated MQTT5 QoS1 exact delivery over WebSockets.",
+        "milliseconds": 617
+      },
+      {
+        "test": "WSS MQTT reject bad password",
+        "status": "PASS",
+        "observed": "CONNACK 0x87: bad credentials/not authorised",
+        "meaning": "WebSocket Upgrade does not bypass MQTT authentication.",
+        "milliseconds": 304
+      },
+      {
+        "test": "WSS MQTT reject forbidden topic",
+        "status": "PASS",
+        "observed": "PUBACK 0x87: Not authorised",
+        "meaning": "The same MQTT topic ACL applies over WSS.",
+        "milliseconds": 303
+      }
+    ]
+  },
+  "adapter": [
+    {
+      "test": "Allowed-origin JSON preflight",
+      "status": "PASS"
+    },
+    {
+      "test": "HTTPS JSON -> broker acknowledgement -> independent MQTTS colour delivery",
+      "status": "PASS"
+    },
+    {
+      "test": "Invalid colour rejected",
+      "status": "PASS"
+    },
+    {
+      "test": "Arbitrary topic/destination rejected",
+      "status": "PASS"
+    },
+    {
+      "test": "Malformed JSON rejected",
+      "status": "PASS"
+    },
+    {
+      "test": "Wrong content type rejected",
+      "status": "PASS"
+    },
+    {
+      "test": "Unlisted origin rejected",
+      "status": "PASS"
+    },
+    {
+      "test": "GET cannot change colours",
+      "status": "PASS"
+    },
+    {
+      "test": "HTTP example has no MQTT credentials or browser MQTT client",
+      "status": "PASS"
+    },
+    {
+      "test": "Public colour endpoint rate limit returns HTTP429",
+      "status": "PASS"
+    }
+  ],
+  "passed": true
+}

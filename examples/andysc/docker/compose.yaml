@@ -1,0 +1,55 @@
+name: cheerlightsq
+services:
+  lab:
+    build: .
+    image: cheerlightsq-lab:local
+    labels:
+      uk.co.dynamicdevices.pqc-pack: andysc-v2
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 96
+    mem_limit: 384m
+    cpus: 1.0
+    stop_grace_period: 15s
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-8090}:8090/tcp"
+      - "${BIND_ADDRESS:-127.0.0.1}:${MQTTS_PORT:-8890}:8890/tcp"
+      - "${BIND_ADDRESS:-127.0.0.1}:${WSS_PORT:-8891}:8891/tcp"
+    volumes:
+      - pqc-state:/state:ro
+    tmpfs:
+      - /run:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+  bootstrap:
+    profiles: [tools]
+    image: cheerlightsq-lab:local
+    labels:
+      uk.co.dynamicdevices.pqc-pack: andysc-v2
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 256m
+    cpus: 1.0
+    healthcheck:
+      disable: true
+    volumes:
+      - pqc-state:/state
+      - pqc-authority:/authority
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,uid=10001,gid=10001,mode=0700
+volumes:
+  pqc-state:
+    labels:
+      uk.co.dynamicdevices.pqc-pack: andysc-v2
+  pqc-authority:
+    labels:
+      uk.co.dynamicdevices.pqc-pack: andysc-v2
