@@ -65,6 +65,31 @@ class HTTPParserTests(unittest.TestCase):
 
 
 class BuildGuardTests(unittest.TestCase):
+    def test_component_selects_portable_c_without_architecture_assembly(self):
+        # Evaluate the real adapter with synthetic filenames; no compilation.
+        with tempfile.TemporaryDirectory() as directory:
+            component = Path(directory)
+            files = ('upstream/src/ssl.c', 'upstream/src/bio.c',
+                     'upstream/wolfcrypt/src/sha512.c', 'upstream/wolfcrypt/src/sha3.c',
+                     'upstream/wolfcrypt/src/wc_mlkem.c', 'upstream/wolfcrypt/src/misc.c',
+                     'upstream/wolfcrypt/src/evp.c', 'upstream/wolfcrypt/src/sha512_asm.S',
+                     'upstream/wolfcrypt/src/armv8-sha512-asm.S',
+                     'upstream/wolfcrypt/src/assembly_only.S')
+            for name in files:
+                path = component / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            adapter = ROOT / 'firmware/esp8266/components/wolfssl/component.mk'
+            makefile = (f'COMPONENT_PATH := {component}\ninclude {adapter}\n'
+                        'ifndef COMPONENT_OBJS\n$(error Explicit portable objects required)\nendif\n'
+                        # The pinned SDK applies COMPONENT_OBJEXCLUDE afterwards.
+                        "show:\n\t@printf '%s\\n' $(filter-out $(COMPONENT_OBJEXCLUDE),$(COMPONENT_OBJS))\n")
+            result = subprocess.run(['make', '--no-print-directory', '-f', '-', 'show'],
+                                    input=makefile, text=True, capture_output=True, check=True)
+            self.assertEqual(set(result.stdout.split()), {
+                'upstream/src/ssl.o', 'upstream/wolfcrypt/src/sha512.o',
+                'upstream/wolfcrypt/src/sha3.o', 'upstream/wolfcrypt/src/wc_mlkem.o'})
+
     def test_mlkem_profile_enables_both_shake_primitives(self):
         # Inspect the real preprocessed configuration, not a copied macro list.
         # Host preprocessing only; this does not build ESP8266 firmware.
