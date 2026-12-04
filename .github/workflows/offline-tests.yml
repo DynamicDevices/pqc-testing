@@ -23,6 +23,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 ci_runner.py offline-tests
       - name: Compile Python sources
-        run: python3 -m compileall -q run.py firmware_test.py transport_test.py certificate_test.py server_test.py browser_test.py websocket_tls.py simulator_test.py ci_runner.py tests
+        run: python3 -m compileall -q run.py firmware_test.py transport_test.py certificate_test.py server_test.py browser_test.py websocket_tls.py simulator_test.py ci_runner.py ci tests
       - name: Run offline tests
         run: python3 -m unittest discover -s tests -v

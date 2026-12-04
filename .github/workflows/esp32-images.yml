@@ -1,0 +1,70 @@
+name: ESP32 test images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'host/**', 'ci/**', 'prj.conf', 'crypto.cmake', 'CMakeLists.txt', 'west.yml', '.github/workflows/esp32-images.yml']
+  # Applying this label is an explicit dispatch of a locally reviewed candidate.
+  # Synchronizing a labelled PR does not automatically approve the new revision.
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pqc-esp32-images
+  cancel-in-progress: false
+jobs:
+  runner-preflight:
+    if: >-
+      github.repository == 'DynamicDevices/pqc-testing' && github.actor == 'ajlennon' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'pull_request' && github.event.label.name == 'build-esp32' &&
+        github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify registered executor and existing prerequisites
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/esp32_images.py preflight --job-name runner-preflight
+  build:
+    needs: runner-preflight
+    name: images-${{ matrix.board }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        board: [esp32, esp32s3, esp32c3]
+    runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify executor for this matrix job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/esp32_images.py preflight --job-name images-${{ matrix.board }}
+      - name: Build baseline and signature-verification images
+        env:
+          BOARD: ${{ matrix.board }}
+        run: python3 ci/esp32_images.py build --board "$BOARD"
+      - name: Upload non-secret images and manifests only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node24
+        with:
+          name: pqc-${{ matrix.board }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: build-esp32-artifacts/${{ matrix.board }}/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop and remove only this job's disposable workspace
+        if: always()
+        env:
+          BOARD: ${{ matrix.board }}
+        run: python3 ci/esp32_images.py cleanup --board "$BOARD"
