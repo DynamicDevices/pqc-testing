@@ -48,6 +48,11 @@ Chromium-based test browser returned **`net::ERR_CERT_AUTHORITY_INVALID`**.
 That identifies an untrusted certificate authority in this test, not a proven
 ML-DSA algorithm failure. Alex also reported Chrome and Brave connection failures;
 their exact error codes and builds have not been independently recorded.
+Later, a Network.webSocketFrameError observation in the connected test browser
+identified the same `ERR_CERT_AUTHORITY_INVALID` error for WSS8891 itself.
+Public8090/8891 TCP connections from the workstation succeeded. Loading the
+HTTPS lab page alone, particularly after a warning exception, does not prove
+that the separate WebSocket connection is trusted or that MQTT delivery works.
 
 The strict server uses a private ML-DSA lab CA, not a root distributed with
 browsers. Obtain the public CA and independently verify its fingerprint with

@@ -25,6 +25,20 @@ to classical authentication. See [browser compatibility](browser-compatibility.m
 
 ## Bring a subscriber
 
+The [step-by-step connection page](https://dynamicdevices.github.io/pqc-testing/cheerlights/connect.html)
+has the public lab CA download/fingerprint, all connection settings, a
+two-listener experiment and device callback pseudocode. Its browser help links
+to the strict HTTPS check so visitors can see the browser's actual TLS error.
+The CA is a deliberately public trust anchor, not a private key. Check its
+certificate fingerprint with the operator before trusting it; use `--cafile`
+for CLI clients rather than changing the whole operating system's trust store.
+
+For a persistent custom implementation, use a unique MQTT client ID and clean
+session, subscribe again after reconnect, keep the library's network/keepalive
+loop running and retry with backoff rather than hammering the small lab broker.
+Accept only the listed UTF-8 colour names (at most 16 bytes), ignoring invalid
+UTF-8 and other payloads without changing LEDs. This topic has no retained state.
+
 | Setting | Value |
 | --- | --- |
 | Broker | `mqtt.dynamicdevices.co.uk` |
@@ -41,6 +55,15 @@ to classical authentication. See [browser compatibility](browser-compatibility.m
 Use a Mosquitto client linked against OpenSSL 3.5+ with ML-DSA support, and
 obtain the **public lab CA** from the operator through an independently verified
 channel. Do not copy private keys or bypass certificate verification.
+The public certificate is also served from
+`https://dynamicdevices.github.io/pqc-testing/cheerlights/lab-ca.pem` over
+GitHub Pages' normal hosting TLS; confirm its fingerprint independently before
+using it as a trust anchor.
+
+Certbot's standard [supported key types](https://eff-certbot.readthedocs.io/en/stable/using.html#rsa-and-ecdsa-keys)
+are RSA/ECDSA, not this ML-DSA-65 profile. Certbot is an ACME client, not a CA
+that signs certificates. A normal public-CA certificate would be a different
+authentication profile, not a strict-PQC fix; no substitution is performed.
 
 Start two copies of this subscriber, then publish from a third terminal:
 
