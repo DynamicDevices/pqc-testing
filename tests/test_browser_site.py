@@ -1,6 +1,8 @@
 """Offline public artifact checks: no browser, network or private credentials."""
 from html.parser import HTMLParser
 from pathlib import Path
+import hashlib
+import ssl
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +19,29 @@ class Elements(HTMLParser):
 
 
 class BrowserSiteTests(unittest.TestCase):
+    def test_device_connection_guide_and_public_ca(self):
+        root = ROOT / 'site/cheerlights'
+        guide = (root / 'connect.html').read_text()
+        for expected in ('mqtt.dynamicdevices.co.uk', '8890', ':8891/mqtt',
+                         'public-pqc-demo', 'mosquitto_sub', 'mosquitto_pub',
+                         'lab-ca.pem', 'set_your_leds', 'No classical fallback',
+                         'not the worldwide CheerLights', 'ERR_CERT_AUTHORITY_INVALID'):
+            self.assertIn(expected, guide)
+        html = (root / 'index.html').read_text()
+        self.assertIn('href="connect.html"', html)
+        self.assertIn('secure lab connection check', html)
+        pem = (root / 'lab-ca.pem').read_text()
+        self.assertEqual(pem.count('BEGIN CERTIFICATE'), 1)
+        self.assertNotIn('PRIVATE KEY', pem)
+        fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
+        self.assertEqual(fingerprint, '47cc03a8484c4a5d0f4a7726bfd9a658d00afcac4887e478a541cbfb467447f6')
+        self.assertIn(':'.join(fingerprint[i:i+2].upper() for i in range(0, 64, 2)), guide)
+        for tag, attrs in Elements(guide).tags:
+            if tag in ('img', 'script', 'link'):
+                path = attrs.get('src', attrs.get('href', ''))
+                self.assertNotIn(':', path)
+                self.assertTrue((root / path).is_file())
+
     def test_cheerlights_story_artwork_and_local_assets(self):
         root = ROOT / 'site/cheerlights'
         html = (root / 'index.html').read_text()

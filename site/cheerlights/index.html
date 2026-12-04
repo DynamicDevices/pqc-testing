@@ -41,11 +41,12 @@
 <section>
 <h2>Bring your own lights</h2>
 <p>Have a tree, an LED strip or a spare board on your workbench? A PQC-capable client can subscribe to our shared channel and turn each colour message into light. Start by connecting two copies of this page: send from one and watch the other change.</p>
-<p>Already have a CheerLights gadget? It won't automatically move here: its software needs to support PQC and connect to our broker. <a href="https://github.com/DynamicDevices/pqc-testing/blob/main/docs/cheerlights.md">The maker's guide has the connection details and a subscriber example.</a></p>
+<p>Already have a CheerLights gadget? It won't automatically move here: its software needs to support PQC and connect to our broker. <a href="connect.html">Connect your own lights: settings, certificate download and step-by-step examples.</a></p>
 <p class="small">This channel is separate from worldwide CheerLights and doesn't change Andy's tree unless he connects it here. Join before a colour is sent: we don't save a last colour for new arrivals.</p>
 </section>
 <aside class="browser-note">
 <h2>Can't connect yet?</h2>
+<p><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab connection check</a> to see the browser's own error. The colour page only receives a generic connection failure. <a href="connect.html#browser-help">Follow the connection help</a> before trying again.</p>
 <p>See <strong>“Your connection is not private”</strong> or <strong>ERR_CERT_AUTHORITY_INVALID</strong>? The lab uses its own certificate authority, which browsers don't normally trust. Ask the operator for the verified public lab CA and <a href="https://github.com/DynamicDevices/pqc-testing/blob/main/docs/browser-compatibility.md#certificate-trust-first">test-profile setup guidance</a>. Don't turn certificate checks off or click through the warning.</p>
 <p>This experiment asks for PQC throughout the secure connection, including proving the server's identity. We haven't verified a browser version that supports everything it needs yet, so your browser may not be able to join. We don't switch to older protection to make it work.</p>
 <p>A failed connection doesn't by itself tell us why it failed. <a href="../">The test lab explains browser support and checks the server</a>; the maker's guide shows another way to join. This webpage's own hosting connection is separate from the PQC colour channel.</p>

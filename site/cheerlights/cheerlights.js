@@ -78,7 +78,7 @@
         } catch { leave('We couldn’t join the channel. Please try again.', true); }
       };
       socket.onmessage = receive;
-      socket.onerror = () => leave('We couldn’t make the secure connection. See “Can’t connect yet?” below.', true);
+      socket.onerror = () => leave('We couldn’t make the secure connection. Open the “secure lab connection check” link below to see the browser’s error; then follow the connection help.', true);
       socket.onclose = () => leave('The connection closed. Please join again.', true);
     } catch { leave('This browser couldn’t start the connection. See the help below.', true); }
   });
