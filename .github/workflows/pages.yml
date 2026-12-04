@@ -2,8 +2,12 @@ name: Publish browser test hub
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml', 'ci_runner.py']
+    paths: ['site/**', 'firmware_site.py', '.github/workflows/pages.yml', 'ci_runner.py']
   workflow_dispatch:
+  workflow_run:
+    workflows: ['ESP32 test images', 'ESP8266 D1 mini prototype']
+    branches: [main]
+    types: [completed]
 permissions:
   contents: read
   actions: read
@@ -12,7 +16,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pages:
-    if: github.repository == 'DynamicDevices/pqc-testing' && github.ref == 'refs/heads/main' && github.actor == 'ajlennon'
+    if: >-
+      github.repository == 'DynamicDevices/pqc-testing' && github.ref == 'refs/heads/main' && github.actor == 'ajlennon' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.actor.login == 'ajlennon' &&
+        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
     timeout-minutes: 15
     permissions:
@@ -31,12 +40,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 ci_runner.py pages
+      - name: Set up job-local JavaScript test runtime
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, Node24
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Check the static public artifact
-        run: python3 -m unittest discover -s tests -p test_browser_site.py -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*site.py' -v
+          node --test tests/installer.test.mjs
+      - name: Publish latest verified firmware packages and pinned browser runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 firmware_site.py --output build-site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6, Node24
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5; pinned upload-artifact v7, Node24
         with:
-          path: site
+          path: build-site
       - name: Deploy protected-main static files only
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1, Node24

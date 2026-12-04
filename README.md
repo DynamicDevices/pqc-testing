@@ -10,6 +10,16 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Program development boards from the browser
+
+The [GitHub Pages hub](https://dynamicdevices.github.io/pqc-testing/) includes a
+per-board/profile **Program latest** matrix using Web Serial. Each available
+image links to its exact source revision, compiled configuration, build manifest
+and CI run. A failed, pending, stale or unavailable build cannot silently fall
+back to an older image. See [installer details](docs/browser-firmware.md), including
+supported browsers, development-board/data-loss warnings and the unavailable
+D1 mini package. A verified flash is not a hardware or PQC-TLS test pass.
+
 ## Live browser tests and public demo login
 
 Open the [GitHub Pages test hub](https://dynamicdevices.github.io/pqc-testing/)
@@ -302,6 +312,15 @@ backend is **host OpenSSL 3.5.5**, not Zephyr Mbed TLS. Zephyr application code
 performs the HTTP/MQTT exchanges; this does **not** prove embedded PQC TLS or
 an ESP32 hardware port. The existing Python server runner has 16 checks;
 the simulator's smaller ten-check matrix is documented separately.
+
+## ESP32 CI test images
+
+[The self-hosted ESP32 build guide](docs/esp32-images.md) describes the six-image
+matrix, artifact downloads, checksums, development-board flashing and serial
+results. It uses the existing DD organisation runner, never GitHub-hosted CI.
+Baseline and ML-DSA-44 signature verification images are **not embedded PQC
+HTTPS/MQTTS clients**. Build success and actual hardware execution are recorded
+separately; no physical-board run is implied by a downloadable image.
 
 ## Remaining work
 

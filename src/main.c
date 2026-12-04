@@ -27,7 +27,7 @@ int main(void)
     for (int i = 0; i < 5; ++i)
         good &= verify(test_sig, sizeof(test_sig), test_message,
                        test_context, sizeof(test_context), test_pk) == 0;
-    printk("valid signature x5: %s; elapsed_ms=%lld (emulator timing is not hardware evidence)\n",
+    printk("valid signature x5: %s; elapsed_ms=%lld (simulator timings are not MCU measurements)\n",
            good ? "PASS" : "FAIL", (long long)(k_uptime_get()-start));
     failures += !good;
 #define REJECT(label, expr) do { \
