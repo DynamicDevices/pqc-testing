@@ -17,6 +17,20 @@ class Elements(HTMLParser):
 
 
 class BrowserSiteTests(unittest.TestCase):
+    def test_cheerlights_story_artwork_and_local_assets(self):
+        root = ROOT / 'site/cheerlights'
+        html = (root / 'index.html').read_text()
+        for expected in ('AndySC', 'Hans Scharler', 'Post-Quantum Crypto', 'public demo login', 'worldwide', 'five minutes'):
+            self.assertIn(expected, html)
+        self.assertNotIn('X25519MLKEM768', html)
+        for tag, attrs in Elements(html).tags:
+            if tag in ('script', 'img', 'link'):
+                path = attrs.get('src', attrs.get('href', ''))
+                self.assertNotIn(':', path)
+                self.assertTrue((root / path).is_file())
+        self.assertIn('CC BY-SA', (ROOT / 'THIRD_PARTY.md').read_text())
+        self.assertGreater((root / 'andy-stanford-clark.webp').stat().st_size, 1000)
+
     def test_strict_browser_compatibility_is_not_inferred_from_ecdsa(self):
         html = (ROOT / 'site/index.html').read_text()
         self.assertIn('No browser/version has yet been verified', html)

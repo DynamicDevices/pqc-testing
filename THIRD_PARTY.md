@@ -33,3 +33,15 @@ Before adding or distributing dependency source or binaries, retain the exact
 upstream licence and notices from the selected version and check applicable
 distribution obligations. Downloading or linking a dependency does not make
 it MIT-licensed.
+# CheerLights artwork
+
+`site/cheerlights/andy-stanford-clark.webp` is the AI-generated illustration
+supplied and selected by Alex for this lab, made with ChatGPT Images using
+[Andy and Triceratops](https://commons.wikimedia.org/wiki/File:Andy_and_Triceratops.jpg)
+by Gizmo~enwiki as the photographic reference. The reference is licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); this adaptation
+is distributed under the same licence, not the repository's MIT code licence.
+Changes include the painterly treatment, Christmas tree, laptop/workshop scene
+and connected-mousetrap Easter egg. The supplied version retains the reference
+photo's model triceratops. The image was compressed to WebP for the page.
+Neither the image nor the credits imply Andy's or the photographer's endorsement.

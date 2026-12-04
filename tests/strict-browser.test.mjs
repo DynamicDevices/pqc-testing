@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-test('Cheerlights requires strict WSS, clears credentials and changes colour only after exact delivery', () => {
+test('Core browser round trip requires strict WSS, clears credentials and changes colour only after exact delivery', () => {
   const ids = ['https','https-result','mqtt','mqtt-result','username','password','colour','colour-preview'];
   const elements = Object.fromEntries(ids.map(id => [id, {value:'',textContent:'',style:{},listeners:{},
     addEventListener(name, callback) { this.listeners[name]=callback; },

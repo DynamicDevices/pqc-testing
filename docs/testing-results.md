@@ -131,3 +131,16 @@ recorded by their exact repository workflow runs, not implied by these checks.
 
 See [how to run each test](test-guide.md) and
 [strict browser verification](browser-compatibility.md).
+# Shared PQC CheerLights channel — 4 December 2026
+
+At **12:43 GMT**, the strict broker passed eight public-account checks: a raw
+sender and a WSS sender each delivered `purple` to two independent subscribers
+(one raw, one WSS); both ports rejected bad passwords and forbidden topics;
+both retained access to the documented demo subtree. The existing strict suite
+also passed **25/25**, including classical-only rejection. Public CA/hostname
+verification, TLS1.3, X25519MLKEM768 and ML-DSA-65 were unchanged.
+
+These real clients ran on server loopback, not in a browser. No physical lights
+or worldwide CheerLights service were tested or changed. Browser compatibility
+remains unverified. The shared `cheerlights` topic uses recognised lowercase
+colour names, not JSON, and no retained state. See [setup](cheerlights.md).
