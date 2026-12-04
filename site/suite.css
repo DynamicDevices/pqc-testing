@@ -10,3 +10,11 @@
 #suite-results .fail, #suite-results .error { color:#a51d27; font-weight:700; }
 #suite-results pre { overflow:auto; max-height:28rem; white-space:pre; }
 #suite-state { display:block; margin-top:1rem; }
+#inventory-coverage table { width:100%; min-width:44rem; table-layout:fixed; border-collapse:collapse; font-size:.9rem; line-height:1.55; }
+#inventory-coverage caption { text-align:left; font-weight:600; padding:0 0 .75rem; }
+#inventory-coverage th, #inventory-coverage td { text-align:left; vertical-align:top; padding:.85rem 1rem; border-bottom:1px solid #ccd5dc; overflow-wrap:anywhere; }
+#inventory-coverage thead th { background:#173952; color:white; }
+#inventory-coverage thead th:first-child { width:22%; }
+#inventory-coverage tbody th { font-weight:600; }
+#inventory-coverage tbody tr:nth-child(even) { background:#f4f6f7; }
+#inventory-coverage .table-scroll:focus-visible { outline:3px solid #145886; outline-offset:3px; }

@@ -18,7 +18,7 @@ document.getElementById('mqtt')?.addEventListener('submit',function(event){
  const colours={red:'#ff0000',green:'#008000',blue:'#0000ff',cyan:'#00ffff',white:'#ffffff',oldlace:'#fdf5e6',magenta:'#ff00ff',yellow:'#ffff00',orange:'#ffa500',pink:'#ffc0cb',purple:'#800080'};
  const colour=document.getElementById('colour')?.value;
  if(colour && !Object.hasOwn(colours,colour)){password='';button.disabled=false;show('mqtt-result','ERROR · Unsupported colour.','error');return;}
- const topic='lab/pqc-browser/'+crypto.randomUUID(),message=colour?JSON.stringify({colour,id:crypto.randomUUID()}):'DD browser round trip '+crypto.randomUUID();
+ const topic=(username==='pqc-demo'?'lab/browser/pqc-demo/':'lab/pqc-browser/')+crypto.randomUUID(),message=colour?JSON.stringify({colour,id:crypto.randomUUID()}):'DD browser round trip '+crypto.randomUUID();
  let socket,buffer=new Uint8Array(),stage=0,finished=false;
  const finish=(ok,message)=>{if(finished)return;finished=true;clearTimeout(timer);password='';button.disabled=false;show('mqtt-result',message,ok?'pass':'error');if(socket){if(socket.readyState===WebSocket.OPEN)socket.send(packet(0xe0,[]));socket.close();}};
  const timer=setTimeout(()=>finish(false,'ERROR · WebSocket/MQTT test exceeded its 10-second deadline.'),10000);
