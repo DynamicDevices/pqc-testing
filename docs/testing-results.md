@@ -1,5 +1,25 @@
 # Latest recorded server test results
 
+## PQC SSH / Mac client — 4 December 2026
+
+The [SSH lab page](https://dynamicdevices.github.io/pqc-testing/ssh/) and
+[source-pack guide](../examples/oqs-ssh/README.md) record twelve live controls
+using an earlier native Intel Mac OQS client: valid ML-KEM/X25519 exchange and
+ML-DSA server/user login; wrong ML-DSA user rejection; classical exchange,
+host-signature and user-key rejection; wrong pin, root, remote-forwarding and
+password-only rejection; genuine interactive shell with correct PTY ownership
+and no effective/ambient user capabilities; authentication after 25 seconds
+connected; and rejection after disposable-key revocation. Test private keys
+were removed. This is historical evidence, not a new server run.
+
+The current v8 public pack builds `ssh`, `ssh-keygen` and `scp`, then stops.
+It passed shell syntax, standalone mocked-toolchain installation, existing-prefix
+protection and public-archive checks. Those are not native compilation or live
+file-transfer proof. Native `scp`, server SFTP/actual transfers and the revised
+Homebrew orchestration remain unverified. The earlier full suite was Intel,
+not an independent Apple Silicon suite. No live server settings changed for
+this publication. Docker SBOM/CBOM evidence does not cover this SSH artifact.
+
 ## Public browser profile — 4 December 2026
 
 At09:11:10GMT, the then-named `python3 browser_test.py --json` against the public lab returned
