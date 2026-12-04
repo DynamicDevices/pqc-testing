@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dynamic Devices | CheerLightsQ lab</title>
+<style>body{font:18px/1.6 system-ui;max-width:850px;margin:3rem auto;padding:1rem;color:#233342}h1{color:#0b1c2c}a{color:#086c78}code{overflow-wrap:anywhere}aside{background:#f1f5f8;padding:1rem}</style>
+<h1>Dynamic Devices | CheerLightsQ lab</h1>
+<p>PQC lab: TLS 1.3, X25519MLKEM768, ML-DSA-65.</p>
+<p>Fresh private lab CA and certificates, HTTPS/API on 8090, MQTTS on 8890 and native MQTT-over-WSS on 8891. No classical fallback.</p>
+<ul><li><a href="/cheerlights/">Andy's colour tiles: HTTP-to-MQTTS adapter</a> (no MQTT credentials in the page).</li>
+<li><a href="/direct/">Separate direct-WebSocket lab test</a> (deliberately public demo identity).</li>
+<li><a href="/lab-ca.pem">Your own lab's public CA certificate</a>; independently verify its fingerprint before trusting it.</li></ul>
+<aside><p>The adapter's success response means the broker acknowledged the publication, not that every physical light changed. Andy's unchanged tile UI sends colours; it is not a live subscriber.</p>
+<p>This is your independent lab, not a bridge to the Dynamic Devices broker or worldwide CheerLights.</p></aside>
+<p>Use <code>sh docker.sh test</code> for explained positive/negative protocol and adapter tests. See the accompanying guide for ports, DNS, CA trust and host-firewall limitations.</p>
+<p><small>Assisted-by: Briar. Feasibility lab, not a compliance certificate.</small></p></html>

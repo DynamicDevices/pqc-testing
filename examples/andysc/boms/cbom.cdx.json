@@ -1,0 +1,404 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:611f3486-eb57-4673-add7-eff61c9789e9",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-04T16:26:31Z",
+    "component": {
+      "type": "container",
+      "bom-ref": "image:sha256:44ccb0a915c4d82351537c814758dfc5aeb003d5878d57f43b39e27839a8db5f",
+      "name": "cheerlightsq-lab",
+      "version": "sha256:44ccb0a915c4d82351537c814758dfc5aeb003d5878d57f43b39e27839a8db5f"
+    },
+    "properties": [
+      {
+        "name": "dd:scope",
+        "value": "reviewed TLS/MQTT/WSS/adapter image; not exhaustive crypto discovery"
+      },
+      {
+        "name": "dd:image-id-kind",
+        "value": "local Docker image config digest; no registry image was published"
+      },
+      {
+        "name": "dd:limits",
+        "value": "No FIPS/compliance or vulnerability-clearance claim. Browser/OS, external CDN, Docker host and complete transitive crypto callgraph excluded. Other TLS1.3 symmetric ciphers may be available; recorded AES suite is observed, not exclusive."
+      },
+      {
+        "name": "dd:private-material",
+        "value": "No key, password, password hash, seed or token values included."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:hybrid",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "combiner",
+          "executionEnvironment": "software-plain-ram"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "observed TLS group0x11ec on HTTPS/MQTTS/WSS"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:kem",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "software-plain-ram",
+          "parameterSetIdentifier": "768"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "constituent of observed hybrid group; not separately instrumented"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:x25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "executionEnvironment": "software-plain-ram"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "classical constituent of observed hybrid group"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:mldsa",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "software-plain-ram",
+          "parameterSetIdentifier": "65"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "observed TLS handshake and generated public certificate signature"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:aes",
+      "name": "AES-256-GCM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "executionEnvironment": "software-plain-ram",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "observed TLS_AES_256_GCM_SHA384"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:hkdf",
+      "name": "HKDF-SHA384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "executionEnvironment": "software-plain-ram"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "inferred from observed TLS1.3 ciphersuite; not separately instrumented"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:sha384",
+      "name": "SHA-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "inferred from observed TLS1.3 ciphersuite"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:sha256",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "used for artifact hashes and public certificate fingerprints"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:sha1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "software-plain-ram",
+          "parameterSetIdentifier": "160"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "RFC6455 WebSocket Upgrade proof; NOT certificate authentication"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg:password",
+      "name": "PBKDF2-HMAC-SHA512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "executionEnvironment": "software-plain-ram"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "Mosquitto $7$ password-file format; password/hash values omitted"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "software:libssl3t64",
+      "name": "libssl3t64",
+      "version": "3.5.10-1~deb13u1",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "software:libwebsockets19t64",
+      "name": "libwebsockets19t64",
+      "version": "4.3.5-1+deb13u3",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "software:mosquitto",
+      "name": "mosquitto",
+      "version": "2.0.21-1",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "software:nginx",
+      "name": "nginx",
+      "version": "1.26.3-3+deb13u12",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "software:openssl",
+      "name": "openssl",
+      "version": "3.5.10-1~deb13u1",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "software:python3",
+      "name": "python3",
+      "version": "3.13.5-1",
+      "properties": [
+        {
+          "name": "dd:evidence-status",
+          "value": "installed dpkg package in exact image"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate:ca",
+      "name": "Generated test ca certificate",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "((('commonName', 'CheerLightsQ independent lab CA'),),)",
+          "issuerName": "((('commonName', 'CheerLightsQ independent lab CA'),),)",
+          "notValidBefore": "2026-12-04T16:09:16+00:00",
+          "notValidAfter": "2027-12-04T16:09:16+00:00",
+          "signatureAlgorithmRef": "alg:mldsa",
+          "certificateFormat": "X.509",
+          "certificateExtension": "pem"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:sha256-fingerprint",
+          "value": "0af7c6cf6a4c41bf3544d5f46c4bc06795abc021da1df40995e028cbff467e92"
+        },
+        {
+          "name": "dd:evidence-status",
+          "value": "public metadata from disposable validation instance; each installation generates different keys/certificates"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "certificate:server",
+      "name": "Generated test server certificate",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "subjectName": "((('commonName', 'lab.example.test'),),)",
+          "issuerName": "((('commonName', 'CheerLightsQ independent lab CA'),),)",
+          "notValidBefore": "2026-12-04T16:09:16+00:00",
+          "notValidAfter": "2027-01-03T16:09:16+00:00",
+          "signatureAlgorithmRef": "alg:mldsa",
+          "certificateFormat": "X.509",
+          "certificateExtension": "pem"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:sha256-fingerprint",
+          "value": "f9062c2507659f8af5896a49015a3e5b4f161da0684589ce02a539efbaef3e31"
+        },
+        {
+          "name": "dd:evidence-status",
+          "value": "public metadata from disposable validation instance; each installation generates different keys/certificates"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "protocol:tls",
+      "name": "TLS 1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3"
+        }
+      },
+      "properties": [
+        {
+          "name": "dd:ports",
+          "value": "8090,8890,8891"
+        },
+        {
+          "name": "dd:profile",
+          "value": "X25519MLKEM768 + ML-DSA-65; no classical fallback"
+        },
+        {
+          "name": "dd:evidence-status",
+          "value": "25/25 strict protocol tests passed for this exact image"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "protocol:tls",
+      "dependsOn": [
+        "alg:hybrid",
+        "alg:mldsa",
+        "alg:aes",
+        "alg:hkdf",
+        "software:libssl3t64"
+      ]
+    },
+    {
+      "ref": "alg:hybrid",
+      "dependsOn": [
+        "alg:kem",
+        "alg:x25519"
+      ]
+    },
+    {
+      "ref": "certificate:ca",
+      "dependsOn": [
+        "alg:mldsa"
+      ]
+    },
+    {
+      "ref": "certificate:server",
+      "dependsOn": [
+        "certificate:ca",
+        "alg:mldsa"
+      ]
+    }
+  ]
+}

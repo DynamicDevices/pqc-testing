@@ -19,6 +19,22 @@ class Elements(HTMLParser):
 
 
 class BrowserSiteTests(unittest.TestCase):
+    def test_inventory_links_stay_on_the_technical_hub(self):
+        html = (ROOT / 'site/index.html').read_text()
+        links = [attrs.get('href', '') for tag, attrs in Elements(html).tags if tag == 'a']
+        prefix = 'https://github.com/DynamicDevices/pqc-testing/'
+        for path in ('docs/inventories.md', 'examples/andysc/boms/sbom.spdx.json',
+                     'examples/andysc/boms/cbom.cdx.json',
+                     'examples/andysc/boms/acceptance.json',
+                     'examples/andysc/boms/build-provenance.json'):
+            self.assertIn(prefix + 'blob/main/' + path, links)
+            self.assertTrue((ROOT / path).is_file())
+        self.assertIn(prefix + 'releases/tag/andysc-pack-v2-20261204', links)
+        self.assertIn('not a vulnerability-clearance or compliance certificate', html)
+        story = (ROOT / 'site/cheerlights/index.html').read_text()
+        for name in ('sbom.spdx.json', 'cbom.cdx.json', 'id="inventories"'):
+            self.assertNotIn(name, story)
+
     def test_device_connection_guide_and_public_ca(self):
         root = ROOT / 'site/cheerlights'
         guide = (root / 'connect.html').read_text()

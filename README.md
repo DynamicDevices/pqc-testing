@@ -10,6 +10,24 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Stand up your own Docker lab
+
+The [AndySC v2 pack](examples/andysc/README.md) includes a non-root Docker lab
+for strict-PQC HTTPS/API8090, MQTTS8890 and WSS8891. Ports default to localhost;
+the guide explains deliberate external publication and certificate trust.
+It also supplies an HTTP-to-MQTTS adapter matching Andy's existing AJAX contract
+and a one-line webhook URL patch. The direct-WebSocket experiment stays separate.
+
+Review the [SPDX SBOM](examples/andysc/boms/sbom.spdx.json),
+[CycloneDX CBOM](examples/andysc/boms/cbom.cdx.json),
+[test evidence](examples/andysc/boms/acceptance.json) and
+[build provenance](examples/andysc/boms/build-provenance.json).
+They describe the recorded local Docker image, not the live Proxmox lab or every
+browser/device. [The versioned release](https://github.com/DynamicDevices/pqc-testing/releases/tag/andysc-pack-v2-20261204)
+contains the PDF, ZIP and review artifacts; there is no prebuilt registry image.
+See [how to read and regenerate the SBOM/CBOM](docs/inventories.md) for simple
+commands, the meaning of each file and the limits of these inventories.
+
 ## Which browsers support the required PQC profile?
 
 See the [browser compatibility list and verification steps](docs/browser-compatibility.md).

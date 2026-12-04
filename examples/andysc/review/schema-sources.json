@@ -1,0 +1,13 @@
+{
+  "digest_method": "SHA256 of UTF-8 json.dumps(schema, sort_keys=True, separators=(',', ':'), ensure_ascii=True)",
+  "schemas": {
+    "spdx-schema.json": {
+      "url": "https://raw.githubusercontent.com/spdx/spdx-spec/v2.3/schemas/spdx-schema.json",
+      "canonical_sha256": "2db834e9c0d0c937dd1d9cb1700a76f8f380ff64eec7f8b6d8d1af0881986277"
+    },
+    "bom-1.6.schema.json": {
+      "url": "https://raw.githubusercontent.com/CycloneDX/specification/1.6/schema/bom-1.6.schema.json",
+      "canonical_sha256": "eaff2685d8b969d529326045f538005df708d6deb1558c3fc9e8fb5dfde2eddc"
+    }
+  }
+}

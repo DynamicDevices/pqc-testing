@@ -1,0 +1,48 @@
+{
+  "imageId": "sha256:44ccb0a915c4d82351537c814758dfc5aeb003d5878d57f43b39e27839a8db5f",
+  "imageIdKind": "Docker local image config digest",
+  "created": "2026-12-04T16:26:31Z",
+  "os": "13.8",
+  "architecture": "amd64",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "pythonSsl": "OpenSSL 3.5.10 1 Dec 2026",
+  "cryptoLibraries": {
+    "libssl3t64": "3.5.10-1~deb13u1",
+    "libwebsockets19t64": "4.3.5-1+deb13u3",
+    "mosquitto": "2.0.21-1",
+    "nginx": "1.26.3-3+deb13u12",
+    "openssl": "3.5.10-1~deb13u1",
+    "python3": "3.13.5-1"
+  },
+  "nativeLinkage": {
+    "nginx": "linux-vdso.so.1 (0x00007d0e26830000)\n\tlibcrypt.so.1 => /lib/x86_64-linux-gnu/libcrypt.so.1 (0x00007d0e265bf000)\n\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x00007d0e26510000)\n\tlibssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x00007d0e26400000)\n\tlibcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007d0e25dc2000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x00007d0e25da0000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007d0e25bac000)\n\tlibzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x00007d0e25ae2000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007d0e26832000)",
+    "mosquitto": "linux-vdso.so.1 (0x000071be30922000)\n\tlibwrap.so.0 => /lib/x86_64-linux-gnu/libwrap.so.0 (0x000071be308bc000)\n\tlibsystemd.so.0 => /lib/x86_64-linux-gnu/libsystemd.so.0 (0x000071be307a6000)\n\tlibdlt.so.2 => /lib/x86_64-linux-gnu/libdlt.so.2 (0x000071be30779000)\n\tlibssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x000071be30669000)\n\tlibcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x000071be30029000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000071be2ff39000)\n\tlibwebsockets.so.19 => /lib/x86_64-linux-gnu/libwebsockets.so.19 (0x000071be2feb9000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000071be2fcc5000)\n\tlibcap.so.2 => /lib/x86_64-linux-gnu/libcap.so.2 (0x000071be2fcb9000)\n\t/lib64/ld-linux-x86-64.so.2 (0x000071be30924000)\n\tlibz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x000071be2fc97000)\n\tlibzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1 (0x000071be2fbcd000)"
+  },
+  "installedPackages": 121,
+  "appFiles": 22,
+  "scope": "same-image local TCP tests, not public DNS/browser/ESP/Zephyr or running Proxmox lab qualification",
+  "sourceHashes": {
+    "./.dockerignore": "5fa34f7224992c910c2c3266fb986b7260a37e336d1e5416c3a18ef67be5351d",
+    "./.env.example": "c5d13fe1f153e7f396157694b944cee9a9f89a48f880a1def1707f1df8272f8e",
+    "./Dockerfile": "36f156704381f50a32a3d3985193ae094c16788e19818c9aded521aeb4ae437a",
+    "./LICENSE": "a805fe4606166e4bd5b998b9a4a29871493edeb909c6273720ee224ea5432dcf",
+    "./adapter.py": "18ff4f68092dfd82bb76c9eee7cdbe432c8dd0104d2cf96b01393508d0384312",
+    "./adapter_test.py": "213eeb09bb5c96ac26142b28e206085642a3bdbd4ec361b135a7d7ddd03297ab",
+    "./compose.yaml": "1fd81bffcb89e72467973e16cb268dd2503798ca326337f7a8f341448f5f2795",
+    "./docker.sh": "968fb9a4188998915e040f6a7963e00d79b0e71ef16cc05c31b5e4718ec9865b",
+    "./inventory.py": "6fdff53a8b113871d668d3910f8c8d62f1d5bbe47cb182a5348ad367bdf20ff2",
+    "./manage.py": "3ef23ea20bf86663cf698d1fb8580d57e686c3474c74021ef53288875fcea8e0",
+    "./mosquitto.acl": "ac5d83a10b250c7de5807e6cbf66c1d5a22f600997e0431a857ae201801f36f6",
+    "./mosquitto.conf": "f06764cacfdc40fdee98c02c8bec848d50cb04a84370ae8dc74a6e72d692a158",
+    "./nginx.conf": "3b1d610ba5472d43bb93a073922603384b498a0817ed78e0ff9a980c6c79ce59",
+    "./openssl.cnf": "fce2212f9b36f3374bc02dc1dad6521c0bb4c892974aa775319b52624cf1630a",
+    "./protocol_tests.py": "fbe7241c836bb0eaa4718853adddb0b75ff696c0fccecd0007dfa7c9b1af924e",
+    "./server_test.py": "bd0d202f83da19b250dd0219de0a5a58ec1ca97f591a5f0861e0978f51db9f77",
+    "./tests/test_adapter.py": "0b09bc5165cf3eab5b8321b95a4b54ddfdc1ca73409d7c75780329680f13a5ae",
+    "./transport_test.py": "43d9594b4cc6e27835143fcc5716155f6f9330c96469e0f4bdab7cad66da1b32",
+    "./websocket_tls.py": "7a611c67433c3058c5650abe91a5fa1fc39badabbb28ce91920491331c6f7fb7",
+    "./www/cheerlights/index.html": "719ea541baf75d79bb777fbdbc5a2c1ca17592880293193cefe40f06c944b21a",
+    "./www/direct/index.html": "084477375d5dcaee25176d5228cbf13c9d1748d3865ac5d9b4e0b5538cec4293",
+    "./www/index.html": "4794928b1bf9c77f508bc047319557e421ef93e372878a866a6fcfe906b8b002"
+  }
+}
