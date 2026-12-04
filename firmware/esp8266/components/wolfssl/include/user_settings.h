@@ -39,6 +39,10 @@
 #define WOLFSSL_SHA384
 #define WOLFSSL_SHA512
 #define WOLFSSL_SHA3
+/* ML-KEM uses SHAKE-128 for matrix expansion and SHAKE-256 for its KDF/PRF.
+ * WOLFSSL_SHA3 alone does not declare wc_Shake or enable those functions. */
+#define WOLFSSL_SHAKE128
+#define WOLFSSL_SHAKE256
 #define WOLFSSL_HAVE_MLKEM
 #define WOLFSSL_PQC_HYBRIDS
 #define WOLFSSL_NO_ML_KEM_512

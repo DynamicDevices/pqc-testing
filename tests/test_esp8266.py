@@ -65,6 +65,20 @@ class HTTPParserTests(unittest.TestCase):
 
 
 class BuildGuardTests(unittest.TestCase):
+    def test_mlkem_profile_enables_both_shake_primitives(self):
+        # Inspect the real preprocessed configuration, not a copied macro list.
+        # Host preprocessing only; this does not build ESP8266 firmware.
+        result = subprocess.run(
+            ["cc", "-E", "-dM", "-include",
+             str(ROOT / "firmware/esp8266/components/wolfssl/include/user_settings.h"), "-"],
+            input="", text=True, capture_output=True, check=True)
+        defines = {line.split()[1] for line in result.stdout.splitlines()
+                   if line.startswith("#define ")}
+        for required in ("WOLFSSL_SHA3", "WOLFSSL_SHAKE128", "WOLFSSL_SHAKE256",
+                         "WOLFSSL_HAVE_MLKEM", "WOLFSSL_PQC_HYBRIDS", "WOLFSSL_TLS13"):
+            self.assertIn(required, defines)
+        self.assertNotIn("WOLFSSL_MLKEM_NO_DECAPSULATE", defines)
+
     def test_workstation_cannot_enter_either_build_path(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(builder, "command") as command:
             for entry in (builder.build, builder.container_build):
