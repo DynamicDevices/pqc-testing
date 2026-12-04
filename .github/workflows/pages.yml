@@ -40,6 +40,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 ci_runner.py pages
+      - name: Set up job-local JavaScript test runtime
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, Node24
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Check the static public artifact
         run: |
           python3 -m unittest discover -s tests -p 'test_*site.py' -v
