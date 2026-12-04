@@ -26,6 +26,8 @@ CJSON = "c859b25da02955fef659d658b8f324b5cde87be3"
 JOB = "cheerlightsq-esp32-feasibility"
 sys.path.insert(0, str(ROOT))
 import ci_runner
+sys.path.insert(0, str(ROOT / "ci"))
+import esp_pqc_security
 
 
 def run(args, **kwargs):
@@ -118,16 +120,26 @@ def prepare():
     run(["git", "clone", "--no-checkout", "https://github.com/DaveGamble/cJSON.git", "/work/cjson"], timeout=60)
     run(["git", "-C", "/work/cjson", "checkout", "--detach", CJSON], timeout=30)
     verify_dependencies()
+    mbed = dep / "components/mbedtls/mbedtls"
+    run(["git", "-C", str(mbed), "fetch", "--no-tags", "https://github.com/Mbed-TLS/mbedtls.git",
+         esp_pqc_security.MBED_FIXED], timeout=120)
+    run(["git", "clone", "--no-checkout", "https://github.com/Mbed-TLS/TF-PSA-Crypto.git",
+         "/work/security-crypto"], timeout=120)
+    receipt = esp_pqc_security.apply(mbed, Path("/work/security-crypto"))
+    Path("/work/security-preparation.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
 
-def verify_dependencies():
+def verify_dependencies(*, secured=False):
     dep = Path("/work/esp-pqc")
     for path, expected in ((dep, PQC), (dep / "components/mbedtls/mbedtls", MBEDTLS),
                            (dep / "components/liboqs/liboqs", LIBOQS), (Path("/work/cjson"), CJSON)):
         if git_head(path) != expected:
             raise RuntimeError("Unexpected cryptographic dependency revision")
+        if secured and expected == MBEDTLS:
+            esp_pqc_security.verify(path)
+            continue
         if subprocess.check_output(["git", "-C", str(path), "status", "--porcelain",
-                                    "--untracked-files=no"], timeout=20):
+                                    "--untracked-files=no", "--ignore-submodules=all"], timeout=20):
             raise RuntimeError("Cryptographic dependency has modified tracked source")
 
 
@@ -152,12 +164,24 @@ def check_layout(build):
     return parts
 
 
+def check_headers(build):
+    commands = json.loads((build / "compile_commands.json").read_text())
+    stock = "/opt/esp/idf/components/mbedtls/mbedtls"
+    for entry in commands:
+        if stock in entry.get("command", "") or stock in entry.get("file", ""):
+            raise RuntimeError("Stock and bundled Mbed TLS source/header paths are mixed")
+        if "/drivers/pqcp/mldsa-native/" in entry.get("file", ""):
+            raise RuntimeError("Unupdated native ML-DSA driver must not enter this liboqs client build")
+
+
 def compile_client():
     container_guard()
-    verify_dependencies()
+    verify_dependencies(secured=True)
     app = ROOT / "firmware/cheerlightsq/esp32"
     build = Path("/work/client-build")
-    run(["idf.py", "-C", str(app), "-B", str(build), "set-target", "esp32", "build"], timeout=1400)
+    run(["idf.py", "-C", str(app), "-B", str(build), "set-target", "esp32", "reconfigure"], timeout=300)
+    check_headers(build)
+    run(["idf.py", "-C", str(app), "-B", str(build), "build"], timeout=1100)
     config = (app / "sdkconfig").read_text()
     required = ("CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
                 "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
@@ -172,7 +196,8 @@ def compile_client():
               "cjson_commit": CJSON,
               "sdkconfig_sha256": hashlib.sha256(config.encode()).hexdigest(),
               "parts": check_layout(build), "distribution_eligible": False,
-              "security_gate": "Reconcile bundled Mbed TLS4.1.1 with upstream security fixes",
+              "security_preparation": json.loads(Path("/work/security-preparation.json").read_text()),
+              "security_gate": "Validate adapted maintenance updates, target and negative controls before distribution",
               "physical_execution": False, "pqc_tls_interop": False,
               "peak_runtime_memory_measured": False, "received_colour": False}
     Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")

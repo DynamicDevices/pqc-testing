@@ -1,0 +1,25 @@
+diff --git a/include/mbedtls/oid.h b/include/mbedtls/oid.h
+--- a/include/mbedtls/oid.h
++++ b/include/mbedtls/oid.h
+@@ -271,6 +271,10 @@
+  */
+ #define MBEDTLS_OID_MLDSA65                 MBEDTLS_OID_NIST_ALG "\x03\x12"
+-
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
+ #if defined(MBEDTLS_X509_USE_C)
+ /**
+  * \brief           Translate an ASN.1 OID into its numeric representation
+@@ -307,4 +311,8 @@
+ int mbedtls_oid_from_numeric_string(mbedtls_asn1_buf *oid, const char *oid_str, size_t size);
+ #endif /* MBEDTLS_X509_CREATE_C */
+-
++
++#ifdef __cplusplus
++}
++#endif
++
+ #endif /* oid.h */

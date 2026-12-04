@@ -102,6 +102,35 @@ class ClientBuilderTests(unittest.TestCase):
         self.assertIn("CONFIG_ESP_COREDUMP_ENABLE_TO_NONE=y", config)
         self.assertIn("CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=n", config)
 
+    def test_rejects_mixed_tls_headers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            commands = [{"file": "/work/esp-pqc/components/mbedtls/mbedtls/library/ssl_tls.c",
+                         "command": "cc -I/work/esp-pqc/components/mbedtls/mbedtls/include"}]
+            (root / "compile_commands.json").write_text(json.dumps(commands))
+            builder.check_headers(root)
+            commands[0]["command"] += " -I/opt/esp/idf/components/mbedtls/mbedtls/include"
+            (root / "compile_commands.json").write_text(json.dumps(commands))
+            with self.assertRaisesRegex(RuntimeError, "mixed"):
+                builder.check_headers(root)
+
+    def test_security_preparation_refuses_wrong_or_modified_base(self):
+        security = builder.esp_pqc_security
+        with mock.patch.object(security, "git", return_value=b"unexpected\n"):
+            with self.assertRaisesRegex(RuntimeError, "original"):
+                security.apply(Path("unused"), Path("unused"))
+        with mock.patch.object(security, "git", side_effect=[security.PQC_BASE.encode(), b"modified"]):
+            with self.assertRaisesRegex(RuntimeError, "pristine"):
+                security.apply(Path("unused"), Path("unused"))
+
+    def test_security_verification_rejects_wrong_tree_and_unstaged_changes(self):
+        security = builder.esp_pqc_security
+        for result, message in ((b"unexpected", "tree"), (security.FIXED_TREE.encode(), "Unstaged")):
+            with mock.patch.object(security, "git", side_effect=[security.PQC_BASE.encode(),
+                                                                  b"", result, b"modified"]):
+                with self.assertRaisesRegex(RuntimeError, message):
+                    security.verify(Path("unused"))
+
     def test_cleanup_needs_matching_owner_before_deletion(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

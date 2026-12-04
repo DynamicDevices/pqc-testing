@@ -33,7 +33,8 @@ Current step: Alex selected official Espressif `esp-pqc` after confirming no
 commercial wolfSSL licence. The wolfSSL host proof below remains a separate
 earlier interoperability experiment; it does not prove the new Mbed TLS stack.
 An ESP32 source candidate and isolated compile-only workflow are prepared.
-No MCU cross-build, client page publication or device test has taken place yet.
+The first MCU cross-build failed at client compilation (details below).
+No client page publication or device test has taken place yet.
 
 Selected dependency candidates: `esp-pqc`
 `37953195672cbc7502b06fc845fc9219627f31fd`; its bundled Mbed TLS
@@ -49,8 +50,20 @@ The upstream PQC fork reports Mbed TLS4.1.1 and predates the November2026
 security fixes. Official Mbed TLS4.1.2 is commit
 `8808d31cdffb1a2c82645a531a96a0f26dd3e8c3`. A read-only merge-tree experiment
 found OID and vendored/submodule-layout conflicts; there is no clean automatic
-security upgrade. Resolve applicable upstream fixes before network/device
-acceptance or downloadable firmware. The new job deliberately exports only a
+security upgrade. A task-local, reproducible maintenance integration is now
+prepared by `ci/esp_pqc_security.py`: root4.1.2 changes and TF-PSA-Crypto
+`6315e1554bc28fddeb1d8ef7646fc06a5da6aa8e`, preserving Espressif's port hooks
+and PQC extensions. It combines the OID/C++ linkage additions and adopts the
+upstream corrected prime sieve instead of the vendor's older optional sieve.
+Test-framework gitlinks and the unused native ML-DSA submodule are excluded;
+the build explicitly rejects compiling that native driver. This client uses
+the separately pinned liboqs backend.
+
+A fresh local source-only reproduction succeeded with exact merged tree
+`c8881cfbd582e7fb9b4863085382243b7e613095`. This proves deterministic source
+preparation, not cryptographic review, target compatibility or vulnerability
+clearance. Validate these changes before network/device acceptance or
+downloadable firmware. The job deliberately exports only a
 compile/layout report with `distribution_eligible=false`, not firmware images.
 
 ESP32 source: runtime-only UART Wi-Fi/time setup, strict TLS1.3 group and
@@ -60,7 +73,7 @@ capped reconnection backoff. No LED code or full-chip/NVS erase. ESP8266 has no
 support in the selected Espressif stack and remains explicitly unavailable.
 Page setup integration, inventories and physical proof remain outstanding.
 
-Current source checks:144 Python tests completed with one pre-existing official
+Initial source checks:144 Python tests completed with one pre-existing official
 schema test skipped (`PQC_SCHEMA_DIR` unset); all37 JavaScript tests passed.
 The14 new native tests cover protocol handling, runner/workspace guards and
 image layouts. Repository-local Briar self-review caught and corrected a
@@ -68,6 +81,21 @@ missing C standard header, ineffective symlink check, a test fixture missing
 run identity, and ESP-IDF6's removal of the old built-in JSON component (now
 using explicitly pinned cJSON). This is not independent review, a successful
 target compile or final delivery review.
+
+## First target build and correction
+
+Run `47431727217`, source `79fa4367124d9f55d6fe5735bd62816009d1dccb`, ran on
+the authenticated runner139 and compiled the dependencies. Client compilation
+failed because the IDF override exported stock TLS headers ahead of the bundled
+PQC headers: the required group/signature constants were consequently absent.
+Saved local failure: `/tmp/cheerlightsq-first-ci-failure.log` (not for publication).
+
+The application adapter now maps only stock TLS-tree include paths to their
+bundled equivalents, preserving ESP-IDF port paths. Configuration is separate
+from compilation so a new compile-commands guard rejects mixed stock/PQC paths
+before compiling. The corrected candidate also applies the deterministic
+security maintenance preparation described above. No failing build is counted
+as firmware or embedded-PQC acceptance. Neither build emits distribution images.
 
 New local sources (not committed/published):
 
