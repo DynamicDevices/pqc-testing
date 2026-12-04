@@ -117,6 +117,22 @@ Added a host regression for those target dependencies. Local source self-review
 of this fix is not independent approval or successful target acceptance.
 Saved local failure: `/tmp/cheerlightsq-third-ci-failure.log`.
 
+Run `47436616814` (source `59a7062d73df3a4cbebc8a34a6b75207647e7a9a`)
+failed at CMake generation: adding TLS->oqs target edges closed an IDF component
+cycle through liboqs OBJECT libraries, which CMake forbids. This supersedes the
+direct-target-edge correction above.
+
+The new `cmake/LinkPqcArchives.cmake` adapter groups the exact TLS, crypto and
+liboqs archive paths only at the final executable link. Executable-only build
+dependencies ensure archives exist before linking; no TLS->oqs usage dependency
+is exported. It uses ordinary GNU archive rescanning, not unresolved-symbol
+suppression, whole-archive or weakened cryptography. A native CMake/C regression
+fixture reproduces the old OBJECT-library cycle, verifies that configuration
+rejects it, then configures, builds and executes the corrected graph. This is
+host linkage evidence, not an MCU build or TLS acceptance. Local self-review
+also caught the need for explicit executable build dependencies, now covered by
+that native fixture. Saved failure: `/tmp/cheerlightsq-fourth-ci-failure.log`.
+
 New local sources (not committed/published):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

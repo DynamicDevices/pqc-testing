@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import shutil
+import subprocess
 import unittest
 from unittest import mock
 
@@ -138,11 +140,25 @@ class ClientBuilderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unbalanced"):
                 check(source)
 
-    def test_pqc_crypto_consumers_link_their_oqs_dependency(self):
-        cmake = (ROOT / "firmware/cheerlightsq/esp32/CMakeLists.txt").read_text()
-        self.assertIn("foreach(_consumer mbedtls tfpsacrypto)", cmake)
-        self.assertIn("target_link_libraries(${_consumer} PUBLIC oqs)", cmake)
-        self.assertIn("Required PQC library targets are missing", cmake)
+    def test_native_link_graph_reproduces_cycle_then_links_and_runs_fixed_helper(self):
+        if not shutil.which("cmake") or not shutil.which("cc"):
+            self.fail("Native CMake and C compiler required; no target firmware build")
+        fixture = ROOT / "tests/fixtures/cheerlightsq-link"
+        helper = ROOT / "firmware/cheerlightsq/cmake/LinkPqcArchives.cmake"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bad = subprocess.run(["cmake", "-S", str(fixture), "-B", str(root / "bad"),
+                                  "-DBAD_DIRECT_LINK=ON", "-DCQ_HELPER=" + str(helper)],
+                                 capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("cycle", bad.stderr)
+            self.assertIn("OBJECT_LIBRARY", bad.stderr)
+            subprocess.run(["cmake", "-S", str(fixture), "-B", str(root / "good"),
+                            "-DCQ_HELPER=" + str(helper)], capture_output=True, check=True, timeout=30)
+            built = subprocess.run(["cmake", "--build", str(root / "good"), "--parallel", "2"],
+                                   capture_output=True, text=True, timeout=30)
+            self.assertEqual(built.returncode, 0, (built.stdout + built.stderr)[-3000:])
+            subprocess.run([str(root / "good/client")], check=True, timeout=10)
 
     def test_cleanup_needs_matching_owner_before_deletion(self):
         with tempfile.TemporaryDirectory() as temporary:
