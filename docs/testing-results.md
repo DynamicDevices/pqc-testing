@@ -1,5 +1,31 @@
 # Latest recorded server test results
 
+## Public browser profile — 4 December 2026
+
+At09:11:10GMT, `python3 browser_test.py --json` against the public lab returned
+**17 PASS · 0 FAIL · 0 ERROR**, using Python/OpenSSL3.5.5 and only the deliberately
+public demo identity. HTTPS8091 and native WSS8892 require TLS1.3/X25519MLKEM768
+but use **classical public-CA ECDSA authentication**, not ML-DSA.
+
+| Checks | Results |
+| --- | --- |
+| HTTPS and WSS hybrid TLS, public CA/hostname validation | 2PASS |
+| Both reject X25519-only exchange, TLS1.2, wrong name and untrusted CA | 8PASS |
+| HTTPS200 lab page; WSS MQTT5/QoS1 exact delivery on unique demo topic | 2PASS |
+| Reject bad and empty MQTT credentials | 2PASS |
+| Reject publication to private-browser, other-lab and system topics | 3PASS |
+
+The actual browser also passed HTTPS/Ajax JSON and direct WSS MQTT3.1.1/QoS0
+exact round-trip tests with the prefilled public login, without trust bypasses.
+Browser JS cannot expose the negotiated TLS algorithms. That observation was on
+the lab-hosted page; it is not yet a claim about a GitHub Pages deployment.
+The public account's ACL is restricted to `lab/browser/pqc-demo/#`; existing
+private account hashes and server TLS/security configuration were preserved.
+Anyone can read/inject within the demo subtree: no private data belongs there.
+See [browser-profile reproduction and limitations](browser-tests.md).
+
+## Strict ML-DSA profile — 3 December 2026
+
 Public lab: `mqtt.dynamicdevices.co.uk`, **3 December 2026 at18:07:31GMT**.
 **25 PASS · 0 FAIL · 0 ERROR**. This is a dated run, not ongoing monitoring.
 Client Python TLS and OpenSSL CLI both used OpenSSL3.5.5.

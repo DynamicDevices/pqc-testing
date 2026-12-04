@@ -157,6 +157,14 @@ def update_imported_modules(west):
     command(west + ["update", "--narrow"], timeout=600)
 
 
+def install_zephyr_requirements(python):
+    # The checked-out Zephyr revision, not the image's default interpreter,
+    # defines its complete build-time Python requirements (including jsonschema).
+    command([python, "-m", "pip", "install", "-r",
+             "/work/zephyr/scripts/requirements-base.txt"], timeout=180)
+    command([python, "-c", "import jsonschema, elftools, yaml, pykwalify, west"], timeout=30)
+
+
 def prepare_container():
     container_guard()
     command(["python3", "-m", "venv", "--system-site-packages", "/work/.venv"], timeout=60)
@@ -168,6 +176,7 @@ def prepare_container():
     update_imported_modules(west)
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
+    install_zephyr_requirements(python)
     ref = Path("/work/pqc-testing/vendor/dilithium")
     ref.parent.mkdir(exist_ok=True)
     command(["git", "init", str(ref)], timeout=15)

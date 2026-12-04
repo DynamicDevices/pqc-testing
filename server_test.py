@@ -50,8 +50,9 @@ def port_number(value):
     return number
 
 
-def handshake_result(result, positive):
+def handshake_result(result, positive, signature=None):
     """Require actual negotiation or a server alert, never mere nonzero exit."""
+    signature = signature or SIGNATURE
     text = result.stdout + result.stderr
     if positive:
         if result.returncode:
@@ -59,11 +60,11 @@ def handshake_result(result, positive):
                 raise RuntimeError("Server rejected the required PQC handshake")
             raise OSError("Verified PQC handshake unavailable: client, network or certificate error")
         expected = ("Protocol version: TLSv1.3", "Verification: OK",
-                    "Negotiated TLS1.3 group: " + GROUP, "Signature type: " + SIGNATURE)
+                    "Negotiated TLS1.3 group: " + GROUP, "Signature type: " + signature)
         require(all(line in text.splitlines() for line in expected),
                 "Missing negotiated TLS/group/signature/verification evidence")
         cipher = next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("Ciphersuite: ")), "unknown")
-        return f"TLS1.3; {GROUP}; {SIGNATURE}; {cipher}"
+        return f"TLS1.3; {GROUP}; {signature}; {cipher}"
     if result.returncode == 0:
         raise RuntimeError("Classical-only client was accepted")
     if re.search(r"alert (handshake failure|protocol version)\b", text, re.I):
@@ -133,23 +134,24 @@ class Suite:
                         })
 
     def openssl(self, port, mode):
+        signature = getattr(self.options, "signature", SIGNATURE)
         address = getattr(self.options, "connect_address", self.options.host)
         base = [self.options.openssl, "s_client", "-connect", f"{address}:{port}",
                 "-servername", self.options.host, "-verify_hostname", self.options.host,
                 "-verify_return_error", "-CAfile", str(self.options.cafile), "-brief"]
         profiles = {
-            "pqc": ["-tls1_3", "-groups", GROUP, "-sigalgs", SIGNATURE],
-            "classical group": ["-tls1_3", "-groups", "X25519", "-sigalgs", SIGNATURE],
+            "pqc": ["-tls1_3", "-groups", GROUP, "-sigalgs", signature],
+            "classical group": ["-tls1_3", "-groups", "X25519", "-sigalgs", signature],
             "classical signature": ["-tls1_3", "-groups", GROUP, "-sigalgs", "rsa_pss_rsae_sha256"],
             "TLS1.2": ["-tls1_2"],
         }
         result = subprocess.run(base + profiles[mode], input="", text=True, capture_output=True, timeout=10)
-        detail = handshake_result(result, positive=mode == "pqc")
+        detail = handshake_result(result, positive=mode == "pqc", signature=signature)
         if mode == "pqc":
             text = result.stdout + result.stderr
             cipher = next((x.split(": ", 1)[1] for x in text.splitlines() if x.startswith("Ciphersuite: ")), "unknown")
             self.endpoints.setdefault(str(port), {}).update(
-                tls_version="TLSv1.3", key_exchange=GROUP, handshake_signature=SIGNATURE, cipher=cipher)
+                tls_version="TLSv1.3", key_exchange=GROUP, handshake_signature=signature, cipher=cipher)
         return detail
 
     def certificate_rejection(self, port, hostname=True):
@@ -191,9 +193,9 @@ class Suite:
         return mqtt_connect(client, {"username": self.options.username, "password": self.password},
                             secrets.token_hex(6), password=password)
 
-    def mqtt_exchange(self, port=None):
+    def mqtt_exchange(self, port=None, topic_prefix="lab/pqc-check/"):
         port = self.options.mqtt_port if port is None else port
-        topic = "lab/pqc-check/" + secrets.token_hex(8)
+        topic = topic_prefix + secrets.token_hex(8)
         message = b"PQC authenticated MQTT5 publish/subscribe " + secrets.token_bytes(16)
         with self.connect(port) as subscriber, self.connect(port) as publisher:
             require(self.mqtt_connection(subscriber) == 0 and self.mqtt_connection(publisher) == 0,

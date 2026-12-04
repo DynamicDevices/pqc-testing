@@ -14,6 +14,15 @@ spec.loader.exec_module(builder)
 
 
 class ImageBuilderTests(unittest.TestCase):
+    def test_complete_zephyr_requirements_installed_in_build_interpreter(self):
+        with patch.object(builder, "command") as run:
+            builder.install_zephyr_requirements("/work/.venv/bin/python")
+        self.assertEqual(run.call_args_list[0].args[0], [
+            "/work/.venv/bin/python", "-m", "pip", "install", "-r",
+            "/work/zephyr/scripts/requirements-base.txt"])
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "/work/.venv/bin/python", "-c", "import jsonschema, elftools, yaml, pykwalify, west"])
+
     def test_imported_modules_use_filtered_full_update(self):
         west = ["/work/.venv/bin/python", "-m", "west"]
         with patch.object(builder, "command") as run:
