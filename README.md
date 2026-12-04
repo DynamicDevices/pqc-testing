@@ -10,6 +10,16 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Program development boards from the browser
+
+The [GitHub Pages hub](https://dynamicdevices.github.io/pqc-testing/) includes a
+per-board/profile **Program latest** matrix using Web Serial. Each available
+image links to its exact source revision, compiled configuration, build manifest
+and CI run. A failed, pending, stale or unavailable build cannot silently fall
+back to an older image. See [installer details](docs/browser-firmware.md), including
+supported browsers, development-board/data-loss warnings and the unavailable
+D1 mini package. A verified flash is not a hardware or PQC-TLS test pass.
+
 ## Live browser tests and public demo login
 
 Open the [GitHub Pages test hub](https://dynamicdevices.github.io/pqc-testing/)
