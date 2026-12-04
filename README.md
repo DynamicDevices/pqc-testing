@@ -10,6 +10,45 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Live browser tests and public demo login
+
+Open the [GitHub Pages test hub](https://dynamicdevices.github.io/pqc-testing/)
+or the [lab-hosted copy](https://mqtt.dynamicdevices.co.uk:8091/).
+The static hub connects directly to HTTPS8091 and native Mosquitto WSS8892;
+there is no MQTT proxy or bridge. A current PQC-capable browser is required.
+
+The **deliberately public** login is `pqc-demo` / `public-pqc-demo`.
+It works only on the separate browser-test broker and only under
+`lab/browser/pqc-demo/#`. Anyone can read or inject demo messages: never send
+secrets, personal data or production traffic. Each run uses a unique topic,
+bounded timeouts and no retained publication. Existing private accounts and
+the strict endpoints are unchanged.
+
+For explained, coloured protocol/certificate and application checks:
+
+```sh
+python3 browser_test.py
+```
+
+No pip dependencies or private password are needed. Both Python's TLS library
+and the OpenSSL CLI require OpenSSL3.5+; use `--cafile /path/to/public-ca-bundle.pem`
+if your system CA bundle is not found. Use `--json` for structured output.
+
+```text
+Public browser profile, 4 December 2026: 17 PASS | 0 FAIL | 0 ERROR
+HTTPS :8091       TLS1.3 / X25519MLKEM768 / public-CA ECDSA / HTTP200
+WSS :8892 /mqtt   HTTP101 / mqtt / MQTT5 / QoS1 / exact message delivered
+Negative checks  classical-only exchange, TLS1.2, wrong name, untrusted CA,
+                 bad/empty credentials, private/other-lab/system publication
+```
+
+This profile requires **hybrid PQC key exchange but classical ECDSA authentication**.
+It is not the fully PQC-authenticated strict profile below. Browser JavaScript
+cannot inspect TLS negotiation; a browser PASS proves delivery under normal
+browser trust, while the Python runner independently observes TLS/group evidence.
+See [browser setup and limitations](docs/browser-tests.md) and
+[dated results](docs/testing-results.md).
+
 ## Test the running HTTPS and MQTT servers
 
 Run the explained 25-test table against an authorised lab:

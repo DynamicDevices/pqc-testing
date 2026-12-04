@@ -6,8 +6,11 @@ in a source-only checkout. For cryptographic changes, also run the affected
 live experiments from [docs/reproduce.md](docs/reproduce.md) and state exact
 versions and limitations. Do not call a skipped or blocked test a pass.
 
-Never include keys, credentials, private infrastructure identifiers or raw
-machine-specific logs. Use example hostnames and configurable local paths.
+Never include keys, private credentials, private infrastructure identifiers or raw
+machine-specific logs. The sole intentional public-credential exception is the
+restricted demo identity `pqc-demo` / `public-pqc-demo`, documented in the README.
+Never substitute existing private test/browser credentials. Use example hostnames
+and configurable local paths for reproduction instructions.
 Retain third-party licences. Original contributions are under MIT.
 
 Use a ready pull request with a short summary, test results and remaining gaps.
