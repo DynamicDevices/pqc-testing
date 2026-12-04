@@ -35,7 +35,7 @@ openssl x509 -in lab-ca.pem -noout -subject -fingerprint -sha256</code></pre>
 <li>In your browser's settings, search for <strong>certificates</strong>. Open the certificate manager and import the lab CA as a <strong>trusted authority for websites</strong>, not as a personal/client certificate. The exact menu varies by browser and operating system.</li>
 <li>Restart the browser if asked, then return to the <a href="./">colour page</a> and click <strong>Join the colour channel</strong>.</li>
 </ol>
-<p class="small">Use an authorised test environment. Check the manager's scope before importing: some changes affect the whole computer, not just this browser. You are trusting this specific CA—not disabling certificate checks. Clicking “Continue” past a website warning doesn't install that trust and may leave the colour connection blocked.</p>
+<p class="small">Use an authorised test environment. Check the manager's scope before importing: some changes affect the whole computer, not just this browser. You are trusting this specific CA—not disabling certificate checks. A browser may remember a website-warning exception and let a later colour connection work, as Alex reported. That's not the same as installing CA trust; exception scope and lifetime vary by browser.</p>
 <details><summary>Why not just use Certbot?</summary><p>Certbot obtains certificates from an issuer; it doesn't sign them itself. Its standard documented key types are RSA and ECDSA, not the ML-DSA-65 authentication required here. Substituting a normal public-CA certificate would change the security profile, not fix full-PQC trust. <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#rsa-and-ecdsa-keys">Certbot's supported key types</a>.</p></details>
 </section>
 

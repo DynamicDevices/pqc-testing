@@ -33,7 +33,7 @@ class BrowserSiteTests(unittest.TestCase):
         self.assertIn('href="connect.html#trust-the-ca"', html)
         self.assertIn('id="trust-the-ca"', guide)
         self.assertIn('trusted authority for websites', guide)
-        self.assertIn('Simply clicking past the warning', html)
+        self.assertIn('browser may remember a certificate exception', html)
         self.assertEqual(html.split('<aside class="browser-note">')[1].split('</aside>')[0].count('<li>'), 3)
         pem = (root / 'lab-ca.pem').read_text()
         self.assertEqual(pem.count('BEGIN CERTIFICATE'), 1)
