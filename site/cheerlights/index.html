@@ -28,7 +28,9 @@
 <section class="colour-lab">
 <h2>Come and share a colour</h2>
 <p>Join our PQC channel, then pick a colour and send it. Everyone already subscribed here gets the change—including any compatible lights connected to this broker. Leave this page connected and you'll see other people's choices, too.</p>
-<div id="colour-preview" role="status" aria-live="polite">Waiting for a shared colour</div>
+<p><output id="connection-state" class="disconnected" role="status">Disconnected</output></p>
+<div id="colour-preview" role="status" aria-live="polite" data-live="false">Waiting for a shared colour</div>
+<p id="colour-caption" class="small">Not live — join to receive colour changes.</p>
 <p><button id="join" type="button">Join the colour channel</button> <button id="leave" type="button" disabled>Leave</button></p>
 <form id="shared-colour">
 <label for="colour">What colour shall we try?</label>
@@ -36,7 +38,7 @@
 <button id="send" disabled>Share this colour</button>
 </form>
 <output id="connection" role="status">Not connected yet.</output>
-<p class="small">No account to create: the public demo login is filled in for you behind the scenes. Anyone can change this channel's colour, so please keep it friendly. This page leaves after five minutes; you can join again.</p>
+<p class="small">No account to create: the public demo login is filled in for you behind the scenes. Anyone can change this channel's colour, so please keep it friendly. Each page has its own connection. The badge shows whether this page is connected; a colour left on screen after disconnecting is only the last received colour. This page leaves after five minutes; you can join again. A lost connection can take about 30 seconds to detect, or longer in a background tab.</p>
 </section>
 <section>
 <h2>Bring your own lights</h2>

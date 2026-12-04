@@ -17,10 +17,16 @@
     return join([tag], size, body);
   };
   const status = (message, error = false) => { el('connection').textContent = message; el('connection').className = error ? 'error' : ''; };
+  const connectionState = value => {
+    el('connection-state').textContent = value;
+    el('connection-state').className = value.toLowerCase();
+  };
   function leave(message, error = false) {
     clearTimeout(deadline); clearTimeout(pingTimer); clearTimeout(lifetime);
     const previous = socket; socket = null; stage = 0; pending = null;
     if (previous) { previous.onclose = previous.onerror = previous.onmessage = previous.onopen = null; try { if (previous.readyState === WebSocket.OPEN) previous.send(packet(0xe0, [])); } catch { /* Already lost; still close and clear the controls. */ } previous.close(); }
+    connectionState('Disconnected'); el('colour-preview').dataset.live = 'false';
+    el('colour-caption').textContent = 'Not live — join to receive colour changes. Any colour shown is the last received colour.';
     el('join').disabled = false; el('leave').disabled = true; el('send').disabled = true; status(message, error);
   }
   function ping() {
@@ -45,6 +51,7 @@
         } else if (stage === 1) {
           if (tag !== 0x90 || body.length !== 3 || body[0] !== 0 || body[1] !== 1 || body[2] !== 0) throw Error('Subscription refused');
           stage = 2; clearTimeout(deadline); el('send').disabled = false;
+          connectionState('Connected');
           status('You’re connected! Pick a colour, or wait for someone else to send one.');
           lifetime = setTimeout(() => leave('Your five-minute visit has ended. Join again whenever you like.'), 300000);
           pingTimer = setTimeout(ping, 15000);
@@ -56,6 +63,7 @@
           const colour = decoder.decode(body.slice(2 + n));
           if (!Object.hasOwn(colours, colour)) { status('Someone sent an unrecognised colour. Waiting for the next one.'); continue; }
           const preview = el('colour-preview'); preview.style.backgroundColor = colours[colour];
+          preview.dataset.live = 'true'; el('colour-caption').textContent = 'Live colour — received from the shared channel.';
           const label = document.createElement('span'); label.textContent = colour === 'oldlace' ? 'Old lace' : colour; preview.replaceChildren(label);
           if (pending === colour) { clearTimeout(deadline); pending = null; el('send').disabled = false; status('The colour came back from the shared channel. Everyone subscribed can receive it.'); }
           else status('A shared colour just arrived!');
@@ -67,6 +75,8 @@
     if (socket) return;
     el('join').disabled = true; el('leave').disabled = false;
     buffer = new Uint8Array(); stage = 0; waitingForPong = false; pending = null;
+    connectionState('Connecting'); el('colour-preview').dataset.live = 'false';
+    el('colour-caption').textContent = 'Waiting for a new colour from this visit. Any colour shown is from an earlier visit.';
     status('Joining the PQC colour channel…');
     deadline = setTimeout(() => leave('We couldn’t connect in time. See “Can’t connect yet?” below.', true), 10000);
     try {
@@ -92,4 +102,5 @@
     } catch { leave('We couldn’t send that colour. Please join again.', true); }
   });
   window.addEventListener('pagehide', () => leave('You’ve left the colour channel.'));
+  window.addEventListener('offline', () => { if (socket) leave('Your browser is offline. Please join again when you’re back online.', true); });
 })();
