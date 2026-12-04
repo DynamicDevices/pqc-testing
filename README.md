@@ -59,6 +59,13 @@ browser trust, while the Python runner independently observes TLS/group evidence
 See [browser setup and limitations](docs/browser-tests.md) and
 [dated results](docs/testing-results.md).
 
+## ESP8266 D1 mini experiment
+
+The [D1 mini hybrid-HTTPS prototype](docs/esp8266-d1mini.md) targets the ESP8266
+with ESP8266_RTOS_SDK and wolfSSL, separately from the ESP32/Zephyr work.
+It is build-only until physical-device TLS, RAM/stack and watchdog evidence is
+collected. ML-DSA certificate authentication is not implemented or proved.
+
 ## Test the running HTTPS and MQTT servers
 
 Run the explained 25-test table against an authorised lab:
