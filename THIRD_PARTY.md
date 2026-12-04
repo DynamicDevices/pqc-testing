@@ -4,6 +4,15 @@ The MIT licence at the repository root covers Dynamic Devices' original code
 and documentation. It does not relicense dependencies or their source code.
 Third-party source is fetched separately and excluded from this repository.
 
+The browser installer self-hosts integrity-pinned runtime packages:
+
+- [esptool-js](https://github.com/espressif/esptool-js), 0.7.1, Apache-2.0.
+- [@noble/hashes](https://github.com/paulmillr/noble-hashes), 2.4.0, MIT.
+
+Their complete upstream `LICENSE` files are published at
+`vendor/esptool-js/LICENSE` and `vendor/noble/LICENSE` beside the site. Package
+tarball URLs and SHA-512 digests are recorded in `firmware_site.py`.
+
 The experiments use:
 
 - [Zephyr](https://github.com/zephyrproject-rtos/zephyr), commit

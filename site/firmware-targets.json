@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "repository": "DynamicDevices/pqc-testing",
+  "channels": {
+    "esp32": {
+      "workflow": "esp32-images.yml",
+      "jobs": ["runner-preflight", "images-esp32", "images-esp32s3", "images-esp32c3"],
+      "inputs": ["src/", "host/", "ci/", "vendor/", ".gitmodules", "LICENSE", "THIRD_PARTY.md", "prj.conf", "crypto.cmake", "CMakeLists.txt", "west.yml", ".github/workflows/esp32-images.yml"]
+    },
+    "esp8266": {
+      "workflow": "esp8266-images.yml",
+      "jobs": ["d1mini-build"],
+      "inputs": ["firmware/esp8266/", "ci/esp8266", ".github/workflows/esp8266-images.yml"]
+    }
+  },
+  "targets": [
+    {"id":"esp32-baseline","channel":"esp32","family":"ESP32","board":"esp32_devkitc/esp32/procpu","artifact_board":"esp32","profile":"baseline","offset":4096,"label":"ESP32-DevKitC · boot baseline"},
+    {"id":"esp32-mldsa44","channel":"esp32","family":"ESP32","board":"esp32_devkitc/esp32/procpu","artifact_board":"esp32","profile":"mldsa44","offset":4096,"label":"ESP32-DevKitC · ML-DSA-44 verification"},
+    {"id":"esp32s3-baseline","channel":"esp32","family":"ESP32-S3","board":"esp32s3_devkitc/esp32s3/procpu","artifact_board":"esp32s3","profile":"baseline","offset":0,"label":"ESP32-S3-DevKitC · boot baseline"},
+    {"id":"esp32s3-mldsa44","channel":"esp32","family":"ESP32-S3","board":"esp32s3_devkitc/esp32s3/procpu","artifact_board":"esp32s3","profile":"mldsa44","offset":0,"label":"ESP32-S3-DevKitC · ML-DSA-44 verification"},
+    {"id":"esp32c3-baseline","channel":"esp32","family":"ESP32-C3","board":"esp32c3_devkitm/esp32c3","artifact_board":"esp32c3","profile":"baseline","offset":0,"label":"ESP32-C3-DevKitM · boot baseline"},
+    {"id":"esp32c3-mldsa44","channel":"esp32","family":"ESP32-C3","board":"esp32c3_devkitm/esp32c3","artifact_board":"esp32c3","profile":"mldsa44","offset":0,"label":"ESP32-C3-DevKitM · ML-DSA-44 verification"},
+    {"id":"d1mini-hybrid-https","channel":"esp8266","family":"ESP8266","board":"lolin-d1-mini-4mb","profile":"hybrid-https","label":"LOLIN D1 mini · hybrid HTTPS","blocked":"No distribution-eligible firmware yet: target build, complete flash layout and wolfSSL/SDK licence/source-package checks are required."}
+  ]
+}

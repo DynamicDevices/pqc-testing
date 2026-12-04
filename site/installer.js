@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: MIT. Assisted-by: Briar. No stored credentials. */
+const REPO = 'DynamicDevices/pqc-testing';
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+
+export function inspectionLinks(entry) {
+  if (!/^[a-f0-9]{40}$/.test(entry.source_head || '') || !Number.isSafeInteger(entry.run_id) || entry.run_id <= 0 ||
+      !Number.isSafeInteger(entry.run_attempt) || entry.run_attempt <= 0 || !/^[a-z0-9-]+$/.test(entry.id || ''))
+    throw Error('Invalid source/build reference');
+  const directory = `firmware/${entry.run_id}/${entry.id}/`;
+  return [
+    ['Source revision', `https://github.com/${REPO}/tree/${entry.source_head}`],
+    ['Compiled configuration', directory + 'zephyr.config'],
+    ['Build manifest', directory + 'build-manifest.json'],
+    ['Build run', `https://github.com/${REPO}/actions/runs/${entry.run_id}/attempts/${entry.run_attempt}`],
+    ['Licence', directory + 'LICENSE'], ['Third-party notices', directory + 'THIRD_PARTY.md'],
+  ];
+}
+
+export function validateFresh(compare, inputs) {
+  if (!['identical', 'ahead'].includes(compare.status) || !Array.isArray(compare.files) || compare.files.length >= 300)
+    throw Error('Cannot establish complete current-main firmware freshness');
+  if (compare.files.some(f => [f.filename || '', f.previous_filename || ''].some(name => inputs.some(p => name.startsWith(p)))))
+    throw Error('Newer firmware source exists; wait for its successful main build');
+}
+
+export function validateRun(run, workflowId) {
+  if (run.workflow_id !== workflowId || run.head_branch !== 'main' || run.head_repository?.full_name !== REPO ||
+      run.actor?.login !== 'ajlennon' || !['push', 'workflow_dispatch'].includes(run.event) || !/^[a-f0-9]{40}$/.test(run.head_sha || ''))
+    throw Error('Untrusted firmware workflow/source');
+  if (run.status !== 'completed' || run.conclusion !== 'success')
+    throw Error(`Latest firmware build is ${run.status}/${run.conclusion || 'pending'}; no older-build fallback`);
+}
+
+export async function freshBuild(entry, policy, api) {
+  const channel = policy.channels[entry.channel];
+  if (!channel || !entry.available || entry.blocked) throw Error(entry.reason || entry.blocked || 'Build unavailable');
+  const workflow = await api(`actions/workflows/${channel.workflow}`);
+  const runs = await api(`actions/workflows/${workflow.id}/runs?branch=main&per_page=1`);
+  const run = runs.workflow_runs?.[0];
+  if (!run) throw Error('No current-main firmware build');
+  validateRun(run, workflow.id);
+  if (run.id !== entry.run_id || run.run_attempt !== entry.run_attempt || run.head_sha !== entry.source_head || workflow.id !== entry.workflow_id)
+    throw Error('A different/newer build exists; refresh the matrix before programming');
+  validateFresh(await api(`compare/${run.head_sha}...main`), channel.inputs);
+  return run;
+}
+
+export async function verifiedParts(entry, bytes, subtle = crypto.subtle) {
+  if (!Array.isArray(entry.parts) || !entry.parts.length || !Number.isSafeInteger(entry.flash_bytes) || entry.flash_bytes <= 0)
+    throw Error('Missing complete flash layout');
+  const selected = [];
+  for (const part of entry.parts) {
+    const prefix = `firmware/${entry.run_id}/${entry.id}/`;
+    if (typeof part.path !== 'string' || !part.path.startsWith(prefix) || part.path.slice(prefix.length) !== 'firmware.bin' ||
+        !/^[a-f0-9]{64}$/.test(part.sha256 || '') || !Number.isSafeInteger(part.offset) || part.offset < 0 ||
+        !Number.isSafeInteger(part.size) || part.size <= 0 || part.offset + part.size > entry.flash_bytes)
+      throw Error('Invalid segment path, digest or flash bounds');
+    const data = await bytes(part.path);
+    if (data.length !== part.size || hex(new Uint8Array(await subtle.digest('SHA-256', data))) !== part.sha256)
+      throw Error('Firmware download checksum/length mismatch; no write performed');
+    selected.push({data, address: part.offset});
+  }
+  const sorted = [...selected].sort((a, b) => a.address - b.address);
+  for (let i = 1; i < sorted.length; i++)
+    if (sorted[i - 1].address + sorted[i - 1].data.length > sorted[i].address) throw Error('Overlapping flash segments');
+  return selected;
+}
+
+export async function checkDevice(loader, entry) {
+  const family = loader.chip?.CHIP_NAME;
+  if (family !== entry.family) throw Error(`Wrong chip: selected ${entry.family}, detected ${family || 'unknown'}`);
+  if (loader.secureDownloadMode || !loader.IS_STUB) throw Error('Verified stub unavailable or secure download mode; unsupported, no bypass');
+  if (family === 'ESP32') {
+    // Read-only checks matching Espressif esptool/targets/esp32.py:
+    // BLK0 word6 ABS_DONE[0:1], word0 FLASH_CRYPT_CNT[26:20].
+    if (typeof loader.chip.readEfuse !== 'function') throw Error('Cannot check ESP32 security state');
+    const absDone = await loader.chip.readEfuse(loader, 6);
+    const crypt = await loader.chip.readEfuse(loader, 0);
+    if (![absDone, crypt].every(n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff)) throw Error('Unknown ESP32 security state');
+    if ((absDone & 0x30) || (crypt & 0x07f00000)) throw Error('Security-provisioned ESP32 refused; development images only');
+  } else if (family !== 'ESP8266') {
+    const security = await loader.getSecurityInfo();
+    if (security.parsedFlags?.SECURE_BOOT_EN !== false || security.parsedFlags?.SECURE_DOWNLOAD_ENABLE !== false ||
+        !Number.isInteger(security.flashCryptCnt) || security.flashCryptCnt !== 0)
+      throw Error('Secure-boot/encryption state unsupported; no security settings changed');
+  }
+  const detected = await loader.detectFlashSize();
+  const match = /^(\d+)(KB|MB)$/.exec(detected || '');
+  const size = match ? Number(match[1]) * (match[2] === 'MB' ? 1048576 : 1024) : 0;
+  if (size < entry.flash_bytes) throw Error('Unknown or insufficient physical flash for this board configuration');
+}
+
+export async function program(entry, services) {
+  // Port selection does not open/reset it. Download/hash checks precede opening.
+  const port = await services.port;
+  const current = await services.catalogue(entry.id);
+  const target = services.policy.targets.find(t => t.id === entry.id);
+  if (!target || target.blocked || !current || ['id', 'board', 'family', 'profile', 'channel', 'offset'].some(k => current[k] !== target[k]) ||
+      current.parts?.length !== 1 || current.parts[0].offset !== target.offset)
+    throw Error('Selected board/profile changed; refresh the matrix');
+  await freshBuild(current, services.policy, services.api);
+  const files = await verifiedParts(current, services.bytes, services.subtle);
+  let transport;
+  try {
+    const runtime = await services.runtime(port);
+    transport = runtime.transport;
+    if (typeof runtime.md5 !== 'function') throw Error('Readback verification unavailable');
+    await runtime.loader.main();
+    await checkDevice(runtime.loader, current);
+    // Revalidate after slow device detection, immediately before the first write.
+    // Keep this immutable snapshot for all segments, even if a build changes.
+    await freshBuild(current, services.policy, services.api);
+    services.log(`Programming ${current.label}; main ${current.source_head}; run ${current.run_id}. No full-chip erase.`);
+    await runtime.loader.writeFlash({fileArray: files, flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
+      eraseAll: false, compress: true, calculateMD5Hash: runtime.md5,
+      reportProgress: (_i, written, total) => services.progress(Math.round(100 * written / total))});
+    await runtime.loader.after('hard_reset');
+    services.log('Programming and transfer verification complete. This is not a PQC test pass. Use Serial console to inspect firmware results.');
+    return {port, source_head: current.source_head};
+  } finally {
+    if (transport) await transport.disconnect().catch(() => services.log('Port close failed; unplug and reconnect before retrying.'));
+  }
+}

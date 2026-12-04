@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: MIT. Assisted-by: Briar. Fake serial only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash, webcrypto} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {program, validateFresh, validateRun, verifiedParts, checkDevice, inspectionLinks} from '../site/installer.js';
+
+const policy = JSON.parse(readFileSync(new URL('../site/firmware-targets.json', import.meta.url)));
+const data = new Uint8Array([0xe9, 1, 2, 3]);
+const digest = createHash('sha256').update(data).digest('hex');
+function fixture() {
+  const entry = {...policy.targets[0], available: true, run_id: 7, run_attempt: 1, workflow_id: 8,
+    source_head: 'a'.repeat(40), flash_bytes: 4194304,
+    parts: [{path: 'firmware/7/esp32-baseline/firmware.bin', offset: 4096, size: 4, sha256: digest}]};
+  const run = {id: 7, run_attempt: 1, workflow_id: 8, head_sha: entry.source_head, head_branch: 'main',
+    head_repository: {full_name: policy.repository}, actor: {login: 'ajlennon'}, event: 'push', status: 'completed', conclusion: 'success'};
+  const calls = [];
+  const loader = {chip: {CHIP_NAME: 'ESP32', readEfuse: async () => 0}, IS_STUB: true,
+    main: async () => calls.push('open'), detectFlashSize: async () => '4MB',
+    writeFlash: async opts => { calls.push('write'); assert.equal(opts.eraseAll, false);
+      assert.equal(opts.flashSize, 'keep'); assert.equal(opts.flashMode, 'keep'); assert.equal(opts.flashFreq, 'keep');
+      assert.equal(typeof opts.calculateMD5Hash, 'function'); assert.deepEqual(opts.fileArray, [{data, address: 4096}]); },
+    after: async () => calls.push('reset')};
+  const services = {policy, port: Promise.resolve({}), catalogue: async () => entry,
+    api: async path => path.includes('/runs?') ? {workflow_runs: [run]} : path.startsWith('compare/') ? {status: 'identical', files: []} : {id: 8},
+    bytes: async () => data, subtle: webcrypto.subtle, log() {}, progress() {},
+    runtime: async () => ({loader, md5() {}, transport: {disconnect: async () => calls.push('close')}})};
+  return {entry, run, calls, loader, services};
+}
+test('one verified snapshot; no full erase; reset and release port', async () => {
+  const f = fixture(); await program(f.entry, f.services);
+  assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
+});
+test('inspection links bind source, actual config and run attempt to each offered image', () => {
+  const f = fixture();
+  const links = Object.fromEntries(inspectionLinks(f.entry));
+  assert.equal(links['Source revision'], `https://github.com/${policy.repository}/tree/${f.entry.source_head}`);
+  assert.equal(links['Compiled configuration'], 'firmware/7/esp32-baseline/zephyr.config');
+  assert.equal(links['Build manifest'], 'firmware/7/esp32-baseline/build-manifest.json');
+  assert.equal(links['Build run'], `https://github.com/${policy.repository}/actions/runs/7/attempts/1`);
+  f.entry.source_head = 'main'; assert.throws(() => inspectionLinks(f.entry));
+});
+for (const [name, change] of [
+  ['wrong chip', f => { f.loader.chip.CHIP_NAME = 'ESP32-S3'; }],
+  ['encrypted classic board', f => { f.loader.chip.readEfuse = async () => 0xffffffff; }],
+  ['insufficient flash', f => { f.loader.detectFlashSize = async () => '2MB'; }],
+  ['missing stub', f => { f.loader.IS_STUB = false; }],
+  ['secure download', f => { f.loader.secureDownloadMode = true; }],
+  ['missing verification', f => { f.services.runtime = async () => ({loader: f.loader, transport: {disconnect: async () => f.calls.push('close')}}); }],
+  ['digest mismatch', f => { f.entry.parts[0].sha256 = '0'.repeat(64); }],
+  ['wrong target offset', f => { f.entry.parts[0].offset = 0; }],
+  ['changed source', f => { f.services.api = async path => path.startsWith('compare/') ? {status: 'ahead', files: [{filename: 'src/main.c'}]} : path.includes('/runs?') ? {workflow_runs: [f.run]} : {id: 8}; }],
+  ['latest failed', f => { f.run.conclusion = 'failure'; }],
+  ['latest queued', f => { f.run.status = 'queued'; }],
+  ['new attempt', f => { f.run.run_attempt++; }],
+  ['different run', f => { f.run.id++; }],
+]) test(`${name}: no write or reset`, async () => {
+  const f = fixture(); change(f);
+  await assert.rejects(program(f.entry, f.services));
+  assert.ok(!f.calls.includes('write')); assert.ok(!f.calls.includes('reset'));
+  if (name === 'digest mismatch') assert.ok(!f.calls.includes('open'));
+});
+test('new build during device detection stops before writing', async () => {
+  const f = fixture(); f.loader.main = async () => { f.run.id++; };
+  await assert.rejects(program(f.entry, f.services), /newer build/);
+  assert.deepEqual(f.calls, ['close']);
+});
+test('unsafe file paths and overlapping segments refused', async () => {
+  const f = fixture(); f.entry.parts[0].path = 'https://other.invalid/image';
+  await assert.rejects(verifiedParts(f.entry, f.services.bytes), /path/);
+  f.entry.parts[0].path = 'firmware/7/esp32-baseline/firmware.bin'; f.entry.parts.push({...f.entry.parts[0]});
+  await assert.rejects(verifiedParts(f.entry, f.services.bytes), /Overlapping/);
+});
+test('freshness refuses incomplete diff, renamed inputs and divergent source', () => {
+  for (const compare of [{status: 'diverged', files: []}, {status: 'ahead', files: Array(300).fill({})},
+    {status: 'ahead', files: [{filename: 'new', previous_filename: 'src/main.c'}]}])
+    assert.throws(() => validateFresh(compare, ['src/']));
+  validateFresh({status: 'ahead', files: [{filename: 'README.md'}]}, ['src/']);
+});
+test('untrusted run identity refused', () => {
+  const f = fixture(); f.run.head_repository.full_name = 'someone/fork';
+  assert.throws(() => validateRun(f.run, 8));
+});
+test('modern chips fail closed on missing security flags', async () => {
+  const f = fixture(); f.entry.family = f.loader.chip.CHIP_NAME = 'ESP32-C3';
+  f.loader.getSecurityInfo = async () => ({parsedFlags: {}, flashCryptCnt: 0});
+  await assert.rejects(checkDevice(f.loader, f.entry), /security settings/);
+  f.loader.getSecurityInfo = async () => ({parsedFlags: {SECURE_BOOT_EN: false, SECURE_DOWNLOAD_ENABLE: false}, flashCryptCnt: 0});
+  await checkDevice(f.loader, f.entry);
+});

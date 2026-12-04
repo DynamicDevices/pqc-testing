@@ -19,7 +19,8 @@ class Elements(HTMLParser):
 class BrowserSiteTests(unittest.TestCase):
     def test_artifact_contains_only_intended_static_files(self):
         self.assertEqual({p.name for p in (ROOT / 'site').iterdir()},
-                         {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg'})
+                         {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg',
+                          'firmware-targets.json', 'installer.js', 'flasher.js'})
         self.assertFalse(any(p.is_symlink() for p in (ROOT / 'site').iterdir()))
 
     def test_assets_are_first_party_and_present(self):
@@ -30,8 +31,9 @@ class BrowserSiteTests(unittest.TestCase):
                 self.assertNotIn(':', path)
                 self.assertTrue((ROOT / 'site' / path).is_file())
         scripts = [a for t, a in tags if t == 'script']
-        self.assertEqual(len(scripts), 1)
+        self.assertEqual(len(scripts), 2)
         self.assertEqual(scripts[0]['src'], 'tests.js')
+        self.assertEqual(scripts[1], {'type': 'module', 'src': 'flasher.js'})
 
     def test_only_intentionally_public_credentials_are_prefilled(self):
         html = (ROOT / 'site/index.html').read_text()
