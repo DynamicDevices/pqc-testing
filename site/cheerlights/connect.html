@@ -29,6 +29,13 @@ openssl x509 -in lab-ca.pem -noout -subject -fingerprint -sha256</code></pre>
 <p>Expected certificate SHA-256 fingerprint (not the PEM file's byte hash):</p>
 <p class="fingerprint"><code>47:CC:03:A8:48:4C:4A:5D:0F:4A:77:26:BF:D9:A6:58:D0:0A:FC:AC:48:87:E4:78:A5:41:CB:FB:46:74:47:F6</code></p>
 <p>Confirm this fingerprint with the operator over an independently trusted channel before trusting the CA. A certificate and fingerprint downloaded from one website aren't independent proof if that website is compromised. This CA is for the lab, not production use.</p>
+<h3 id="trust-the-ca">One-off browser certificate setup</h3>
+<ol>
+<li>Download <a href="lab-ca.pem" download="lab-ca.pem">the public lab CA</a> and check its fingerprint as described above.</li>
+<li>In your browser's settings, search for <strong>certificates</strong>. Open the certificate manager and import the lab CA as a <strong>trusted authority for websites</strong>, not as a personal/client certificate. The exact menu varies by browser and operating system.</li>
+<li>Restart the browser if asked, then return to the <a href="./">colour page</a> and click <strong>Join the colour channel</strong>.</li>
+</ol>
+<p class="small">Use an authorised test environment. Check the manager's scope before importing: some changes affect the whole computer, not just this browser. You are trusting this specific CA—not disabling certificate checks. Clicking “Continue” past a website warning doesn't install that trust and may leave the colour connection blocked.</p>
 <details><summary>Why not just use Certbot?</summary><p>Certbot obtains certificates from an issuer; it doesn't sign them itself. Its standard documented key types are RSA and ECDSA, not the ML-DSA-65 authentication required here. Substituting a normal public-CA certificate would change the security profile, not fix full-PQC trust. <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#rsa-and-ecdsa-keys">Certbot's supported key types</a>.</p></details>
 </section>
 

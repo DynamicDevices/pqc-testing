@@ -46,10 +46,12 @@
 </section>
 <aside class="browser-note">
 <h2>Can't connect yet?</h2>
-<p><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab connection check</a> to see the browser's own error. The colour page only receives a generic connection failure. <a href="connect.html#browser-help">Follow the connection help</a> before trying again.</p>
-<p>See <strong>“Your connection is not private”</strong> or <strong>ERR_CERT_AUTHORITY_INVALID</strong>? The lab uses its own certificate authority, which browsers don't normally trust. Ask the operator for the verified public lab CA and <a href="https://github.com/DynamicDevices/pqc-testing/blob/main/docs/browser-compatibility.md#certificate-trust-first">test-profile setup guidance</a>. Don't turn certificate checks off or click through the warning.</p>
-<p>This experiment asks for PQC throughout the secure connection, including proving the server's identity. We haven't verified a browser version that supports everything it needs yet, so your browser may not be able to join. We don't switch to older protection to make it work.</p>
-<p>A failed connection doesn't by itself tell us why it failed. <a href="../">The test lab explains browser support and checks the server</a>; the maker's guide shows another way to join. This webpage's own hosting connection is separate from the PQC colour channel.</p>
+<ol>
+<li><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab connection check</a> in the same browser.</li>
+<li>If it says the certificate is untrusted, follow the <a href="connect.html#trust-the-ca">one-off lab certificate setup</a>. Simply clicking past the warning isn't the same as trusting the lab CA.</li>
+<li>Come back here and click <strong>Join the colour channel</strong> again.</li>
+</ol>
+<p>Still stuck? <a href="connect.html#browser-help">Connection help</a>. Browser support is still being tested; we don't turn off checks or switch to older crypto to make it work.</p>
 </aside>
 </main><footer>Dynamic Devices · CheerLights Lab · Assisted-by: Briar</footer>
 </body></html>
