@@ -152,7 +152,7 @@ def install_build_tools(python):
 
 def update_imported_modules(west):
     # Last matching filter wins. Exclude everything except these pinned projects.
-    command(west + ["config", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"], timeout=30)
+    command(west + ["config", "--", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"], timeout=30)
     # Named project updates cannot resolve imported manifest entries in west1.5.
     command(west + ["update", "--narrow"], timeout=600)
 
