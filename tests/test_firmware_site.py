@@ -1,5 +1,4 @@
 """Installer publisher tests: synthetic archives only, no firmware builds."""
-import copy
 import io
 import json
 from pathlib import Path
@@ -53,6 +52,8 @@ class API:
 
 
 class FirmwareSiteTests(unittest.TestCase):
+    def test_pinned_runtime_includes_bundled_dependency_notices(self):
+        self.assertEqual(set(site.PACKAGES), {'esptool-js', 'noble', 'pako', 'atob-lite'})
     def test_six_images_published_from_three_verified_artifacts(self):
         class Complete(API):
             def __init__(self):

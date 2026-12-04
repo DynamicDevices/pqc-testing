@@ -28,6 +28,11 @@ PACKAGES = {
                    "vw1isT5ROHgpRmMG3y6B81dceeZ7O1WhF1x05qFbAlH8N0N/pOQqODzJLA+36lCbOXCw06iA4CWctyrQQ7VeSA=="),
     "noble": ("https://registry.npmjs.org/@noble/hashes/-/hashes-2.4.0.tgz",
               "X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA=="),
+    # esptool's bundle embeds these packages; retain their complete licences too.
+    "pako": ("https://registry.npmjs.org/pako/-/pako-2.1.0.tgz",
+             "w+eufiZ1WuJYgPXbV/PO3NCMEc3xqylkKHzp8bxp1uW4qaSNQUkwmLLEc3kKsfz8lpV1F8Ht3U1Cm+9Srog2ug=="),
+    "atob-lite": ("https://registry.npmjs.org/atob-lite/-/atob-lite-2.0.0.tgz",
+                  "LEeSAWeh2Gfa2FtlQE1shxQ8zi5F9GHarrGKz08TMdODD5T4eH6BMsvtnhbWZ+XQn+Gb6om/917ucvRu7l7ukw=="),
 }
 
 
@@ -200,13 +205,18 @@ def vendor(output, cache):
                 if name == "esptool-js":
                     if str(relative) not in ("bundle.js", "LICENSE", "LICENSE.md", "README.md"):
                         continue
-                elif not (str(relative).endswith(".js") or "LICENSE" in str(relative)):
+                elif name == "noble" and not (str(relative).endswith(".js") or "LICENSE" in str(relative)):
+                    continue
+                elif name in ("pako", "atob-lite") and not relative.name.upper().startswith(("LICENSE", "NOTICE", "COPYING")):
                     continue
                 dest = destination / name / str(relative)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(archive.extractfile(item).read())
     if not (destination / "esptool-js/bundle.js").is_file() or not (destination / "noble/legacy.js").is_file():
         raise ValueError("Pinned browser runtime files missing")
+    for package in PACKAGES:
+        if not any(path.name.upper().startswith("LICENSE") for path in (destination / package).rglob('*') if path.is_file()):
+            raise ValueError("Missing pinned runtime licence: " + package)
 
 
 def catalogue(api, policy, output):

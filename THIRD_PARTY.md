@@ -8,9 +8,12 @@ The browser installer self-hosts integrity-pinned runtime packages:
 
 - [esptool-js](https://github.com/espressif/esptool-js), 0.7.1, Apache-2.0.
 - [@noble/hashes](https://github.com/paulmillr/noble-hashes), 2.4.0, MIT.
+- esptool-js embeds [pako](https://github.com/nodeca/pako), 2.1.0, MIT/Zlib,
+  and [atob-lite](https://github.com/hughsk/atob-lite), 2.0.0, MIT.
 
 Their complete upstream `LICENSE` files are published at
-`vendor/esptool-js/LICENSE` and `vendor/noble/LICENSE` beside the site. Package
+`vendor/esptool-js/LICENSE`, `vendor/noble/LICENSE`, `vendor/pako/LICENSE` and
+`vendor/atob-lite/LICENSE.md` beside the site. Package
 tarball URLs and SHA-512 digests are recorded in `firmware_site.py`.
 
 The experiments use:
