@@ -1,5 +1,37 @@
 # CheerLightsQ embedded clients — development
 
+## Resume checkpoint — 4 December, 23:36 UTC
+
+Alex's current delivery request is the experimental ESP32-WROOM client on the
+CheerLightsQ static page with browser flashing, serial colour output and
+USB-local RAM-only Wi-Fi setup. Ready to flash does not require prior physical
+colour reception; hardware acceptance remains pending. ESP8266 is unsupported
+by the selected strict-PQC stack, not a classical substitute.
+
+Latest pushed source is `1173b5b`. Export run47446599416 (source559ba09) is
+owned by the quiet readiness heartbeat; do not make unscheduled CI observations.
+Its terminal report and actual dependency notices still gate distribution
+eligibility, expanded `cheerlightsq/` image upload and protected publication.
+
+Independent local browser check passed: the page renders the experimental
+client/serial section, explicitly says ESP8266 unsupported, reports absent
+metadata without a stale fallback, and keeps Wi-Fi setup disabled before
+`CQ_SETUP_READY`. No USB or Wi-Fi inputs used; this is not served-main or
+physical acceptance. Preview serves only `site/` on127.0.0.1:8765, exec
+session57228. The real-browser tab is temporary; the server remains task-owned.
+
+Local release correction: CA changes now trigger the client
+workflow; regression added to `test_cheerlightsq_client.py`, all15 affected
+tests pass. Briar self-review confirms this only extends the existing trigger
+paths; executor, isolation, freshness and publication controls are unchanged.
+Keep this with the final export change rather than pushing a
+redundant compile while the export run is under heartbeat observation.
+
+Next: scheduled terminal observation of run47446599416, inspect its generated
+notice/report evidence, then finish eligible exact-image export, self-review,
+required CI/protected merge and trusted-current-main Pages verification.
+Earlier experimental history below is not the current delivery state.
+
 Alex requested an ESP32-WROOM-32 client that can be programmed from the
 CheerLightsQ page, connects to the shared broker and prints received colours
 on serial (no onboard LED), plus an ESP8266 image.

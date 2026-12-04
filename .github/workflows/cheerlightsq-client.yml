@@ -2,7 +2,7 @@ name: CheerLightsQ client feasibility
 on:
   push:
     branches: [main, briar/cheerlightsq-clients]
-    paths: ['firmware/cheerlightsq/**', 'ci/cheerlightsq_client.py', 'ci/esp_pqc_security.py', 'ci/esp-pqc-*.patch', 'cheerlightsq_artifact.py', 'firmware_inventory.py', '.github/workflows/cheerlightsq-client.yml']
+    paths: ['firmware/cheerlightsq/**', 'site/cheerlights/lab-ca.pem', 'ci/cheerlightsq_client.py', 'ci/esp_pqc_security.py', 'ci/esp-pqc-*.patch', 'cheerlightsq_artifact.py', 'firmware_inventory.py', '.github/workflows/cheerlightsq-client.yml']
   workflow_dispatch:
 permissions:
   contents: read

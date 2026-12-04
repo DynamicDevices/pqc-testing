@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Builder guard/layout tests, not MCU builds. Assisted-by: Briar."""
 import importlib.util
+import ast
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,14 @@ spec.loader.exec_module(builder)
 
 
 class ClientBuilderTests(unittest.TestCase):
+    def test_embedded_trust_changes_trigger_client_rebuild(self):
+        workflow = (ROOT / ".github/workflows/cheerlightsq-client.yml").read_text()
+        paths_line = next(line for line in workflow.splitlines()
+                          if line.startswith("    paths:"))
+        paths = ast.literal_eval(paths_line.split(":", 1)[1].strip())
+        self.assertIn("site/cheerlights/lab-ca.pem", paths)
+        self.assertIn("firmware/cheerlightsq/**", paths)
+
     def test_refuses_workstation_build(self):
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "admitted"):
