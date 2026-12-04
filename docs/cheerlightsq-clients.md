@@ -278,6 +278,30 @@ upstream notices, and add strict artifact consumption to `firmware_site.py`.
 Neither new module is called by the existing build/publisher yet; there is no
 new build or public download to inspect. Reuse earlier accepted compile results.
 
+Publisher preparation now consumes explicit ESP-IDF artifacts via
+`cheerlightsq_artifact.read_archive`, selected only by matching target policy.
+It rejects candidate-only (`distribution_eligible=false`) packages, missing/
+duplicate/unexpected archive members, symlinks, mismatched source/SDK/crypto
+identities, hashes/checksum indexes, malformed layouts and inconsistent
+inventories. Target configuration must be ESP32/4MiB with strict PQC and no
+secure-boot/flash-encryption provisioning or PSRAM. All three segments enter the
+catalogue; inspection links correctly use sdkconfig rather than zephyr.config.
+No target has been enabled and no distribution gate has been waived.
+
+All163 Python tests pass with pinned official schemas; all52 JavaScript tests
+pass. Publisher tests cover synthetic eligible output, fail-closed candidate
+output, complete catalogue layout, tampering, traversal, missing notices and
+provisioning/PSRAM rejection. Briar self-review checked archive allowlisting,
+preserved legacy paths and pre-serial validation. A synthetic catalogue fixture
+initially omitted its output directory; that fixture was corrected before the
+accepted test run. No new firmware job was started.
+
+Next wire the isolated runner export and reviewed upstream notice collection,
+including selected implementation notices/runtime exceptions as applicable;
+then complete policy/page/USB setup and protected CI/current-main publication.
+The packager intentionally still emits candidate-only status. Do not silently
+change that flag as a substitute for the remaining distribution checks.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

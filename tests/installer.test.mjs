@@ -60,6 +60,8 @@ test('policy-selected ESP-IDF layout verifies all three parts before opening ser
   await program(f.entry, f.services);
   assert.deepEqual(f.calls, ['download:bootloader.bin', 'download:partition-table.bin',
     'download:firmware.bin', 'open', 'write', 'reset', 'close']);
+  assert.equal(Object.fromEntries(inspectionLinks(f.entry))['Compiled configuration'],
+    `firmware/7/attempt-1/esp32-cheerlightsq/${'b'.repeat(64)}/sdkconfig`);
 });
 
 for (const [name, change] of [

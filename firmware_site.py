@@ -21,6 +21,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 import firmware_inventory
+import cheerlightsq_artifact
 
 ROOT = Path(__file__).resolve().parent
 REPO = "DynamicDevices/pqc-testing"
@@ -136,6 +137,10 @@ def latest(api, channel):
 
 
 def image_from_archive(data, target, head):
+    if target.get("flash_layout") == "esp-idf-esp32-v1":
+        return cheerlightsq_artifact.read_archive(data, target, head)
+    if target.get("flash_layout") is not None:
+        raise ValueError("Unsupported flash layout")
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names):
@@ -278,16 +283,20 @@ def catalogue(api, policy, output):
             dest.mkdir(parents=True)
             for leaf, content in files.items():
                 (dest / leaf).write_bytes(content)
+            idf = target.get("flash_layout") == "esp-idf-esp32-v1"
+            layout = json.loads(files["build-manifest.json"])["parts"] if idf else [
+                {"file": "firmware.bin", "offset": target["offset"]}]
             entry.update(available=True, run_id=run["id"], run_attempt=run["run_attempt"], run_url=run["html_url"],
                          source_head=run["head_sha"], workflow_id=run["workflow_id"],
                          flash_bytes=flash_bytes, hardware_tested=False, pqc_tls=False,
                          evidence_sha256=sha256(files["evidence.zip"]),
                          manifest=str(relative / "build-manifest.json"),
-                         config=str(relative / "zephyr.config"),
+                         config=str(relative / ("sdkconfig" if idf else "zephyr.config")),
                          inventories={name: {"path": str(relative / name), "sha256": sha256(files[name])}
                                       for name in firmware_inventory.INVENTORIES + ("evidence.zip",)},
-                         parts=[{"path": str(relative / "firmware.bin"), "offset": target["offset"],
-                                 "size": len(files["firmware.bin"]), "sha256": sha256(files["firmware.bin"])}])
+                         parts=[{"path": str(relative / part["file"]), "offset": part["offset"],
+                                 "size": len(files[part["file"]]), "sha256": sha256(files[part["file"]])}
+                                for part in layout])
         except Exception as error:
             # Do not expose signed storage URLs, tokens or raw infrastructure logs.
             entry["reason"] = str(error) if isinstance(error, ValueError) else "Build metadata unavailable; no stale fallback"

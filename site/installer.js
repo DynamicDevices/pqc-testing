@@ -14,7 +14,7 @@ export function inspectionLinks(entry) {
   const directory = snapshotDirectory(entry);
   return [
     ['Source revision', `https://github.com/${REPO}/tree/${entry.source_head}`],
-    ['Compiled configuration', directory + 'zephyr.config'],
+    ['Compiled configuration', directory + (entry.flash_layout === 'esp-idf-esp32-v1' ? 'sdkconfig' : 'zephyr.config')],
     ['Build manifest', directory + 'build-manifest.json'],
     ['SPDX SBOM', directory + 'sbom.spdx.json'],
     ['CycloneDX CBOM', directory + 'cbom.cdx.json'],

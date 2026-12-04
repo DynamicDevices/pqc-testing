@@ -5,20 +5,45 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import cheerlightsq_artifact as artifact
 from ci import cheerlightsq_client as pins
 import firmware_inventory as inventory
+import firmware_site as site
 
 
 class CheerLightsArtifactTests(unittest.TestCase):
+    target = {"id": "esp32-cheerlightsq", "board": "esp32-wroom-32", "family": "ESP32",
+              "profile": "cheerlightsq", "offset": 0x1000, "flash_layout": "esp-idf-esp32-v1"}
+
+    def published_fixture(self, raw, mutate=None):
+        # Synthetic publisher contract only. This is not a real release approval
+        # mechanism, and production assemble() never changes this flag.
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            files = {name: archive.read(name) for name in archive.namelist()}
+        manifest = json.loads(files["cheerlightsq/manifest.json"])
+        manifest["distribution_eligible"] = True
+        files["cheerlightsq/manifest.json"] = inventory.encoded(manifest)
+        if mutate:
+            mutate(files)
+        files["cheerlightsq/SHA256SUMS"] = "".join(
+            f"{inventory.digest(content)}  {name.removeprefix('cheerlightsq/')}\n"
+            for name, content in sorted(files.items()) if name != "cheerlightsq/SHA256SUMS").encode()
+        result = io.BytesIO()
+        with zipfile.ZipFile(result, "w") as archive:
+            for name, content in files.items():
+                archive.writestr(name, content)
+        return result.getvalue()
+
     def fixture(self, build):
         for name, relative in artifact.OUTPUTS.items():
             path = build / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(("synthetic " + name).encode())
-        config = ("CONFIG_MBEDTLS_USE_BUNDLED_PQC=y\nCONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y\n"
+        config = ('CONFIG_IDF_TARGET="esp32"\nCONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\n'
+                  "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y\nCONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y\n"
                   "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y\n"
                   "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y\n").encode()
         report = {"kind": "compile-only-feasibility", "target": "esp32", "flash_bytes": 4194304,
@@ -77,3 +102,77 @@ class CheerLightsArtifactTests(unittest.TestCase):
             app.symlink_to(build / "other.bin")
             with self.assertRaisesRegex(ValueError, "Symlink"):
                 artifact.assemble(build, config, report, notices)
+
+    def test_device_provisioning_and_unsupported_ram_configs_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices = self.fixture(build)
+            for setting in ("CONFIG_SECURE_BOOT=y", "CONFIG_SECURE_FLASH_ENC_ENABLED=y", "CONFIG_SPIRAM=y"):
+                changed = config + (setting + "\n").encode()
+                report["sdkconfig_sha256"] = inventory.digest(changed)
+                with self.assertRaisesRegex(ValueError, "Provisioning"):
+                    artifact.assemble(build, changed, report, notices)
+
+    def test_publisher_refuses_uncleared_candidate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            args = self.fixture(build)
+            raw, _ = artifact.assemble(build, *args)
+            with self.assertRaisesRegex(ValueError, "distribution clearance"):
+                site.image_from_archive(raw, self.target, "a" * 40)
+
+    def test_publisher_preserves_full_layout_and_idf_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            args = self.fixture(build)
+            raw, _ = artifact.assemble(build, *args)
+            raw = self.published_fixture(raw)
+            files, size = site.image_from_archive(raw, self.target, "a" * 40)
+            self.assertEqual(size, 4194304)
+            self.assertEqual(files["evidence.zip"], raw)
+            self.assertIn("sdkconfig", files)
+            self.assertNotIn("zephyr.config", files)
+            self.assertEqual([p["offset"] for p in json.loads(files["build-manifest.json"])["parts"]],
+                             [0x1000, 0x8000, 0x10000])
+            for part in ("bootloader.bin", "partition-table.bin", "firmware.bin"):
+                self.assertIn(part, files)
+
+    def test_publisher_rejects_wrong_source_corruption_traversal_or_missing_notice(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            args = self.fixture(build)
+            raw, _ = artifact.assemble(build, *args)
+            with self.assertRaisesRegex(ValueError, "identity"):
+                site.image_from_archive(self.published_fixture(raw), self.target, "b" * 40)
+            for mutate in (lambda f: f.update({"cheerlightsq/bootloader.bin": b"tampered"}),
+                           lambda f: f.update({"../outside": b"unexpected"}),
+                           lambda f: f.pop("cheerlightsq/CJSON-LICENSE")):
+                with self.assertRaises(ValueError):
+                    site.image_from_archive(self.published_fixture(raw, mutate), self.target, "a" * 40)
+
+    def test_catalogue_exposes_all_segments_only_after_clearance(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            args = self.fixture(build)
+            raw, _ = artifact.assemble(build, *args)
+            run = {"id": 7, "head_sha": "a" * 40, "run_attempt": 1,
+                   "workflow_id": 8, "html_url": "https://github.com/DynamicDevices/pqc-testing/actions/runs/7"}
+            target = dict(self.target, artifact_board="esp32", channel="cheerlightsq")
+            policy = {"targets": [target], "channels": {"cheerlightsq": {}}}
+            api = mock.Mock()
+            api.json.return_value = {"artifacts": [{"id": 9, "name": "pqc-esp32-" + "a" * 40}]}
+            for eligible in (False, True):
+                api.archive.return_value = self.published_fixture(raw) if eligible else raw
+                output = build / str(eligible)
+                output.mkdir()
+                with mock.patch.object(site, "latest", return_value=run):
+                    result = site.catalogue(api, policy, output)
+                entry = result["builds"][0]
+                self.assertEqual(entry["available"], eligible)
+                if eligible:
+                    self.assertTrue(entry["config"].endswith("/sdkconfig"))
+                    self.assertEqual([p["offset"] for p in entry["parts"]], [0x1000, 0x8000, 0x10000])
+                    self.assertFalse(entry["pqc_tls"])
+                    self.assertFalse(entry["hardware_tested"])
+                else:
+                    self.assertIn("distribution clearance", entry["reason"])

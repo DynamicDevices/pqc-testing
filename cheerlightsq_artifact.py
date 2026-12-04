@@ -22,6 +22,19 @@ NOTICES = ("LICENSE", "THIRD_PARTY.md", "ESP-IDF-LICENSE", "ESP-PQC-LICENSE",
            "MBEDTLS-LICENSE", "TFPSA-LICENSE", "LIBOQS-LICENSE", "CJSON-LICENSE")
 
 
+def check_configuration(config):
+    lines = config.decode("utf-8").splitlines()
+    if any(line not in lines for line in ("CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
+            'CONFIG_IDF_TARGET="esp32"', "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+            "CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
+            "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
+            "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")) or "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in lines:
+        raise ValueError("Compiled configuration is not the strict PQC client")
+    if ("CONFIG_SPIRAM=y" in lines or any(line.endswith("=y") and line.startswith(
+            ("CONFIG_SECURE_BOOT", "CONFIG_SECURE_FLASH_ENC")) for line in lines)):
+        raise ValueError("Provisioning or external-RAM configuration is not a supported development image")
+
+
 def build_file(build, relative):
     if Path(build).is_symlink():
         raise ValueError("Symlink in image output path")
@@ -62,12 +75,7 @@ def assemble(build, config, report, notices, *, now=None):
     files = {name: build_file(build, relative) for name, relative in OUTPUTS.items()}
     if not isinstance(config, bytes) or inventory.digest(config) != report.get("sdkconfig_sha256"):
         raise ValueError("Compiled sdkconfig checksum mismatch")
-    lines = config.decode("utf-8").splitlines()
-    if any(line not in lines for line in ("CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
-            "CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
-            "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
-            "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")) or "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in lines:
-        raise ValueError("Compiled configuration is not the strict PQC client")
+    check_configuration(config)
     files["sdkconfig"] = config
     for name in NOTICES:
         raw = notices.get(name)
@@ -104,3 +112,52 @@ def assemble(build, config, report, notices, *, now=None):
             output.writestr(zipfile.ZipInfo("cheerlightsq/" + name, (1980, 1, 1, 0, 0, 0)),
                             raw, compress_type=zipfile.ZIP_DEFLATED)
     return archive.getvalue(), manifest
+
+
+def read_archive(raw, target, head):
+    """Consume only a complete, explicitly distribution-eligible IDF artifact.
+
+    Existing candidate-only outputs fail closed. No archive member is executed
+    or extracted to a filesystem. Upstream run/runner/freshness checks remain
+    the publisher's responsibility before this function is called.
+    """
+    from ci import cheerlightsq_client as pins
+    required = set(OUTPUTS) | set(NOTICES) | set(inventory.INVENTORIES) | {"sdkconfig", "manifest.json", "SHA256SUMS"}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        expected = {"cheerlightsq/" + name for name in required}
+        if len(archive.namelist()) != len(expected) or set(archive.namelist()) != expected:
+            raise ValueError("Unexpected, missing or duplicate ESP-IDF artifact member")
+        if any((item.external_attr >> 16) & 0o170000 == 0o120000 for item in archive.infolist()):
+            raise ValueError("ESP-IDF artifact symlink refused")
+        files = {name: archive.read("cheerlightsq/" + name) for name in required}
+    manifest = json.loads(files["manifest.json"])
+    if manifest.get("distribution_eligible") is not True:
+        raise ValueError("ESP-IDF candidate has not passed distribution clearance")
+    if (target.get("flash_layout") != "esp-idf-esp32-v1" or target.get("family") != "ESP32" or
+            target.get("offset") != 0x1000 or target.get("board") != "esp32-wroom-32" or
+            target.get("profile") != "cheerlightsq"):
+        raise ValueError("Unsupported ESP-IDF target policy")
+    expected = {"source_head": head, "board": target["board"], "chip": "esp32", "profile": "cheerlightsq",
+                "flash_layout": target["flash_layout"], "boot_method": "ESP-IDF unsigned development image",
+                "sdk_revision": pins.IDF, "esp_pqc_revision": pins.PQC,
+                "mbedtls_revision": pins.esp_pqc_security.MBED_FIXED,
+                "tfpsa_revision": pins.esp_pqc_security.CRYPTO_FIXED,
+                "maintenance_tree": pins.esp_pqc_security.FIXED_TREE,
+                "liboqs_revision": pins.LIBOQS, "cjson_revision": pins.CJSON, "build_image": pins.IMAGE}
+    if any(manifest.get(key) != value for key, value in expected.items()):
+        raise ValueError("ESP-IDF artifact identity mismatch")
+    hashed = required - set(inventory.INVENTORIES) - {"manifest.json", "SHA256SUMS"}
+    if set(manifest.get("sha256", {})) != hashed | set(inventory.INVENTORIES):
+        raise ValueError("Incomplete ESP-IDF artifact hash coverage")
+    for name, value in manifest["sha256"].items():
+        if not files[name] or inventory.digest(files[name]) != value:
+            raise ValueError("ESP-IDF artifact checksum mismatch: " + name)
+    sums = "".join(f"{inventory.digest(content)}  {name}\n" for name, content in sorted(files.items()) if name != "SHA256SUMS").encode()
+    if files["SHA256SUMS"] != sums:
+        raise ValueError("ESP-IDF checksum index mismatch")
+    check_configuration(files["sdkconfig"])
+    inventory.validate_documents(files, manifest)
+    # The complete original archive is also the immutable downloadable evidence.
+    files["build-manifest.json"] = files.pop("manifest.json")
+    files["evidence.zip"] = raw
+    return files, manifest["flash_bytes"]
