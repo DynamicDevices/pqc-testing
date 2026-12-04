@@ -54,6 +54,10 @@ changes (such as documentation) but refuse changed build inputs.
 
 ## Flashing and verification
 
+Programming progress, errors and transfer-verified completion appear directly
+beneath the selected board's **Program latest** button. Detailed programming and
+firmware output remains in the shared serial console below the board matrix.
+
 The installer refuses unsupported secure-boot/encrypted boards and never changes
 security settings, burns fuses or requests full-chip erase. It overwrites the
 selected image sectors, which can destroy existing firmware/data in those sectors;

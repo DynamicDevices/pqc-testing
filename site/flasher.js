@@ -37,21 +37,36 @@ async function runtime(port) {
     loader: new ESPLoader({transport, baudrate: 115200, terminal: {clean() {}, write: log, writeLine: log}})};
 }
 
-async function install(entry) {
+async function install(entry, status, progress) {
   if (busy) return;
-  // Keep the chooser directly in the user gesture, before any network await.
-  const port = navigator.serial.requestPort();
   setBusy(true);
-  $('firmware-progress').value = 0;
-  $('firmware-state').textContent = 'Checking latest build and downloaded image…';
+  status.hidden = false;
+  status.className = '';
+  status.textContent = 'Select your USB port to start programming…';
+  progress.hidden = true;
+  progress.value = 0;
   try {
+    // Keep the chooser directly in the user gesture, before any network await.
+    const port = navigator.serial.requestPort().then(selected => {
+      status.textContent = 'Checking latest build and downloaded image…';
+      return selected;
+    });
     const result = await program(entry, {port, policy, api, catalogue, runtime, log,
       bytes: async path => new Uint8Array(await (await fetchChecked(local(path))).arrayBuffer()),
-      progress: value => { $('firmware-progress').value = value; }});
+      progress: value => {
+        progress.hidden = false;
+        progress.value = value;
+        status.textContent = `Programming: ${value}%. Waiting for transfer verification and reset…`;
+      }});
     rememberedPort = result.port;
-    $('firmware-state').textContent = `Programmed and transfer-verified: ${result.source_head.slice(0, 12)}. Hardware test not yet confirmed.`;
+    progress.hidden = false;
+    progress.value = 100;
+    status.className = 'pass';
+    status.textContent = `Programmed and transfer-verified: ${result.source_head.slice(0, 12)}. Hardware test not yet confirmed. Use Serial console below to inspect firmware results.`;
   } catch (error) {
-    $('firmware-state').textContent = error.message;
+    progress.hidden = true;
+    status.className = 'error';
+    status.textContent = `Programming not confirmed: ${error.message}`;
     log(error.message);
   } finally { setBusy(false); }
 }
@@ -74,7 +89,12 @@ async function refresh() {
       const button = document.createElement('button'); button.type = 'button';
       button.textContent = 'Program latest'; button.dataset.program = target.id;
       button.dataset.available = String(Boolean(entry?.available && !target.blocked));
-      button.addEventListener('click', () => install(entry));
+      const progress = document.createElement('progress');
+      progress.className = 'firmware-progress'; progress.max = 100; progress.value = 0; progress.hidden = true;
+      progress.setAttribute('aria-label', `${target.label} programming progress`);
+      const status = document.createElement('output'); status.hidden = true;
+      status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+      button.addEventListener('click', () => install(entry, status, progress));
       row.append(title, detail);
       if (entry?.available) {
         const links = document.createElement('p');
@@ -86,7 +106,7 @@ async function refresh() {
         }
         row.append(links);
       }
-      row.append(button); $('firmware-matrix').append(row);
+      row.append(button, progress, status); $('firmware-matrix').append(row);
     }
     $('firmware-state').textContent = supported ? 'Latest build is rechecked on GitHub immediately before writing. No older-build fallback.' : 'Web Serial unavailable. Open this HTTPS page in a supported desktop browser.';
   } catch (error) {
