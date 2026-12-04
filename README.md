@@ -1,7 +1,7 @@
 # PQC testing
 
 Post-quantum cryptography feasibility tests for Zephyr, firmware signatures,
-MQTT over TLS (MQTTS), and HTTPS, by Dynamic Devices.
+MQTT over TLS (MQTTS), MQTT over secure WebSockets (WSS), and HTTPS, by Dynamic Devices.
 
 This is an experimental test project, not a production-ready security stack
 or a claim of PQC compliance. The harnesses test signatures, host loopback TLS
@@ -12,11 +12,11 @@ limitations.
 
 ## Test the running HTTPS and MQTT servers
 
-Run the explained 16-test table against an authorised lab:
+Run the explained 25-test table against an authorised lab:
 
 ```sh
 python3 server_test.py --host mqtt.example.test \
-  --https-port 8090 --mqtt-port 8890 \
+  --https-port 8090 --mqtt-port 8890 --wss-port 8891 \
   --cafile /path/to/lab-ca.pem --password-file /path/to/mqtt-password.txt
 ```
 
@@ -31,6 +31,46 @@ errors never count as successful rejection. See [server-test instructions and
 result meanings](docs/server-tests.md), including prerequisites and exit codes.
 
 ## Example live test output
+
+The **25-check public run on 3 December 2026 passed in full**, including the
+new direct Mosquitto WSS endpoint `wss://mqtt.dynamicdevices.co.uk:8891/mqtt`.
+TLS terminates at Mosquitto, not a proxy or HTTP-to-MQTT adapter.
+
+| Endpoint | Application check | Required TLS profile |
+| --- | --- | --- |
+| HTTPS 8090 | HTTP 200 and lab page | TLS 1.3, X25519MLKEM768, ML-DSA-65 |
+| MQTTS 8890 | MQTT 5, QoS 1 exact delivery | Same |
+| WSS 8891 `/mqtt` | HTTP 101, `mqtt` subprotocol, MQTT 5 QoS 1 exact delivery | Same |
+
+```text
+25 PASS | 0 FAIL | 0 ERROR
+
+MQTT over PQC WSS :8891
+  Protocol: WSS / HTTP101 / mqtt subprotocol / MQTT 5 / QoS 1 / exact payload delivered
+  Transport: TLSv1.3
+  Hybrid group: X25519MLKEM768
+  TLS authentication: mldsa65
+  Certificate algorithms: key ML-DSA-65; signature ML-DSA-65
+  Trust: CA chain and hostname verified against supplied lab CA
+
+PASS  WSS PQC TLS
+PASS  WSS reject classical group
+PASS  WSS reject classical signature
+PASS  WSS reject TLS1.2
+PASS  WSS reject wrong name
+PASS  WSS reject untrusted CA
+PASS  WSS MQTT publish/subscribe
+PASS  WSS MQTT reject bad password
+PASS  WSS MQTT reject forbidden topic
+```
+
+A negative PASS means the expected rejection was observed, not a connection
+failure. These results prove the OpenSSL/Python client path. Browser support
+for hybrid key exchange alone is insufficient: this lab also requires
+ML-DSA-65 certificate authentication and explicit trust in its CA.
+See [native WSS setup and limitations](docs/mqtt-wss.md).
+
+### Earlier HTTPS/MQTTS report
 
 Captured on **3 December 2026** against the Dynamic Devices lab: **16 passed,
 0 failed, 0 errors**. Timings and certificate lifetime below are a snapshot,

@@ -22,6 +22,7 @@ import textwrap
 import time
 
 from transport_test import TLS, group_check, mqtt_connect, packet, send, string
+from websocket_tls import WebSocketTLS
 
 GROUP = "X25519MLKEM768"
 SIGNATURE = "mldsa65"
@@ -90,8 +91,9 @@ class Suite:
 
     def connect(self, port, **kwargs):
         negative = bool(kwargs)
-        client = TLS(port, str(self.options.cafile), hostname=kwargs.pop("hostname", self.options.host),
-                     address=self.options.host, **kwargs)
+        transport = WebSocketTLS if port == getattr(self.options, "wss_port", None) else TLS
+        client = transport(port, str(self.options.cafile), hostname=kwargs.pop("hostname", self.options.host),
+                           address=getattr(self.options, "connect_address", self.options.host), **kwargs)
         try:
             if not negative:
                 self.remember_certificate(port, client)
@@ -131,7 +133,8 @@ class Suite:
                         })
 
     def openssl(self, port, mode):
-        base = [self.options.openssl, "s_client", "-connect", f"{self.options.host}:{port}",
+        address = getattr(self.options, "connect_address", self.options.host)
+        base = [self.options.openssl, "s_client", "-connect", f"{address}:{port}",
                 "-servername", self.options.host, "-verify_hostname", self.options.host,
                 "-verify_return_error", "-CAfile", str(self.options.cafile), "-brief"]
         profiles = {
@@ -188,10 +191,11 @@ class Suite:
         return mqtt_connect(client, {"username": self.options.username, "password": self.password},
                             secrets.token_hex(6), password=password)
 
-    def mqtt_exchange(self):
+    def mqtt_exchange(self, port=None):
+        port = self.options.mqtt_port if port is None else port
         topic = "lab/pqc-check/" + secrets.token_hex(8)
         message = b"PQC authenticated MQTT5 publish/subscribe " + secrets.token_bytes(16)
-        with self.connect(self.options.mqtt_port) as subscriber, self.connect(self.options.mqtt_port) as publisher:
+        with self.connect(port) as subscriber, self.connect(port) as publisher:
             require(self.mqtt_connection(subscriber) == 0 and self.mqtt_connection(publisher) == 0,
                     "Valid MQTT credentials were refused")
             send(subscriber, 0x82, b"\x00\x01\x00" + string(topic) + b"\x01")
@@ -209,17 +213,19 @@ class Suite:
             send(subscriber, 0x40, body[2+size:4+size])
             send(publisher, 0xe0, b"")
             send(subscriber, 0xe0, b"")
-        self.endpoints[str(self.options.mqtt_port)]["application"] = "MQTT 5 / QoS 1 / exact payload delivered"
-        return f"MQTT5; QoS1; {len(message)} bytes delivered exactly; group 0x11ec"
+        websocket = port == getattr(self.options, "wss_port", None)
+        transport = "WSS / HTTP101 / mqtt subprotocol / " if websocket else ""
+        self.endpoints[str(port)]["application"] = transport + "MQTT 5 / QoS 1 / exact payload delivered"
+        return f"{transport}MQTT5; QoS1; {len(message)} bytes delivered exactly; group 0x11ec"
 
-    def mqtt_bad_password(self):
-        with self.connect(self.options.mqtt_port) as client:
+    def mqtt_bad_password(self, port=None):
+        with self.connect(self.options.mqtt_port if port is None else port) as client:
             reason = self.mqtt_connection(client, "invalid-" + secrets.token_hex(20))
             require(reason in (0x86, 0x87), "Invalid MQTT password was not refused")
             return f"CONNACK 0x{reason:02x}: bad credentials/not authorised"
 
-    def mqtt_acl(self):
-        with self.connect(self.options.mqtt_port) as client:
+    def mqtt_acl(self, port=None):
+        with self.connect(self.options.mqtt_port if port is None else port) as client:
             require(self.mqtt_connection(client) == 0, "Valid MQTT credentials were refused")
             send(client, 0x32, string("forbidden/pqc-check/" + secrets.token_hex(8)) + b"\x00\x03\x00denied")
             tag, body = packet(client)
@@ -228,7 +234,10 @@ class Suite:
         return "PUBACK 0x87: Not authorised"
 
     def run(self):
-        for label, port in (("HTTPS", self.options.https_port), ("MQTTS", self.options.mqtt_port)):
+        protocols = [("HTTPS", self.options.https_port), ("MQTTS", self.options.mqtt_port)]
+        if getattr(self.options, "wss_port", None):
+            protocols.append(("WSS", self.options.wss_port))
+        for label, port in protocols:
             self.check(label + " PQC TLS", "Verified hybrid key exchange AND ML-DSA-65 server authentication.",
                        lambda p=port: self.openssl(p, "pqc"))
             for mode, meaning in (
@@ -244,6 +253,11 @@ class Suite:
         self.check("MQTT publish/subscribe", "Real authenticated delivery, not merely a successful TLS handshake.", self.mqtt_exchange)
         self.check("MQTT reject bad password", "TLS encryption does not replace MQTT authentication.", self.mqtt_bad_password)
         self.check("MQTT reject forbidden topic", "Test user may publish to lab/#, not arbitrary broker topics.", self.mqtt_acl)
+        if getattr(self.options, "wss_port", None):
+            port = self.options.wss_port
+            self.check("WSS MQTT publish/subscribe", "HTTP101 and mqtt subprotocol plus actual authenticated MQTT5 QoS1 exact delivery over WebSockets.", lambda: self.mqtt_exchange(port))
+            self.check("WSS MQTT reject bad password", "WebSocket Upgrade does not bypass MQTT authentication.", lambda: self.mqtt_bad_password(port))
+            self.check("WSS MQTT reject forbidden topic", "The same MQTT topic ACL applies over WSS.", lambda: self.mqtt_acl(port))
         return self.rows
 
 
@@ -279,12 +293,14 @@ def report(rows, width=None, color="auto", endpoints=None, environment=None):
         explain("Python TLS", environment["python_tls"])
     groups = (("HTTPS", [x for x in rows if x["test"].startswith("HTTPS")]),
               ("MQTTS / MQTT", [x for x in rows if x["test"].startswith(("MQTT ", "MQTTS "))]),
-              ("Other checks", [x for x in rows if not x["test"].startswith(("HTTPS", "MQTT ", "MQTTS "))]))
+              ("MQTT over PQC WSS", [x for x in rows if x["test"].startswith("WSS")]),
+              ("Other checks", [x for x in rows if not x["test"].startswith(("HTTPS", "MQTT ", "MQTTS ", "WSS"))]))
     seen_certificates = {}
     for label, checks in groups:
         if not checks:
             continue
-        port = environment.get("https_port" if label == "HTTPS" else "mqtt_port") if environment else None
+        port_key = {"HTTPS": "https_port", "MQTTS / MQTT": "mqtt_port", "MQTT over PQC WSS": "wss_port"}.get(label)
+        port = environment.get(port_key) if environment and port_key else None
         title = f"{label} :{port}" if port is not None else label
         heading(title)
         info = (endpoints or {}).get(str(port), {})
@@ -340,6 +356,7 @@ def main(argv=None):
     parser.add_argument("--host", required=True, type=validate_host)
     parser.add_argument("--https-port", type=port_number, default=8090)
     parser.add_argument("--mqtt-port", type=port_number, default=8890)
+    parser.add_argument("--wss-port", type=port_number, default=8891, help="PQC MQTT-over-WSS listener (default8891)")
     parser.add_argument("--cafile", type=Path, required=True, help="Trusted public lab CA PEM (obtained independently)")
     parser.add_argument("--username", default="pqc-test")
     parser.add_argument("--password-file", type=Path, help="Password file; otherwise read PQC_MQTT_PASSWORD")
@@ -362,7 +379,7 @@ def main(argv=None):
         rows = suite.run()
     except (OSError, subprocess.SubprocessError):
         parser.exit(2, "Client setup failed: check CA/password file access and OpenSSL executable.\n")
-    metadata = {"host": options.host, "https_port": options.https_port, "mqtt_port": options.mqtt_port,
+    metadata = {"host": options.host, "https_port": options.https_port, "mqtt_port": options.mqtt_port, "wss_port": options.wss_port,
                 "openssl_cli": version, "python_tls": ssl.OPENSSL_VERSION,
                 "utc": datetime.now(timezone.utc).isoformat()}
     if options.json:

@@ -14,6 +14,15 @@ spec.loader.exec_module(builder)
 
 
 class ImageBuilderTests(unittest.TestCase):
+    def test_build_tools_installed_for_the_exact_build_interpreter(self):
+        with patch.object(builder, "command") as run:
+            builder.install_build_tools("/work/.venv/bin/python")
+        self.assertEqual(run.call_args_list[0].args[0], [
+            "/work/.venv/bin/python", "-m", "pip", "install",
+            "west==1.5.0", "esptool==5.2.0"])
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "/work/.venv/bin/python", "-m", "west", "--version"])
+
     def job(self, **changes):
         return dict(name="runner-preflight", status="in_progress", runner_id=139,
                     runner_name="dd-esl-proxmox", runner_group_id=1, **changes)

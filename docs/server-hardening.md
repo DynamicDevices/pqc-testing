@@ -8,7 +8,9 @@ The web server serves static content only. No application proxy/CGI is needed.
 After maintenance, 63 packages were updated without removals, no supported
 updates remained pending, and dpkg audit was clean. Unneeded SSH/Postfix services
 and their discovered activation sockets/instances were disabled and masked,
-not purged. Only HTTPS8090 and MQTTS8890 listen in the guest.
+not purged. HTTPS8090, MQTTS8890 and native Mosquitto WSS8891 listen in the guest.
+The WSS extension retained the existing service sandbox and strict OpenSSL
+policy; [setup and acceptance](mqtt-wss.md) document the added surface.
 
 This is a record of the tested profile, **not an automatic provisioning script**.
 Use your platform's approval/recovery procedures. Keep keys, passwords and

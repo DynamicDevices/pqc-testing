@@ -143,12 +143,18 @@ def container_guard():
         raise RuntimeError("Container phases require the isolated non-root /work workspace")
 
 
+def install_build_tools(python):
+    # Do not assume the image's CLI tools belong to this Python interpreter.
+    # Install only in the disposable workspace, never on the runner host.
+    command([python, "-m", "pip", "install", "west==1.5.0", "esptool==5.2.0"], timeout=180)
+    command([python, "-m", "west", "--version"], timeout=30)
+
+
 def prepare_container():
     container_guard()
     command(["python3", "-m", "venv", "--system-site-packages", "/work/.venv"], timeout=60)
     python = "/work/.venv/bin/python"
-    # Installed only in the disposable workspace, never on the runner host.
-    command([python, "-m", "pip", "install", "esptool==5.2.0"], timeout=180)
+    install_build_tools(python)
     west = [python, "-m", "west"]
     command(west + ["init", "-l", "pqc-testing"], timeout=60)
     command(west + ["update", "--narrow", "zephyr"], timeout=600)
