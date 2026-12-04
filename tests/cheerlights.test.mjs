@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {randomUUID} from 'node:crypto';
 
 function fixture() {
-  const ids = ['join','leave','send','connection','colour','colour-preview','shared-colour'];
-  const elements = Object.fromEntries(ids.map(id => [id, {value:'red',style:{},textContent:'',disabled:true,listeners:{},
+  const ids = ['join','leave','send','connection','connection-state','colour-caption','colour','colour-preview','shared-colour'];
+  const elements = Object.fromEntries(ids.map(id => [id, {value:'red',style:{},dataset:{},textContent:'',disabled:true,listeners:{},
     addEventListener(name, callback) { this.listeners[name] = callback; },
     replaceChildren(child) { this.textContent = child.textContent; }}]));
-  let connection; const timers = new Map(); let timer = 0;
+  let connection; const timers = new Map(); let timer = 0; const windowEvents = {};
   class Socket {
     static OPEN = 1;
     constructor(url, protocol) { assert.equal(url,'wss://mqtt.dynamicdevices.co.uk:8891/mqtt'); assert.equal(protocol,'mqtt'); this.readyState=1; this.protocol=protocol; this.sent=[]; connection=this; }
@@ -17,13 +18,13 @@ function fixture() {
     close() { this.readyState=3; }
   }
   const context = vm.createContext({document:{getElementById:id=>elements[id],createElement:()=>({})},
-    window:{addEventListener(){}},TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,WebSocket:Socket,
-    crypto:{randomUUID:()=> 'synthetic-id'},setTimeout:(fn,delay)=>{const id=++timer;timers.set(id,{fn:()=>{timers.delete(id);fn();},delay});return id;},clearTimeout:id=>timers.delete(id)});
+    window:{addEventListener(name,fn){windowEvents[name]=fn;}},TextEncoder,TextDecoder,Uint8Array,ArrayBuffer,WebSocket:Socket,
+    crypto:{randomUUID},setTimeout:(fn,delay)=>{const id=++timer;timers.set(id,{fn:()=>{timers.delete(id);fn();},delay});return id;},clearTimeout:id=>timers.delete(id)});
   vm.runInContext(fs.readFileSync(new URL('../site/cheerlights/cheerlights.js',import.meta.url),'utf8'), context);
   const deliver = bytes => connection.onmessage({data:new Uint8Array(bytes).buffer});
   const connect = () => { elements.join.listeners.click(); connection.onopen(); deliver([0x20,2,0,0]); deliver([0x90,3,0,1,0]); };
   const publication = colour => { const body=[0,11,...new TextEncoder().encode('cheerlights'+colour)]; return [0x30,body.length,...body]; };
-  return {elements,timers,connect,deliver,publication,get socket(){return connection;}};
+  return {elements,timers,windowEvents,connect,deliver,publication,get socket(){return connection;}};
 }
 test('public login joins exact shared topic and receives other people’s colours', () => {
   const f=fixture();f.connect();
@@ -67,4 +68,28 @@ test('keepalive needs a reply, visits expire, and leave cleans timers', () => {
   const end=[...f.timers.values()].find(x=>x.delay===300000);end.fn();
   assert.equal(f.socket.readyState,3);assert.equal(f.timers.size,0);
   const g=fixture();g.connect();g.elements.leave.listeners.click();assert.equal(g.socket.readyState,3);assert.equal(g.timers.size,0);
+});
+test('independent tabs use distinct CONNECT client IDs and both receive broadcasts', () => {
+  const a=fixture(), b=fixture();a.connect();b.connect();
+  const clientId=f=>{
+    const bytes=f.socket.sent[0]; let at=1;while(bytes[at++]&128){} at+=10;
+    const length=(bytes[at]<<8)|bytes[at+1];return new TextDecoder().decode(bytes.slice(at+2,at+2+length));
+  };
+  assert.match(clientId(a),/^dd-colour-[0-9a-f-]{36}$/);assert.notEqual(clientId(a),clientId(b));
+  for(const f of [a,b]) { f.deliver(f.publication('red'));assert.equal(f.elements['connection-state'].textContent,'Connected');assert.equal(f.elements['colour-preview'].dataset.live,'true'); }
+});
+test('all disconnection paths clear the connected badge and mark the colour as stale', () => {
+  const actions=[f=>f.elements.leave.listeners.click(),f=>f.socket.onclose(),f=>f.socket.onerror(),
+    f=>f.windowEvents.offline(),f=>f.windowEvents.pagehide(),
+    f=>[...f.timers.values()].find(x=>x.delay===300000).fn(),
+    f=>{[...f.timers.values()].find(x=>x.delay===15000).fn();[...f.timers.values()].find(x=>x.delay===15000).fn();}];
+  for(const action of actions) {
+    const f=fixture();f.connect();f.deliver(f.publication('blue'));action(f);
+    assert.equal(f.elements['connection-state'].textContent,'Disconnected');
+    assert.equal(f.elements['connection-state'].className,'disconnected');
+    assert.equal(f.elements['colour-preview'].dataset.live,'false');assert.match(f.elements['colour-caption'].textContent,/Not live/);
+    assert.equal(f.elements.send.disabled,true);assert.equal(f.elements.join.disabled,false);assert.equal(f.timers.size,0);
+    f.elements.join.listeners.click();assert.equal(f.elements['connection-state'].textContent,'Connecting');
+    assert.equal(f.elements['colour-preview'].dataset.live,'false');
+  }
 });
