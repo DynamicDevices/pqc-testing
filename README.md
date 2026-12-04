@@ -51,8 +51,12 @@ The fixed API accepts no targets or commands, keeps private credentials on the
 server, and limits concurrency, request rate and worker lifetime. Busy/error/
 timeout results are not passes. See [API reproduction and security limits](docs/live-suite.md).
 The [Cheerlights lab](https://dynamicdevices.github.io/pqc-testing/cheerlights/)
-tests direct strict-WSS colour round trips; it does not change global
-CheerLights or control Andy's physical tree.
+is a shared-colour experiment inspired by AndySC's Christmas tree: CheerLights
+meets Post-Quantum Crypto. It uses a default public demo login; everyone
+subscribed to our strict PQC broker's `cheerlights` topic can receive changes.
+It does not change worldwide CheerLights or automatically control Andy's tree.
+See the [maker's guide](docs/cheerlights.md) for simple page instructions,
+subscriber/publisher commands, public credentials and what each check proves.
 
 ## Strict protocol CLI
 
@@ -77,11 +81,29 @@ classical ECDSA authentication. It does NOT meet our strict requirement.
 The main GitHub hub no longer uses those listeners as a compatibility fallback.
 
 The **deliberately public** login is `pqc-demo` / `public-pqc-demo`.
-It works only on the separate browser-test broker and only under
-`lab/browser/pqc-demo/#`. Anyone can read or inject demo messages: never send
-secrets, personal data or production traffic. Each run uses a unique topic,
-bounded timeouts and no retained publication. Existing private accounts and
-the strict endpoints are unchanged.
+On the legacy browser-test broker it is limited to `lab/browser/pqc-demo/#`.
+The strict broker now also accepts this public login for that demo subtree and
+the exact shared `cheerlights` topic. Anyone can read or inject demo messages:
+never send secrets, personal data or production traffic. Legacy comparison runs
+use unique topics; the CheerLights page deliberately shares a single topic.
+Both use bounded timeouts and no retained publication. Private accounts and
+strict TLS policy are unchanged.
+
+Shared CheerLights acceptance, **4 December 2026, 12:43 GMT**:
+
+```text
+PASS  MQTT sender → two subscribers (raw MQTT + WebSocket MQTT)
+PASS  WebSocket sender → two subscribers (raw MQTT + WebSocket MQTT)
+PASS  Public login: bad password rejected on both strict ports
+PASS  Public login: forbidden topic rejected on both strict ports
+PASS  Public login: documented demo subtree works on both strict ports
+PASS  Existing strict HTTPS/MQTT/WSS suite: 25/25
+```
+
+These are real clients on the lab server's loopback interface, with public
+hostname and CA verification—not a browser compatibility or physical-light
+result. TLS1.3/X25519MLKEM768/ML-DSA-65 remained required, including classical
+negative controls. [Setup and result meanings](docs/cheerlights.md).
 
 For explained, coloured protocol/certificate and application checks:
 
