@@ -43,6 +43,14 @@ distribution obligations. Downloading or linking a dependency does not make
 it MIT-licensed.
 # CheerLights artwork
 
+`site/cheerlights/cheerlightsq-hero.webp` is the modified PQC/CheerLightsQ
+hero supplied and selected by Alex for this page on 4 December 2026. The
+supplied 1672×941 image was converted to WebP without cropping. It is
+illustrative AI-generated artwork, not a security certification or an
+endorsement by any depicted person or entertainment franchise. Artwork is
+separate from the repository's MIT code licence; no additional rights or
+third-party licence are asserted here.
+
 `site/cheerlights/andy-stanford-clark.webp` is the AI-generated illustration
 supplied and selected by Alex for this lab, made with ChatGPT Images using
 [Andy and Triceratops](https://commons.wikimedia.org/wiki/File:Andy_and_Triceratops.jpg)

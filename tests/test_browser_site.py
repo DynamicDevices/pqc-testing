@@ -89,6 +89,20 @@ class BrowserSiteTests(unittest.TestCase):
         self.assertIn('CC BY-SA', (ROOT / 'THIRD_PARTY.md').read_text())
         self.assertGreater((root / 'andy-stanford-clark.webp').stat().st_size, 1000)
 
+    def test_cheerlights_uses_its_own_responsive_hero_before_intro(self):
+        root = ROOT / 'site/cheerlights'
+        html = (root / 'index.html').read_text()
+        hero = next(a for t, a in Elements(html).tags
+                    if t == 'img' and a.get('src') == 'cheerlightsq-hero.webp')
+        self.assertEqual((hero['width'], hero['height']), ('1672', '941'))
+        self.assertEqual(hero['fetchpriority'], 'high')
+        self.assertIn('CheerLightsQ', hero['alt'])
+        self.assertLess(html.index('class="pqc-hero"'), html.index('<h1>'))
+        self.assertIn('not a security certification', html)
+        raw = (root / hero['src']).read_bytes()
+        self.assertEqual((raw[:4], raw[8:12]), (b'RIFF', b'WEBP'))
+        self.assertIn('cheerlightsq-hero.webp', (ROOT / 'THIRD_PARTY.md').read_text())
+
     def test_strict_browser_compatibility_is_not_inferred_from_ecdsa(self):
         html = (ROOT / 'site/index.html').read_text()
         self.assertIn('No browser/version has yet been verified', html)
