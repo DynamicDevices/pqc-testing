@@ -13,7 +13,11 @@ def check_assignment(jobs, name):
     if len(matches) != 1 or tuple(matches[0].get(field) for field in
                                  ("runner_id", "runner_name", "runner_group_id")) != (
                                      139, "dd-esl-proxmox", 1):
-        raise RuntimeError("Wrong or unverified organisation runner assignment")
+        # Safe diagnostics only: never print the token or request headers.
+        observed = [{field: job.get(field) for field in
+                     ('id', 'name', 'status', 'runner_id', 'runner_name', 'runner_group_id')}
+                    for job in jobs if job.get('name') == name]
+        raise RuntimeError("Wrong or unverified organisation runner assignment: " + json.dumps(observed))
 
 
 def main(name):
@@ -28,7 +32,8 @@ def main(name):
         raise RuntimeError("Missing authenticated job binding")
     url = f"https://api.github.com/repos/DynamicDevices/pqc-testing/actions/runs/{run}/jobs?filter=latest&per_page=100"
     request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token,
-                                                  "Accept": "application/vnd.github+json"})
+                                                  "Accept": "application/vnd.github+json",
+                                                  "Cache-Control": "no-cache"})
     with urllib.request.urlopen(request, timeout=20) as response:
         jobs = json.load(response)["jobs"]
     check_assignment(jobs, name)
