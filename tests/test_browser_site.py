@@ -102,8 +102,22 @@ class BrowserSiteTests(unittest.TestCase):
     def test_artifact_contains_only_intended_static_files(self):
         self.assertEqual({p.name for p in (ROOT / 'site').iterdir()},
                          {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg',
-                          'firmware-targets.json', 'installer.js', 'flasher.js', 'suite.js', 'suite.css', 'cheerlights'})
+                          'firmware-targets.json', 'installer.js', 'flasher.js', 'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp'})
         self.assertFalse(any(p.is_symlink() for p in (ROOT / 'site').iterdir()))
+
+    def test_pqc_hero_is_local_responsive_and_not_a_certification_claim(self):
+        html = (ROOT / 'site/index.html').read_text()
+        hero = next(a for t, a in Elements(html).tags if t == 'img' and a.get('src') == 'pqc-hero.webp')
+        self.assertEqual((hero['width'], hero['height']), ('1672', '941'))
+        self.assertEqual(hero['fetchpriority'], 'high')
+        self.assertIn('embedded board', hero['alt'])
+        self.assertLess(html.index('class="pqc-hero"'), html.index('<h1>'))
+        self.assertIn('AI-generated artwork, not a security certification', html)
+        self.assertIn("artwork's WSQ", html)
+        raw = (ROOT / 'site/pqc-hero.webp').read_bytes()
+        self.assertEqual(raw[:4], b'RIFF')
+        self.assertEqual(raw[8:12], b'WEBP')
+        self.assertIn('.pqc-hero img{display:block;width:100%;height:auto;', (ROOT / 'site/style.css').read_text())
 
     def test_assets_are_first_party_and_present(self):
         tags = Elements((ROOT / 'site/index.html').read_text()).tags
