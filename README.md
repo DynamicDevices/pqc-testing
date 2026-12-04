@@ -10,6 +10,23 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Which browsers support the required PQC profile?
+
+See the [browser compatibility list and verification steps](docs/browser-compatibility.md).
+**No exact browser/version is verified here yet** for both X25519MLKEM768
+exchange and ML-DSA-65 authentication on the strict HTTPS/WSS listeners.
+Firefox/NSS and Chromium have relevant implementation work, but that is not
+a completed browser test. The list records Firefox, Chrome/Chromium, Edge,
+Safari and Chromium derivatives separately, with evidence and date requirements.
+
+Success on the ECDSA-authenticated8091/8892 comparison listeners does **not**
+qualify. There must be no classical fallback or certificate-warning bypass.
+A server-side protocol-suite pass is not browser compatibility. The primary
+page connects only to strict endpoints; unsupported clients must fail.
+
+Start with the [simple guide to every test](docs/test-guide.md): commands,
+prerequisites, expected outcomes and what each result does not prove.
+
 ## Program development boards from the browser
 
 The [GitHub Pages hub](https://dynamicdevices.github.io/pqc-testing/) includes a
@@ -20,12 +37,44 @@ back to an older image. See [installer details](docs/browser-firmware.md), inclu
 supported browsers, development-board/data-loss warnings and the unavailable
 D1 mini package. A verified flash is not a hardware or PQC-TLS test pass.
 
-## Live browser tests and public demo login
+## Full live suite from the static page
+
+The home page includes **Run all 25 strict protocol checks**: the complete
+HTTPQ/MQTTQ/WSS suite with ML-DSA-65 authentication. No ECDSA fallback.
+Results explain each positive/negative control and show protocol and verified
+public certificate evidence. These tests run on the lab server, over loopback
+with the public hostname verified—not inside the visitor's browser or across
+the external network. The existing browser delivery checks remain separate.
+Firmware compilation/flashing is not part of this network suite.
+
+The fixed API accepts no targets or commands, keeps private credentials on the
+server, and limits concurrency, request rate and worker lifetime. Busy/error/
+timeout results are not passes. See [API reproduction and security limits](docs/live-suite.md).
+The [Cheerlights lab](https://dynamicdevices.github.io/pqc-testing/cheerlights/)
+tests direct strict-WSS colour round trips; it does not change global
+CheerLights or control Andy's physical tree.
+
+## Strict protocol CLI
+
+```sh
+python3 protocol_tests.py --host mqtt.dynamicdevices.co.uk \
+  --cafile /absolute/path/outside/repository/lab-ca.pem \
+  --password-file /absolute/path/outside/repository/mqtt-password.txt
+```
+
+Get the independently verified public lab CA and restricted test login from the
+operator; keep the password outside the repository in a private file. Python
+ssl and OpenSSL CLI both need3.5+. No pip dependencies or Zephyr SDK are needed.
+The strict page uses8090/8891 with transient operator-entered MQTT credentials.
+`protocol_tests.py` is not a browser driver; it tests HTTPQ and MQTTQ protocols.
+
+## Explicit legacy ECDSA comparison (not strict acceptance)
 
 Open the [GitHub Pages test hub](https://dynamicdevices.github.io/pqc-testing/)
 or the [lab-hosted copy](https://mqtt.dynamicdevices.co.uk:8091/).
-The static hub connects directly to HTTPS8091 and native Mosquitto WSS8892;
-there is no MQTT proxy or bridge. A current PQC-capable browser is required.
+The legacy lab-hosted comparison page connects to HTTPS8091/WSS8892 with
+classical ECDSA authentication. It does NOT meet our strict requirement.
+The main GitHub hub no longer uses those listeners as a compatibility fallback.
 
 The **deliberately public** login is `pqc-demo` / `public-pqc-demo`.
 It works only on the separate browser-test broker and only under
@@ -37,7 +86,7 @@ the strict endpoints are unchanged.
 For explained, coloured protocol/certificate and application checks:
 
 ```sh
-python3 browser_test.py
+python3 protocol_tests.py --comparison-ecdsa
 ```
 
 No pip dependencies or private password are needed. Both Python's TLS library
@@ -310,7 +359,7 @@ On 3 December 2026, the pinned Zephyr 4.4.2 `native_sim/native/64` application
 passed **10/10 live HTTPS/MQTTS checks** against the deployed lab. Its TLS
 backend is **host OpenSSL 3.5.5**, not Zephyr Mbed TLS. Zephyr application code
 performs the HTTP/MQTT exchanges; this does **not** prove embedded PQC TLS or
-an ESP32 hardware port. The existing Python server runner has 16 checks;
+an ESP32 hardware port. The current strict Python server runner has 25 checks;
 the simulator's smaller ten-check matrix is documented separately.
 
 ## ESP32 CI test images

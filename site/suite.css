@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: MIT. Assisted-by: Briar. */
+.table-scroll { overflow-x:auto; }
+#suite-results table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.9rem; }
+#suite-results th, #suite-results td { padding:.65rem; border-bottom:1px solid #97a6b0; text-align:left; vertical-align:top; }
+#suite-results th { background:#173952; color:white; }
+#compatibility-title + p { max-width:70ch; }
+[aria-labelledby="compatibility-title"] table { width:100%; border-collapse:collapse; }
+[aria-labelledby="compatibility-title"] th, [aria-labelledby="compatibility-title"] td { padding:.65rem; border-bottom:1px solid #97a6b0; text-align:left; vertical-align:top; }
+#suite-results .pass { color:#126132; font-weight:700; }
+#suite-results .fail, #suite-results .error { color:#a51d27; font-weight:700; }
+#suite-results pre { overflow:auto; max-height:28rem; white-space:pre; }
+#suite-state { display:block; margin-top:1rem; }
