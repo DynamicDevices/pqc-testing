@@ -14,7 +14,7 @@
 <p>Build separate Mac tools to try SSH with post-quantum key exchange <em>and</em> post-quantum authentication. Apple's SSH stays untouched. This is an experimental OQS-OpenSSH lab, not a production security recommendation.</p>
 <section id="download">
 <h2>One script builds the tools, then stops</h2>
-<p><a href="../downloads/dd-pqc-ssh-mac-client-v8-public.zip" download>Download the v8 public Mac source pack</a> · <a href="../downloads/dd-pqc-ssh-mac-client-v8-public.zip.sha256">ZIP SHA256</a></p>
+<p><a href="../downloads/dd-pqc-ssh-mac-client-v9-public.zip" download>Download the v9 public Mac source pack</a> · <a href="../downloads/dd-pqc-ssh-mac-client-v9-public.zip.sha256">ZIP SHA256</a></p>
 <ol>
 <li>Have <a href="https://brew.sh">Homebrew</a> and Apple's Command Line Tools installed. If needed, run <code>xcode-select --install</code>.</li>
 <li>Unpack the ZIP and open Terminal in its folder.</li>
@@ -33,10 +33,14 @@
 <ol>
 <li>Create your own ML-DSA login key only if you need one. Keep the private key and passphrase on your computer. Give only the public key to the operator and verify its fingerprint before enrollment.</li>
 <li>Obtain the server host key and matching trust-file entry from the operator. Independently confirm its fingerprint. The public ZIP deliberately contains <strong>no host key or known_hosts file</strong>.</li>
-<li>Use the pinned SSH command in the README. <code>-F /dev/null</code> avoids unsupported Apple <code>UseKeychain</code> settings without changing your usual SSH configuration.</li>
+<li>Edit the supplied <code>pqc-lab.sshconfig</code> with your enrolled username, leaving it in the pack. In Terminal, from that folder run <code>. ./use-pqc.sh</code>. This selects the tools/config without changing your normal SSH file or PATH.</li>
 </ol>
 <p>The DD public lab is <code>mqtt.dynamicdevices.co.uk:8893</code>. Downloading this pack does not grant access: SSH needs individual enrollment, not the public CheerLights demo password. The server's public key verifies the server; your private login key proves your identity. Direct-key SSH does not need Certbot or a certificate authority.</p>
-<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#4-connect--separately">Full strict connection command</a></p>
+<pre><code>ssh pqc-lab
+scp example.txt pqc-lab:./</code></pre>
+<p>Those are the everyday commands after activation: no extra options. Do not use <code>-F /dev/null</code> with the nickname, because it skips your profile. Close the Terminal or run <code>unset -f ssh scp</code> to return to normal. The build still only builds and stops.</p>
+<p>Do not paste this profile into your normal SSH config: stock SSH rejects ML-DSA options even in an unrelated Host block. The isolated file handles <code>UseKeychain</code> only for the OQS client, leaving Apple's configuration untouched.</p>
+<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#4-simple-commands-configure-once-activate-in-your-terminal">Simple setup and normal commands</a></p>
 </section>
 <section id="profile">
 <h2>What makes this the PQC test?</h2>
@@ -49,9 +53,10 @@
 </section>
 <section id="copy">
 <h2>And scp?</h2>
-<p>Yes: v8 also builds <code>scp</code>. The copy example explicitly selects the newly built PQC SSH with <code>-S</code> and retains the same host pin, key-exchange and signature requirements. It uses port <strong>8893</strong>; no new port is needed.</p>
+<p>Yes: the build includes <code>scp</code>. Activation selects the OQS SSH executable and the same profile internally. Everyday copies need no <code>-S</code> or port flags. Port <strong>8893</strong> is unchanged; no new port is needed.</p>
 <p class="warning"><strong>Not yet validated end-to-end:</strong> modern scp needs the server's SFTP subsystem. Its availability, native compilation of the added scp target and an actual transfer remain unverified. Don't treat the example as a successful test or silently switch to legacy scp or weaker cryptography.</p>
-<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#5-copy-files--separately-server-support-still-needs-validation">File-copy command and setup</a></p>
+<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#5-what-scp-and-ordinary-server-connections-mean">File copying and ordinary-server compatibility</a></p>
+<p>The OQS client can also connect to conventional SSH servers using their normal settings. A successful connection with this client alone does not prove PQC: the negotiated exchange and authentication matter. Strict settings apply to the lab nickname, not every host.</p>
 </section>
 <section id="results">
 <h2>What we actually tested</h2>

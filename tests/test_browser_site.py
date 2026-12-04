@@ -113,7 +113,9 @@ class BrowserSiteTests(unittest.TestCase):
         self.assertEqual({p.name for p in page.parent.iterdir()}, {'index.html'})
         self.assertEqual({p.name for p in (root / 'downloads').iterdir()},
                          {'dd-pqc-ssh-mac-client-v8-public.zip',
-                          'dd-pqc-ssh-mac-client-v8-public.zip.sha256'})
+                          'dd-pqc-ssh-mac-client-v8-public.zip.sha256',
+                          'dd-pqc-ssh-mac-client-v9-public.zip',
+                          'dd-pqc-ssh-mac-client-v9-public.zip.sha256'})
         for tag, attrs in Elements(html).tags:
             self.assertNotEqual(tag, 'script')
             target = attrs.get('href', attrs.get('src', ''))

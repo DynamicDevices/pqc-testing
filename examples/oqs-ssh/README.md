@@ -1,4 +1,4 @@
-# Mac tools for the PQC SSH lab — v8
+# Mac tools for the PQC SSH lab — v9
 
 One script builds a separate `ssh`, `ssh-keygen` and `scp`, checks the SSH
 algorithms, then stops. It never creates a login key or connects to a server.
@@ -33,7 +33,7 @@ Existing working tools are not overwritten. To build the new set alongside
 an older installation, choose a fresh prefix:
 
 ```sh
-PQC_PREFIX="$HOME/.local/oqs-ssh-lab-v8" sh mac-client.sh
+PQC_PREFIX="$HOME/.local/oqs-ssh-lab-v9" sh mac-client.sh
 ```
 
 Use that prefix instead in all later commands. Your existing login key does
@@ -96,67 +96,79 @@ key verifies the server; your `-i` private key proves your identity. Neither
 private key is exchanged. The trust file is selected with `UserKnownHostsFile`,
 not `-i`. An SSH host key is not an X.509 HTTPS certificate.
 
-## 4. Connect — separately
+## 4. Simple commands: configure once, activate in your Terminal
 
-Replace the example hostname and username with those supplied by your operator.
-The DD public lab is `mqtt.dynamicdevices.co.uk`, TCP port `8893`; SSH access
-still requires individual enrollment. These example variables live only in
-your Terminal; the build does not set them or run these commands.
+A profile is just a named `Host` entry, not another certificate or account.
+Keep your existing client, enrolled key and verified server trust file.
+No rebuild is needed just for this configuration change; scp needs a client
+installation containing scp.
 
-```sh
-PQC_HOST=pqc.example.org
-PQC_USER=your-user
-"$HOME/.local/oqs-ssh-lab/bin/ssh" -F /dev/null \
-  -p 8893 -i "$HOME/.ssh/id_mldsa65_pqc_lab" \
-  -o IdentitiesOnly=yes -o IdentityAgent=none \
-  -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
-  -o UserKnownHostsFile="$HOME/.ssh/known_hosts_pqc_lab" \
-  -o KexAlgorithms=mlkem768x25519-sha256 \
-  -o HostKeyAlgorithms=ssh-mldsa-65 \
-  -o PubkeyAcceptedAlgorithms=ssh-mldsa-65 \
-  -o Ciphers=aes256-gcm@openssh.com \
-  -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
-  -o ForwardAgent=no -o ForwardX11=no \
-  "$PQC_USER@$PQC_HOST"
-```
-
-`-F /dev/null` avoids Apple's `UseKeychain` config option, unsupported by this
-upstream client. Keep your ordinary SSH configuration unchanged. Host pinning
-and algorithm restrictions remain explicit. Root, password and forwarding access
-are disabled on the lab. Add `-vvv` for diagnosis: look for the required KEX,
-host signature, ML-DSA public-key authentication and successful login. Redact
-personal details before sharing logs; never share private keys or passphrases.
-
-## 5. Copy files — separately; server support still needs validation
-
-Modern `scp` uses the server's SFTP subsystem. This pack's added `scp` target
-has not yet had native compilation or live transfer acceptance. The lab's SFTP
-availability is not yet verified. The command below is the intended usage,
-not a recorded successful transfer. It needs no new public port.
-
-After enrollment and trust setup, use the same Terminal variables as above:
+1. Open `pqc-lab.sshconfig` in the pack. Change `User your-user` to your
+   enrolled username (Andy uses `andysc`). For another server, also change the
+   hostname/port and obtain its independently verified host trust entry.
+2. **Leave this file in the pack. Do not copy it into `~/.ssh/config`.**
+   Stock SSH rejects ML-DSA options even in an unrelated Host block.
+   If you followed earlier advice and pasted the lab block there, remove only
+   that added block, preserving your original settings, keys and trust files.
+3. Open Terminal in the unpacked pack folder and activate:
 
 ```sh
-"$HOME/.local/oqs-ssh-lab/bin/scp" \
-  -S "$HOME/.local/oqs-ssh-lab/bin/ssh" -F /dev/null \
-  -P 8893 -i "$HOME/.ssh/id_mldsa65_pqc_lab" \
-  -o IdentitiesOnly=yes -o IdentityAgent=none \
-  -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
-  -o UserKnownHostsFile="$HOME/.ssh/known_hosts_pqc_lab" \
-  -o KexAlgorithms=mlkem768x25519-sha256 \
-  -o HostKeyAlgorithms=ssh-mldsa-65 \
-  -o PubkeyAcceptedAlgorithms=ssh-mldsa-65 \
-  -o Ciphers=aes256-gcm@openssh.com \
-  -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
-  -o ForwardAgent=no -o ForwardX11=no \
-  ./example.txt "$PQC_USER@$PQC_HOST:./"
+. ./use-pqc.sh
 ```
 
-`-S` explicitly selects the PQC SSH executable, not Apple's stock client.
-Uppercase `-P` is scp's port option; ssh uses lowercase `-p`. This uploads an
-existing `example.txt` to your own remote home directory. If SFTP is missing,
-ask the operator to configure and test it separately; don't silently fall back
-to legacy `-O` or relax trust/cryptography. The build performs no transfers.
+Then use the expected commands with no extra options:
+
+```sh
+ssh pqc-lab
+scp example.txt pqc-lab:./
+scp pqc-lab:./example.txt ./
+```
+
+That's the everyday workflow: activate once in each Terminal, then connect/copy
+normally. The activation defines two shell functions; it does not edit your
+PATH, shell startup files, ordinary SSH config, keys or host-trust files, and
+makes no connection. It selects the OQS executables and pack config internally.
+Close the Terminal to return to normal, or run `unset -f ssh scp`.
+
+If your client lives elsewhere, set its absolute prefix before activation:
+
+```sh
+PQC_CLIENT_PREFIX="$HOME/.local/oqs-ssh-lab-v8"
+. ./use-pqc.sh
+```
+
+Use the directory you actually installed, not necessarily that example.
+Advanced users can set the absolute `PQC_CLIENT_CONFIG` path to activate
+from elsewhere. Keep the pack folder in place while using its configuration.
+
+`pqc-lab` is the nickname for the real server, port, user, existing login key,
+strict host pin and required PQC algorithms. Only the OQS client reads this
+configuration. Its first `IgnoreUnknown UseKeychain` handles Apple's keyword;
+the final `Host *` resets scope before including your normal SSH settings for
+ordinary hosts. Your Apple configuration stays untouched.
+
+Do not add `-F /dev/null`: it skips the profile. Do not add weaker command-line
+overrides. Forwarding and proxy settings are disabled for the lab.
+
+## 5. What scp and ordinary-server connections mean
+
+The scp function selects the OQS SSH executable and the same profile internally.
+No `-S` or port flags are needed in everyday use. Modern scp needs the server's
+SFTP subsystem, on the same SSH port; no extra public port is needed. Native
+compilation of the added scp target and an actual SFTP transfer are still
+unverified. If SFTP is missing, ask the operator to configure/test it separately;
+don't silently use legacy `-O` or weaken trust.
+
+The OQS client retains conventional SSH compatibility, including conventional
+keys and password authentication where the other server permits them. The lab
+profile does not require PQC for unrelated hosts. A connection working with
+this client alone **does not prove PQC was negotiated**. Our lab requires both
+hybrid ML-KEM/X25519 exchange and ML-DSA authentication.
+
+Optional diagnosis after activation: `ssh -G pqc-lab` prints effective settings
+without connecting; this is not handshake evidence. `ssh -vvv pqc-lab` should
+show the required KEX, ML-DSA host/user signing and successful public-key login.
+Never share private keys/passphrases or unredacted personal debug logs.
 
 ## Sources and validation
 
@@ -186,7 +198,7 @@ authentication after a 25-second connected delay; and rejection after disposable
 key revocation. Test private keys were removed. This is historical connection
 evidence, not a fresh run, a security audit or an SSH SBOM/CBOM.
 
-V8's self-contained dependency orchestration and three-tool install passed
+The unchanged v8 build core's dependency orchestration and three-tool install passed
 mocked-toolchain and shell syntax tests. A fresh Homebrew build, native `scp`
 compilation and actual SFTP transfer remain unverified. Existing Docker TLS
 inventories do not cover this SSH build or its live deployment.

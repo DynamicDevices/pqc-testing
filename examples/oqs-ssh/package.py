@@ -10,7 +10,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-NAME = "dd-pqc-ssh-mac-client-v8-public.zip"
+NAME = "dd-pqc-ssh-mac-client-v9-public.zip"
 
 
 def archive_bytes():
@@ -19,6 +19,8 @@ def archive_bytes():
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
         "README.md": (ROOT / "examples/oqs-ssh/README.md").read_bytes(),
         "mac-client.sh": (ROOT / "examples/oqs-ssh/mac-client.sh").read_bytes(),
+        "pqc-lab.sshconfig": (ROOT / "examples/oqs-ssh/pqc-lab.sshconfig").read_bytes(),
+        "use-pqc.sh": (ROOT / "examples/oqs-ssh/use-pqc.sh").read_bytes(),
     }
     members["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n"

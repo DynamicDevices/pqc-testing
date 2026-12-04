@@ -103,7 +103,7 @@ are NOT additional tests run by the public API.
 ## Mac / PQC SSH and file-copy tools
 
 Open the [SSH lab page](https://dynamicdevices.github.io/pqc-testing/ssh/) and
-download the v8 public source pack. With Homebrew and Apple's Command Line Tools
+download the v9 public source pack. With Homebrew and Apple's Command Line Tools
 already installed, run `sh mac-client.sh` in the unpacked folder. It builds
 `ssh`, `ssh-keygen` and `scp`, checks the SSH algorithms, then stops. It creates
 no login key and makes no connection. It does not replace Apple's SSH.
@@ -111,8 +111,10 @@ no login key and makes no connection. It does not replace Apple's SSH.
 The [complete guide](../examples/oqs-ssh/README.md) keeps personal key generation,
 operator enrollment, independently verified host trust, SSH login and scp copy
 commands separate. The public pack contains no host keys or trust entries.
-File-copy instructions explicitly select PQC SSH with `-S`; a bare stock scp
-command is not the lab test. Both ML-KEM/X25519 exchange and ML-DSA-65
+The separate profile/Terminal activation enables normal `ssh pqc-lab` and
+`scp file.txt pqc-lab:./` commands without extra flags. Keep the profile outside
+your normal SSH config; `. ./use-pqc.sh` selects it and the matching tools in
+this Terminal. Stock scp is not the lab test. Both ML-KEM/X25519 exchange and ML-DSA-65
 server/user authentication are required.
 
 Twelve earlier Intel Mac/live-lab SSH controls passed, including classical
