@@ -10,6 +10,19 @@ not implement Zephyr TLS.
 See [reproduction instructions](docs/reproduce.md) for setup, test order and
 limitations.
 
+## Mac tools for PQC SSH
+
+The [PQC SSH page](https://dynamicdevices.github.io/pqc-testing/ssh/) has the
+v8 public source pack, one-command Mac build and recorded test results.
+It builds separate `ssh`, `ssh-keygen` and `scp`, then stops: no login-key
+creation or connection. [Setup and use](examples/oqs-ssh/README.md) keep key
+enrollment, server trust and connection/file-copy commands separate.
+ML-KEM/X25519 exchange and ML-DSA-65 server/user authentication are required.
+Earlier Intel SSH login/negative/interactive controls passed; native `scp`,
+server SFTP/file transfer and revised Homebrew orchestration remain unverified.
+The ZIP contains no keys and grants no SSH access. This is not an SSH SBOM/CBOM
+or production assurance; Docker inventories cover a different artifact.
+
 ## Stand up your own Docker lab
 
 The [AndySC v2 pack](examples/andysc/README.md) includes a non-root Docker lab

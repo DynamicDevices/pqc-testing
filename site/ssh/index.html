@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mac tools and PQC SSH | Dynamic Devices</title>
+<link rel="stylesheet" href="../style.css">
+<style>pre{overflow-x:auto;background:#edf1f3;padding:1rem}code{overflow-wrap:anywhere}.status{font-weight:bold}li{margin:.5rem 0}</style>
+</head>
+<body>
+<header><a href="../"><img src="../dynamic-devices.svg" alt="Dynamic Devices"></a><p>Post-quantum cryptography testing · SSH lab</p></header>
+<main>
+<nav><a href="../">All PQC tests</a> · <a href="../cheerlights/">CheerLightsQ</a> · <a href="https://github.com/DynamicDevices/pqc-testing/tree/main/examples/oqs-ssh">Source and complete instructions</a></nav>
+<h1>PQC SSH on your Mac</h1>
+<p>Build separate Mac tools to try SSH with post-quantum key exchange <em>and</em> post-quantum authentication. Apple's SSH stays untouched. This is an experimental OQS-OpenSSH lab, not a production security recommendation.</p>
+<section id="download">
+<h2>One script builds the tools, then stops</h2>
+<p><a href="../downloads/dd-pqc-ssh-mac-client-v8-public.zip" download>Download the v8 public Mac source pack</a> · <a href="../downloads/dd-pqc-ssh-mac-client-v8-public.zip.sha256">ZIP SHA256</a></p>
+<ol>
+<li>Have <a href="https://brew.sh">Homebrew</a> and Apple's Command Line Tools installed. If needed, run <code>xcode-select --install</code>.</li>
+<li>Unpack the ZIP and open Terminal in its folder.</li>
+<li>Run the complete build:</li>
+</ol>
+<pre><code>sh mac-client.sh</code></pre>
+<p>The script installs Homebrew build dependencies, verifies pinned source downloads and builds <strong>ssh, ssh-keygen and scp</strong>. It checks the SSH algorithms, prints the installed paths and stops. No manual make commands.</p>
+<pre><code>~/.local/oqs-ssh-lab/bin/ssh
+~/.local/oqs-ssh-lab/bin/ssh-keygen
+~/.local/oqs-ssh-lab/bin/scp</code></pre>
+<p class="warning">No login keys are generated. No server connection or file transfer is attempted. No server is installed. Existing tools and keys are not overwritten. For an older installation, select a fresh prefix as described in the README.</p>
+</section>
+<section id="use">
+<h2>When you're ready to connect</h2>
+<p>The included README keeps these steps separate from the build:</p>
+<ol>
+<li>Create your own ML-DSA login key only if you need one. Keep the private key and passphrase on your computer. Give only the public key to the operator and verify its fingerprint before enrollment.</li>
+<li>Obtain the server host key and matching trust-file entry from the operator. Independently confirm its fingerprint. The public ZIP deliberately contains <strong>no host key or known_hosts file</strong>.</li>
+<li>Use the pinned SSH command in the README. <code>-F /dev/null</code> avoids unsupported Apple <code>UseKeychain</code> settings without changing your usual SSH configuration.</li>
+</ol>
+<p>The DD public lab is <code>mqtt.dynamicdevices.co.uk:8893</code>. Downloading this pack does not grant access: SSH needs individual enrollment, not the public CheerLights demo password. The server's public key verifies the server; your private login key proves your identity. Direct-key SSH does not need Certbot or a certificate authority.</p>
+<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#4-connect--separately">Full strict connection command</a></p>
+</section>
+<section id="profile">
+<h2>What makes this the PQC test?</h2>
+<ul>
+<li>Key exchange: <code>mlkem768x25519-sha256</code> — hybrid ML-KEM-768 and X25519.</li>
+<li>Server identity <em>and</em> user authentication: <code>ssh-mldsa-65</code> — ML-DSA-65 signatures.</li>
+<li>Data encryption: <code>aes256-gcm@openssh.com</code> — symmetric AES-256-GCM, not a new post-quantum cipher.</li>
+</ul>
+<p>Standard OpenSSH can offer hybrid key exchange, but that alone does not satisfy this lab's ML-DSA authentication requirement. The explicit lab profile permits no classical-only exchange or authentication fallback. PQC algorithms are not a guarantee against software, endpoint or key-custody flaws.</p>
+</section>
+<section id="copy">
+<h2>And scp?</h2>
+<p>Yes: v8 also builds <code>scp</code>. The copy example explicitly selects the newly built PQC SSH with <code>-S</code> and retains the same host pin, key-exchange and signature requirements. It uses port <strong>8893</strong>; no new port is needed.</p>
+<p class="warning"><strong>Not yet validated end-to-end:</strong> modern scp needs the server's SFTP subsystem. Its availability, native compilation of the added scp target and an actual transfer remain unverified. Don't treat the example as a successful test or silently switch to legacy scp or weaker cryptography.</p>
+<p><a href="https://github.com/DynamicDevices/pqc-testing/blob/main/examples/oqs-ssh/README.md#5-copy-files--separately-server-support-still-needs-validation">File-copy command and setup</a></p>
+</section>
+<section id="results">
+<h2>What we actually tested</h2>
+<p>Recorded on <time datetime="2026-12-04">4 December 2026</time>, not rerun by opening this page. The earlier client-only build ran natively on Intel macOS 26.7.3 with Xcode 26.2 and OpenSSL 3.5.10. An ARM64 user build was also reported; the full acceptance suite ran on Intel.</p>
+<p class="status pass">12 recorded live SSH controls passed</p>
+<ol>
+<li>Successful PQC key exchange and ML-DSA server/user login.</li>
+<li>Wrong ML-DSA user key rejected.</li>
+<li>Classical-only key exchange rejected.</li>
+<li>Classical-only host signature rejected.</li>
+<li>Classical user key rejected.</li>
+<li>Incorrect pinned server key rejected.</li>
+<li>Root login rejected.</li>
+<li>Remote forwarding rejected.</li>
+<li>Password-only login rejected.</li>
+<li>Real interactive terminal: correct PTY ownership, no effective or ambient user capabilities.</li>
+<li>Authentication after a 25-second connected delay.</li>
+<li>Disposable test key rejected after revocation; private test keys removed.</li>
+</ol>
+<p class="status error">V8 checks are narrower: shell syntax, mocked three-tool build/install and existing-prefix protection. No fresh native scp or Homebrew build, and no live SFTP transfer acceptance.</p>
+<p>The server's separately approved terminal fix retained a confined master with CHOWN, SETUID, SETGID and SYS_CHROOT, and a 60-second login grace. CHOWN is not PTY-only; other confinement matters. The pack deploys none of this. The <a href="../#inventories">Docker SBOM/CBOM</a> does not inventory SSH or its live host. Source pins and lessons are in the README.</p>
+</section>
+</main>
+<footer>Dynamic Devices · Experimental PQC lab, not compliance certification · Assisted-by: Briar</footer>
+</body>
+</html>

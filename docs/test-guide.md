@@ -95,6 +95,30 @@ are NOT additional tests run by the public API.
 | ESP8266 D1 mini | [Prototype and CI evidence](esp8266-d1mini.md) | Separate experimental wolfSSL hybrid-HTTPS work. Build evidence is not proof of real hardware/PQC success; do not infer simulator or firmware-distribution support. |
 | ECDSA comparison only | `python3 protocol_tests.py --comparison-ecdsa` | Seventeen public-CA HTTPS/WSS controls. Classical ECDSA authentication means this is NOT strict-profile acceptance and never an automatic fallback. |
 
+## Mac / PQC SSH and file-copy tools
+
+Open the [SSH lab page](https://dynamicdevices.github.io/pqc-testing/ssh/) and
+download the v8 public source pack. With Homebrew and Apple's Command Line Tools
+already installed, run `sh mac-client.sh` in the unpacked folder. It builds
+`ssh`, `ssh-keygen` and `scp`, checks the SSH algorithms, then stops. It creates
+no login key and makes no connection. It does not replace Apple's SSH.
+
+The [complete guide](../examples/oqs-ssh/README.md) keeps personal key generation,
+operator enrollment, independently verified host trust, SSH login and scp copy
+commands separate. The public pack contains no host keys or trust entries.
+File-copy instructions explicitly select PQC SSH with `-S`; a bare stock scp
+command is not the lab test. Both ML-KEM/X25519 exchange and ML-DSA-65
+server/user authentication are required.
+
+Twelve earlier Intel Mac/live-lab SSH controls passed, including classical
+rejections and a real interactive shell. V8 syntax and mocked installation pass;
+native scp compilation, server-side SFTP/file transfer and revised Homebrew
+orchestration remain unverified. These results do not inventory SSH or extend
+the Docker SBOM/CBOM to the live host. See the guide for exact boundaries.
+
+Maintainers regenerate the key-free public ZIP and SHA256 with
+`python3 examples/oqs-ssh/package.py`; the offline tests reject stale archives.
+
 ## Browser and WebAssembly simulations
 
 Our Linux `native_sim` executable cannot simply run unchanged as a browser
