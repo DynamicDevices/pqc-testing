@@ -31,6 +31,81 @@ test('one verified snapshot; no full erase; reset and release port', async () =>
   const f = fixture(); await program(f.entry, f.services);
   assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
 });
+
+function idfFixture() {
+  const f = fixture();
+  const target = {...policy.targets[0], id: 'esp32-cheerlightsq', channel: 'cheerlightsq',
+    board: 'esp32-wroom-32', profile: 'cheerlightsq', flash_layout: 'esp-idf-esp32-v1'};
+  Object.assign(f.entry, target);
+  const prefix = `firmware/7/attempt-1/${target.id}/${'b'.repeat(64)}/`;
+  f.entry.parts = [['bootloader.bin', 0x1000], ['partition-table.bin', 0x8000], ['firmware.bin', 0x10000]]
+    .map(([name, offset]) => ({path: prefix + name, offset, size: data.length, sha256: digest}));
+  f.services.policy = {...policy, targets: [target], channels: {...policy.channels,
+    cheerlightsq: {...policy.channels.esp32, workflow: 'cheerlightsq-client.yml'}}};
+  f.services.bytes = async path => { f.calls.push('download:' + path.slice(prefix.length)); return data; };
+  f.loader.writeFlash = async opts => {
+    f.calls.push('write');
+    assert.equal(opts.eraseAll, false);
+    assert.equal(opts.flashSize, 'keep');
+    assert.equal(opts.flashMode, 'keep');
+    assert.equal(opts.flashFreq, 'keep');
+    assert.equal(typeof opts.calculateMD5Hash, 'function');
+    assert.deepEqual(opts.fileArray, [0x1000, 0x8000, 0x10000].map(address => ({data, address})));
+  };
+  return f;
+}
+
+test('policy-selected ESP-IDF layout verifies all three parts before opening serial', async () => {
+  const f = idfFixture();
+  await program(f.entry, f.services);
+  assert.deepEqual(f.calls, ['download:bootloader.bin', 'download:partition-table.bin',
+    'download:firmware.bin', 'open', 'write', 'reset', 'close']);
+});
+
+for (const [name, change] of [
+  ['missing segment', f => { f.entry.parts.pop(); }],
+  ['reordered segments', f => { f.entry.parts.reverse(); }],
+  ['wrong offset', f => { f.entry.parts[1].offset = 0x9000; }],
+  ['bootloader spills into partition table', f => { f.entry.parts[0].size = 0x7001; }],
+  ['partition table spills into NVS', f => { f.entry.parts[1].size = 0x1001; }],
+  ['app exceeds factory partition', f => { f.entry.parts[2].size = 0x300001; }],
+  ['wrong flash capacity', f => { f.entry.flash_bytes = 8388608; }],
+  ['unknown layout', f => { f.entry.flash_layout = 'other'; }],
+  ['catalogue alone selects layout', f => { delete f.services.policy.targets[0].flash_layout; }],
+  ['cross-file path', f => { f.entry.parts[1].path = f.entry.parts[0].path; }],
+  ['unverified partition bytes', f => { f.entry.parts[1].sha256 = '0'.repeat(64); }],
+]) test(`ESP-IDF rejects ${name} without opening or writing`, async () => {
+  const f = idfFixture(); change(f);
+  await assert.rejects(program(f.entry, f.services));
+  assert.equal(f.calls.includes('open'), false);
+  assert.equal(f.calls.includes('write'), false);
+});
+
+test('ESP-IDF revalidates freshness after device detection', async () => {
+  const f = idfFixture(); f.loader.main = async () => { f.run.id++; };
+  await assert.rejects(program(f.entry, f.services), /newer build/);
+  assert.equal(f.calls.includes('write'), false);
+  assert.equal(f.calls.at(-1), 'close');
+});
+
+test('ESP-IDF progress covers the full layout rather than restarting for each part', async () => {
+  const f = idfFixture(), progress = [];
+  f.services.progress = value => progress.push(value);
+  f.loader.writeFlash = async opts => {
+    opts.reportProgress(0, 4, 4);
+    opts.reportProgress(1, 4, 4);
+    opts.reportProgress(2, 4, 4);
+    opts.reportProgress(3, 4, 4); // Invalid events cannot report a bogus result.
+    opts.reportProgress(0, 0, 0);
+  };
+  await program(f.entry, f.services);
+  assert.deepEqual(progress, [33, 67, 100]);
+});
+
+test('explicit multi-part layout cannot be verified without target policy', async () => {
+  const f = idfFixture();
+  await assert.rejects(verifiedParts(f.entry, f.services.bytes), /trusted target policy/);
+});
 test('inspection links bind source, actual config and run attempt to each offered image', () => {
   const f = fixture();
   const links = Object.fromEntries(inspectionLinks(f.entry));

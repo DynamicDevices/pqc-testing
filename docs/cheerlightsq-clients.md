@@ -185,6 +185,57 @@ certificate controls and MQTT event handling. All150 host tests completed with
 one existing schema skip (`PQC_SCHEMA_DIR` unset). This is self-review, not an
 independent cryptographic audit or target acceptance.
 
+Updated compile-only run:
+[`47441604602`](https://github.com/DynamicDevices/pqc-testing/actions/runs/47441604602),
+source `9306b47f74dc7be90ce4b3934b6b150ab35d4796`. One-time startup observation
+confirmed runner139/group1, checkout successful, and the isolated compile step
+in progress. Run completed successfully; retained report:
+`/tmp/cheerlightsq-report-47441604602/feasibility.json`. It confirms maintained
+tree `bd7ec42a3f13b4f0b8f6a70307fc45839031f16c` and the same safe 4MiB
+three-segment layout. Application size883840 bytes, SHA-256
+`5277e106ee27884bb656da9b10ae9973a4e4f471cfa571a6431e76918f525db9`.
+Bootloader SHA-256
+`e848907308b139a476d42e0df01ce07f345665cd0a9bb840c46ca3c6f2738c16`;
+partition table unchanged. No build is running; do not reread completed runs.
+No client binaries have been retained, published or flashed. Target runtime
+RAM, handshake, negative controls and colour receipt remain unmeasured.
+
+Initial pinned-source licence checks: Mbed TLS and TF-PSA root `LICENSE` files
+explicitly offer Apache-2.0 OR GPL-2.0-or-later; Apache-2.0 is an available route,
+not an obligation to take GPL. liboqs `LICENSE.txt` is MIT with explicit
+third-party exceptions; selected ML-DSA portable source declares
+Apache-2.0 OR ISC OR MIT. This is not a completed transitive/image-bound licence
+audit: collect the exact compiled-source and linked-archive notices, including
+SDK/Wi-Fi and selected ML-KEM/backend files, with the release inventory before
+distribution. Do not copy the earlier wolfSSL commercial/GPL blocker to this
+different stack.
+
+Next implementation boundary: extend the existing publisher and installer for
+the exact ESP-IDF bootloader/partition/application layout, preserving existing
+single-image targets, checksums, freshness and device-security gates. Current
+`site/installer.js` accepts only `firmware.bin` and explicitly requires one part;
+the new client cannot use that path unchanged. Integrate USB-local RAM-only
+Wi-Fi setup separately; no private Wi-Fi input is needed yet.
+
+Installer preparation now adds an explicit policy-selected `esp-idf-esp32-v1`
+layout: bootloader at0x1000 (ends by0x8000), partition table at0x8000 (ends
+by0x9000), factory app at0x10000 (at most0x300000 bytes), exactly4MiB flash.
+Only the three fixed snapshot filenames are accepted, every segment is hashed
+before opening serial, and NVS/PHY sectors are excluded. Existing targets still
+require their original single `firmware.bin`; a catalogue cannot opt into the
+new layout without matching target policy. Freshness/device-security/readback
+checks and no-full-erase behavior are retained. Progress accounts for all
+segments instead of restarting for each. All52 JavaScript tests pass, including
+missing/reordered/oversized/corrupt segments, policy mismatch and a newer build
+during device detection. Briar self-review checked these boundaries.
+
+This support is dormant: no target policy, page button, publisher or client
+catalogue entry has been enabled. Next implement the ESP-IDF publisher/inventory
+adapter with explicit sdkconfig and full-layout provenance; do not relabel an
+IDF image as Zephyr. Reuse accepted native/target compile evidence; the installer
+change itself does not require another firmware cross-build. Retained binaries,
+image-bound notices/inventories and physical acceptance remain outstanding.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

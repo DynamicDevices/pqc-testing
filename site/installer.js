@@ -55,13 +55,37 @@ export async function freshBuild(entry, policy, api) {
   return run;
 }
 
-export async function verifiedParts(entry, bytes, subtle = crypto.subtle) {
+function selectedLayout(entry, target) {
+  if (target.flash_layout === undefined) {
+    if (entry.flash_layout !== undefined || entry.parts?.length !== 1 || entry.parts[0].offset !== target.offset)
+      throw Error('Selected board/profile changed; refresh the matrix');
+    return [{name: 'firmware.bin', offset: target.offset, limit: entry.flash_bytes - target.offset}];
+  }
+  if (target.flash_layout !== 'esp-idf-esp32-v1' || entry.flash_layout !== target.flash_layout ||
+      target.family !== 'ESP32' || target.offset !== 0x1000 || entry.flash_bytes !== 4194304)
+    throw Error('Unsupported or changed flash layout');
+  // This layout leaves NVS and PHY data untouched and uses the pinned factory
+  // partition size. New layouts require their own explicit validation.
+  const layout = [{name: 'bootloader.bin', offset: 0x1000, limit: 0x7000},
+    {name: 'partition-table.bin', offset: 0x8000, limit: 0x1000},
+    {name: 'firmware.bin', offset: 0x10000, limit: 0x300000}];
+  if (entry.parts?.length !== layout.length || layout.some((part, i) =>
+    entry.parts[i].offset !== part.offset || !Number.isSafeInteger(entry.parts[i].size) ||
+    entry.parts[i].size <= 0 || entry.parts[i].size > part.limit))
+    throw Error('Incomplete or invalid ESP-IDF flash layout');
+  return layout;
+}
+
+export async function verifiedParts(entry, bytes, subtle = crypto.subtle, target) {
   if (!Array.isArray(entry.parts) || !entry.parts.length || !Number.isSafeInteger(entry.flash_bytes) || entry.flash_bytes <= 0)
     throw Error('Missing complete flash layout');
   const selected = [];
-  for (const part of entry.parts) {
+  const layout = target ? selectedLayout(entry, target) : null;
+  if (!target && entry.flash_layout !== undefined) throw Error('Flash layout requires trusted target policy');
+  for (const [index, part] of entry.parts.entries()) {
     const prefix = snapshotDirectory(entry);
-    if (typeof part.path !== 'string' || !part.path.startsWith(prefix) || part.path.slice(prefix.length) !== 'firmware.bin' ||
+    const name = layout ? layout[index].name : 'firmware.bin';
+    if (typeof part.path !== 'string' || !part.path.startsWith(prefix) || part.path.slice(prefix.length) !== name ||
         !/^[a-f0-9]{64}$/.test(part.sha256 || '') || !Number.isSafeInteger(part.offset) || part.offset < 0 ||
         !Number.isSafeInteger(part.size) || part.size <= 0 || part.offset + part.size > entry.flash_bytes)
       throw Error('Invalid segment path, digest or flash bounds');
@@ -105,11 +129,12 @@ export async function program(entry, services) {
   const port = await services.port;
   const current = await services.catalogue(entry.id);
   const target = services.policy.targets.find(t => t.id === entry.id);
-  if (!target || target.blocked || !current || ['id', 'board', 'family', 'profile', 'channel', 'offset'].some(k => current[k] !== target[k]) ||
-      current.parts?.length !== 1 || current.parts[0].offset !== target.offset)
+  if (!target || target.blocked || !current || ['id', 'board', 'family', 'profile', 'channel', 'offset'].some(k => current[k] !== target[k]))
     throw Error('Selected board/profile changed; refresh the matrix');
+  selectedLayout(current, target);
   await freshBuild(current, services.policy, services.api);
-  const files = await verifiedParts(current, services.bytes, services.subtle);
+  const files = await verifiedParts(current, services.bytes, services.subtle, target);
+  const totalBytes = files.reduce((total, file) => total + file.data.length, 0);
   let transport;
   try {
     const runtime = await services.runtime(port);
@@ -123,7 +148,12 @@ export async function program(entry, services) {
     services.log(`Programming ${current.label}; main ${current.source_head}; run ${current.run_id}. No full-chip erase.`);
     await runtime.loader.writeFlash({fileArray: files, flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
       eraseAll: false, compress: true, calculateMD5Hash: runtime.md5,
-      reportProgress: (_i, written, total) => services.progress(Math.round(100 * written / total))});
+      reportProgress: (i, written, total) => {
+        if (!Number.isInteger(i) || i < 0 || i >= files.length || !Number.isFinite(total) || total <= 0 ||
+            !Number.isFinite(written) || written < 0 || written > total) return;
+        const completed = files.slice(0, i).reduce((sum, file) => sum + file.data.length, 0);
+        services.progress(Math.round(100 * (completed + files[i].data.length * written / total) / totalBytes));
+      }});
     await runtime.loader.after('hard_reset');
     services.log('Programming and transfer verification complete. This is not a PQC test pass. Use Serial console to inspect firmware results.');
     return {port, source_head: current.source_head};
