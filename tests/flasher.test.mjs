@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {ClientConsole, encodeSetup} from '../site/cheerlightsq-setup.js';
 
 class Element {
   constructor(tag = '') { this.tag = tag; this.children = []; this.dataset = {}; this.listeners = {}; this.textContent = ''; }
@@ -15,21 +16,78 @@ const source = fs.readFileSync(new URL('../site/flasher.js', import.meta.url), '
   .replace("import {program, inspectionLinks} from './installer.js';", '')
   .replace("import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';", '')
   .replace('import.meta.url', "'https://example.invalid/flasher.js'");
-async function fixture(program, requestPort = () => Promise.resolve({})) {
+async function fixture(program, requestPort = () => Promise.resolve({}), clientPage = false) {
   const ids = ['firmware-refresh', 'firmware-state', 'firmware-matrix', 'firmware-log', 'serial-start', 'serial-stop'];
+  if (clientPage) ids.push('wifi-setup', 'wifi-fields', 'wifi-ssid', 'wifi-password', 'wifi-state');
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-  const targets = ['esp32-baseline', 'esp32-mldsa44'].map(id => ({id, label: id}));
+  const targets = ['esp32-baseline', 'esp32-mldsa44'].map(id => ({id, label: id, channel: 'esp32'}));
+  if (clientPage) {
+    elements['firmware-matrix'].dataset.channel = 'cheerlightsq';
+    elements['wifi-fields'].disabled = true;
+    targets.push({id: 'esp32-cheerlightsq', label: 'client', channel: 'cheerlightsq', profile: 'cheerlightsq'});
+  }
+  const requests = [];
   const context = vm.createContext({document: {
     getElementById: id => elements[id], createElement: tag => new Element(tag),
     querySelectorAll: () => elements['firmware-matrix'].children.flatMap(row => row.children.filter(e => e.tag === 'button'))
   }, window: {isSecureContext: true}, navigator: {serial: {requestPort}}, URL, AbortSignal,
-  inspectionLinks: () => [], program,
-  fetch: async url => ({ok: true, json: async () => ({schema: 1, repository: 'DynamicDevices/pqc-testing',
-    targets, builds: targets.map(t => ({...t, available: true, source_head: 'a'.repeat(40), run_id: 7}))})})});
+  inspectionLinks: () => [], program, ClientConsole, encodeSetup, TextEncoder, TextDecoder,
+  fetch: async url => { requests.push(String(url)); return {ok: true, json: async () => ({schema: 1, repository: 'DynamicDevices/pqc-testing',
+    targets, builds: targets.map(t => ({...t, available: true, source_head: 'a'.repeat(40), run_id: 7}))})}; }});
   // Await initial asynchronous refresh without a timer or external I/O.
   await vm.runInContext(source.replace(/refresh\(\);\s*$/, 'refresh();'), context);
-  return {elements, rows: elements['firmware-matrix'].children};
+  return {elements, rows: elements['firmware-matrix'].children, requests};
 }
+
+test('CheerLightsQ UI sends setup only after readiness over USB and clears fields without network/log disclosure', async () => {
+  let deliver, wireBuffer;
+  let markRead;
+  const firstRead = new Promise(resolve => { markRead = resolve; });
+  const writes = [], calls = [];
+  const reader = {read: () => new Promise(resolve => { deliver = resolve; markRead(); }),
+    cancel: async () => deliver({done: true}), releaseLock: () => calls.push('release-reader')};
+  const port = {open: async options => { assert.equal(options.baudRate, 115200); calls.push('open'); },
+    readable: {getReader: () => reader}, writable: {getWriter: () => ({
+      write: async bytes => { wireBuffer = bytes; writes.push(new Uint8Array(bytes)); },
+      releaseLock: () => calls.push('release-writer')})}, close: async () => calls.push('close')};
+  const f = await fixture(async () => { throw Error('No programming expected'); }, async () => port, true);
+  assert.equal(f.rows.length, 1);
+  assert.equal(f.rows[0].children[0].textContent, 'client');
+  const fields = f.elements['wifi-fields'];
+  assert.equal(fields.disabled, true);
+  const consoleSession = f.elements['serial-start'].listeners.click();
+  await Promise.race([firstRead, consoleSession.then(() => { throw Error(f.elements['firmware-log'].textContent); })]);
+  assert.equal(fields.disabled, true);
+  async function feed(text) {
+    const nextRead = new Promise(resolve => { markRead = resolve; });
+    deliver({value: new TextEncoder().encode(text), done: false});
+    await nextRead;
+  }
+  await feed('CQ_SETUP_READY protocol=1 persistence=ram baud=115200\n');
+  assert.equal(fields.disabled, false);
+  f.elements['wifi-ssid'].value = 'synthetic-network';
+  f.elements['wifi-password'].value = 'synthetic-password';
+  const requestCount = f.requests.length;
+  await f.elements['wifi-setup'].listeners.submit({preventDefault() {}});
+  assert.equal(writes.length, 1);
+  const packet = JSON.parse(new TextDecoder().decode(writes[0]));
+  assert.equal(packet.cmd, 'configure');
+  assert.equal(packet.ssid, 'synthetic-network');
+  assert.equal(packet.password, 'synthetic-password');
+  assert.ok(Number.isInteger(packet.unix_time));
+  assert.ok(wireBuffer.every(byte => byte === 0));
+  assert.equal(f.elements['wifi-ssid'].value, '');
+  assert.equal(f.elements['wifi-password'].value, '');
+  assert.equal(fields.disabled, true);
+  await feed('synthetic-password\nCOLOUR received=blue topic=cheerlights\n');
+  assert.doesNotMatch(f.elements['firmware-log'].textContent, /synthetic-(network|password)/);
+  assert.match(f.elements['firmware-log'].textContent, /COLOUR received=blue/);
+  assert.equal(f.requests.length, requestCount);
+  f.elements['serial-stop'].listeners.click();
+  await consoleSession;
+  assert.equal(fields.disabled, true);
+  assert.equal(calls.at(-1), 'close');
+});
 const controls = row => ({button: row.children.at(-3), progress: row.children.at(-2), status: row.children.at(-1)});
 
 test('progress and verified completion stay beneath the clicked board button', async () => {

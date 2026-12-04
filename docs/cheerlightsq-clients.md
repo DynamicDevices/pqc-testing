@@ -350,6 +350,41 @@ Next launch/observe this guarded export on admitted runner139, inspect its small
 notice report/bundle after completion, then finish the distribution/target/page
 publication gates. No old build needs rereading.
 
+Current export build:
+[`47446599416`](https://github.com/DynamicDevices/pqc-testing/actions/runs/47446599416),
+source `559ba0942cd58a8fc2d5a7ba636117b322f30632`. Immediate startup validation
+confirmed runner139/group1, checkout successful and the real isolated compile
+step in progress. Hand build observation to the quiet readiness heartbeat;
+do not make unscheduled repeated CI reads. Report/notices, not binaries, are
+the only uploaded outputs. Next scheduled terminal observation should inspect
+notice/runtime evidence or decisive failure logs before changing distribution
+eligibility. Independent remaining source work is policy enablement, complete
+UI verification and protected PR/current-main publication; do not claim readiness.
+
+While that run is monitored by the heartbeat, independent source integration
+now adds the real `esp32-cheerlightsq` target/channel and Pages completion hook.
+It selects only cheerlightsq-client.yml and its admitted job, the explicit
+ESP-IDF three-part layout, and includes embedded lab-CA and maintenance inputs
+in freshness checks. Existing six signature/baseline targets and the blocked
+ESP8266 prototype remain separate. Pages still deploys only trusted main;
+uncleared/missing client artifacts remain unavailable rather than falling back.
+This topic-branch policy/Pages/tests change does not launch a new firmware job.
+
+The synthetic Web Serial UI test now covers the full flow: exactly one client
+card, disabled setup before firmware readiness, USB JSON send, input/buffer
+clearing, no setup network request, password-echo suppression, visible colour
+output and port/lock cleanup. It waits on fake-port read events, not timers or
+arbitrary microtask counts. All59 JS tests and164 Python tests pass (official
+schemas enabled). Briar self-review checked policy/workflow identity and
+unchanged main-only deployment/security gates. No physical test is claimed.
+
+When preparing the final release/build-export change, also add the embedded
+lab-CA path to cheerlightsq-client.yml push inputs so CA changes rebuild rather
+than merely invalidate older images. Add the final package-upload shape as
+`cheerlightsq/` files, not a ZIP nested inside an Actions ZIP: the publisher
+expects the fixed profile directory. Do not start a redundant build just for
+the policy/UI-test change while run47446599416 is being observed by heartbeat.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

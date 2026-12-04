@@ -108,6 +108,18 @@ test('explicit multi-part layout cannot be verified without target policy', asyn
   const f = idfFixture();
   await assert.rejects(verifiedParts(f.entry, f.services.bytes), /trusted target policy/);
 });
+
+test('real CheerLightsQ policy selects only the client workflow and invalidates embedded trust changes', () => {
+  const target = policy.targets.find(target => target.id === 'esp32-cheerlightsq');
+  assert.equal(target.channel, 'cheerlightsq');
+  assert.equal(target.flash_layout, 'esp-idf-esp32-v1');
+  const channel = policy.channels[target.channel];
+  assert.equal(channel.workflow, 'cheerlightsq-client.yml');
+  assert.deepEqual(channel.jobs, ['cheerlightsq-esp32-feasibility']);
+  for (const filename of ['site/cheerlights/lab-ca.pem', 'firmware/cheerlightsq/esp32/main/client.c',
+    'ci/esp-pqc-hybrid-state.patch', 'cheerlightsq_artifact.py'])
+    assert.throws(() => validateFresh({status: 'ahead', files: [{filename}]}, channel.inputs));
+});
 test('inspection links bind source, actual config and run attempt to each offered image', () => {
   const f = fixture();
   const links = Object.fromEntries(inspectionLinks(f.entry));

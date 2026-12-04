@@ -2,6 +2,11 @@
   "schema": 1,
   "repository": "DynamicDevices/pqc-testing",
   "channels": {
+    "cheerlightsq": {
+      "workflow": "cheerlightsq-client.yml",
+      "jobs": ["cheerlightsq-esp32-feasibility"],
+      "inputs": ["firmware/cheerlightsq/", "ci/cheerlightsq_client.py", "ci/esp_pqc_security.py", "ci/esp-pqc-", "cheerlightsq_artifact.py", "firmware_inventory.py", "examples/andysc/review/schema-sources.json", "site/cheerlights/lab-ca.pem", "LICENSE", "THIRD_PARTY.md", ".github/workflows/cheerlightsq-client.yml"]
+    },
     "esp32": {
       "workflow": "esp32-images.yml",
       "jobs": ["runner-preflight", "images-esp32", "images-esp32s3", "images-esp32c3"],
@@ -20,6 +25,7 @@
     {"id":"esp32s3-mldsa44","channel":"esp32","family":"ESP32-S3","board":"esp32s3_devkitc/esp32s3/procpu","artifact_board":"esp32s3","profile":"mldsa44","offset":0,"label":"ESP32-S3-DevKitC · ML-DSA-44 verification"},
     {"id":"esp32c3-baseline","channel":"esp32","family":"ESP32-C3","board":"esp32c3_devkitm/esp32c3","artifact_board":"esp32c3","profile":"baseline","offset":0,"label":"ESP32-C3-DevKitM · boot baseline"},
     {"id":"esp32c3-mldsa44","channel":"esp32","family":"ESP32-C3","board":"esp32c3_devkitm/esp32c3","artifact_board":"esp32c3","profile":"mldsa44","offset":0,"label":"ESP32-C3-DevKitM · ML-DSA-44 verification"},
+    {"id":"esp32-cheerlightsq","channel":"cheerlightsq","family":"ESP32","board":"esp32-wroom-32","artifact_board":"esp32","profile":"cheerlightsq","offset":4096,"flash_layout":"esp-idf-esp32-v1","label":"ESP32-WROOM-32 · experimental CheerLightsQ colour client"},
     {"id":"d1mini-hybrid-https","channel":"esp8266","family":"ESP8266","board":"lolin-d1-mini-4mb","profile":"hybrid-https","label":"LOLIN D1 mini · hybrid HTTPS","blocked":"No distribution-eligible firmware yet: target build, complete flash layout and wolfSSL/SDK licence/source-package checks are required."}
   ]
 }
