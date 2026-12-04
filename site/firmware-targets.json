@@ -5,7 +5,7 @@
     "esp32": {
       "workflow": "esp32-images.yml",
       "jobs": ["runner-preflight", "images-esp32", "images-esp32s3", "images-esp32c3"],
-      "inputs": ["src/", "host/", "ci/", "vendor/", ".gitmodules", "LICENSE", "THIRD_PARTY.md", "prj.conf", "crypto.cmake", "CMakeLists.txt", "west.yml", ".github/workflows/esp32-images.yml"]
+      "inputs": ["src/", "host/", "ci/", "vendor/", "firmware_inventory.py", "examples/andysc/review/schema-sources.json", ".gitmodules", "LICENSE", "THIRD_PARTY.md", "prj.conf", "crypto.cmake", "CMakeLists.txt", "west.yml", ".github/workflows/esp32-images.yml"]
     },
     "esp8266": {
       "workflow": "esp8266-images.yml",

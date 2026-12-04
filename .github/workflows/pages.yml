@@ -2,7 +2,7 @@ name: Publish browser test hub
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'firmware_site.py', '.github/workflows/pages.yml', 'ci_runner.py']
+    paths: ['site/**', 'firmware_site.py', 'firmware_inventory.py', '.github/workflows/pages.yml', 'ci_runner.py']
   workflow_dispatch:
   workflow_run:
     workflows: ['ESP32 test images', 'ESP8266 D1 mini prototype']

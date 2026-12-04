@@ -10,8 +10,8 @@ const data = new Uint8Array([0xe9, 1, 2, 3]);
 const digest = createHash('sha256').update(data).digest('hex');
 function fixture() {
   const entry = {...policy.targets[0], available: true, run_id: 7, run_attempt: 1, workflow_id: 8,
-    source_head: 'a'.repeat(40), flash_bytes: 4194304,
-    parts: [{path: 'firmware/7/esp32-baseline/firmware.bin', offset: 4096, size: 4, sha256: digest}]};
+    source_head: 'a'.repeat(40), flash_bytes: 4194304, evidence_sha256: 'b'.repeat(64),
+    parts: [{path: `firmware/7/attempt-1/esp32-baseline/${'b'.repeat(64)}/firmware.bin`, offset: 4096, size: 4, sha256: digest}]};
   const run = {id: 7, run_attempt: 1, workflow_id: 8, head_sha: entry.source_head, head_branch: 'main',
     head_repository: {full_name: policy.repository}, actor: {login: 'ajlennon'}, event: 'push', status: 'completed', conclusion: 'success'};
   const calls = [];
@@ -35,8 +35,12 @@ test('inspection links bind source, actual config and run attempt to each offere
   const f = fixture();
   const links = Object.fromEntries(inspectionLinks(f.entry));
   assert.equal(links['Source revision'], `https://github.com/${policy.repository}/tree/${f.entry.source_head}`);
-  assert.equal(links['Compiled configuration'], 'firmware/7/esp32-baseline/zephyr.config');
-  assert.equal(links['Build manifest'], 'firmware/7/esp32-baseline/build-manifest.json');
+  const prefix = `firmware/7/attempt-1/esp32-baseline/${'b'.repeat(64)}/`;
+  assert.equal(links['Compiled configuration'], prefix + 'zephyr.config');
+  assert.equal(links['Build manifest'], prefix + 'build-manifest.json');
+  assert.equal(links['SPDX SBOM'], prefix + 'sbom.spdx.json');
+  assert.equal(links['CycloneDX CBOM'], prefix + 'cbom.cdx.json');
+  assert.equal(links['Download evidence bundle'], prefix + 'evidence.zip');
   assert.equal(links['Build run'], `https://github.com/${policy.repository}/actions/runs/7/attempts/1`);
   f.entry.source_head = 'main'; assert.throws(() => inspectionLinks(f.entry));
 });
@@ -68,7 +72,7 @@ test('new build during device detection stops before writing', async () => {
 test('unsafe file paths and overlapping segments refused', async () => {
   const f = fixture(); f.entry.parts[0].path = 'https://other.invalid/image';
   await assert.rejects(verifiedParts(f.entry, f.services.bytes), /path/);
-  f.entry.parts[0].path = 'firmware/7/esp32-baseline/firmware.bin'; f.entry.parts.push({...f.entry.parts[0]});
+  f.entry.parts[0].path = `firmware/7/attempt-1/esp32-baseline/${'b'.repeat(64)}/firmware.bin`; f.entry.parts.push({...f.entry.parts[0]});
   await assert.rejects(verifiedParts(f.entry, f.services.bytes), /Overlapping/);
 });
 test('freshness refuses incomplete diff, renamed inputs and divergent source', () => {

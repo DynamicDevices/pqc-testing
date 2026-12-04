@@ -70,7 +70,7 @@ async function refresh() {
       const row = document.createElement('article');
       const title = document.createElement('h3'); title.textContent = target.label;
       const detail = document.createElement('p');
-      detail.textContent = entry?.available ? `main ${entry.source_head.slice(0, 12)} · run ${entry.run_id} · not hardware tested` : (entry?.reason || 'No verified firmware package');
+      detail.textContent = entry?.available ? `main ${entry.source_head.slice(0, 12)} · run ${entry.run_id} · build-bound inventories · not hardware tested · not PQC TLS` : (entry?.reason || 'No verified firmware package');
       const button = document.createElement('button'); button.type = 'button';
       button.textContent = 'Program latest'; button.dataset.program = target.id;
       button.dataset.available = String(Boolean(entry?.available && !target.blocked));

@@ -19,6 +19,12 @@ Each available image links to its immutable source commit, the actual compiled
 digests), and the exact GitHub Actions run attempt. Configuration and notices are
 copied from that same verified artifact, never reconstructed from current main.
 Notices sit beside the image; see `LICENSE` and `THIRD_PARTY.md` in its directory.
+Every available firmware image also links its exact SBOM, CBOM, provenance,
+expected crypto-test claims and a self-contained evidence ZIP. URLs bind the run,
+attempt and bundle digest; evidence is not reconstructed from mutable main.
+Save downloads for long-term retention: the current Pages deployment is not a
+permanent archive. [Inventory scope and verification](inventories.md) explains
+the separate software, crypto, hardware-test and vulnerability-assessment limits.
 
 LOLIN D1 mini hybrid HTTPS remains disabled until its target build, complete
 multi-segment flash layout and wolfSSL/SDK binary-distribution and corresponding

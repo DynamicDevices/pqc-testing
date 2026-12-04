@@ -51,6 +51,9 @@ Each board produces an artifact named `pqc-<board>-<source-head>`, containing
 - `manifest.json`: exact board/profile, source/module/toolchain identities,
   flash offset, binary size, static writable-section size and configured stack;
 - `SHA256SUMS`, original/upstream licence notices and, for ML-DSA, the public fixture.
+- Build-bound `sbom.spdx.json`, `cbom.cdx.json`, `provenance.json` and `claims.json`.
+  See [inventory coverage and validation](inventories.md). These are curated
+  inventories, not exhaustive linked-code discovery or hardware acceptance.
 
 Static section sizes are not peak runtime RAM measurements. `hardware_tested`
 and `pqc_tls` are explicitly false in build manifests. A failed/missing matrix

@@ -16,6 +16,8 @@ import sys
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import firmware_inventory
 ZEPHYR = "dccb09599635bdff17633fa7e9dab014b91dce90"
 DILITHIUM = "d35ba3fe5449bee3e6d43e1f296c3ca818bd36be"
 IMAGE = "ghcr.io/zephyrproject-rtos/ci@sha256:37e841452087905085ffcd82ed44a223f3e7eb86bf9316443a313ae07e09cfe0"
@@ -177,6 +179,8 @@ def prepare_container():
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
     install_zephyr_requirements(python)
+    command([python, str(ROOT / "firmware_inventory.py"), "--schema-dir", "/work/inventory-schemas",
+             "--fetch-schemas"], timeout=90)
     ref = Path("/work/pqc-testing/vendor/dilithium")
     ref.parent.mkdir(exist_ok=True)
     command(["git", "init", str(ref)], timeout=15)
@@ -235,6 +239,13 @@ def package(board, profile, build_dir, output, head):
                 "hardware_tested": False, "pqc_tls": False,
                 "expectation": "RESULT: PASS; signature acceptance/rejection checks" if profile == "mldsa44" else "RESULT: PASS; baseline boot only",
                 "sha256": hashes}
+    inventories = firmware_inventory.make_documents(manifest)
+    for name, content in inventories.items():
+        (destination / name).write_bytes(content)
+    files = {p.name: p.read_bytes() for p in destination.iterdir() if p.is_file()}
+    firmware_inventory.validate_documents(files, manifest)
+    firmware_inventory.validate_schemas(inventories, Path("/work/inventory-schemas"))
+    hashes.update({name: hashlib.sha256(raw).hexdigest() for name, raw in inventories.items()})
     (destination / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     hashes["manifest.json"] = hashlib.sha256((destination / "manifest.json").read_bytes()).hexdigest()
     (destination / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in sorted(hashes.items())))
