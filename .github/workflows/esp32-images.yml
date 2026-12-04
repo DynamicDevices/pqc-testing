@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'host/**', 'ci/**', 'prj.conf', 'crypto.cmake', 'CMakeLists.txt', 'west.yml', '.github/workflows/esp32-images.yml']
+    paths: ['src/**', 'host/**', 'ci/**', 'firmware_inventory.py', 'examples/andysc/review/schema-sources.json', 'prj.conf', 'crypto.cmake', 'CMakeLists.txt', 'west.yml', '.github/workflows/esp32-images.yml']
   # Applying this label is an explicit dispatch of a locally reviewed candidate.
   # Synchronizing a labelled PR does not automatically approve the new revision.
   pull_request:

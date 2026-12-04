@@ -2,15 +2,25 @@
 const REPO = 'DynamicDevices/pqc-testing';
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 
-export function inspectionLinks(entry) {
+export function snapshotDirectory(entry) {
   if (!/^[a-f0-9]{40}$/.test(entry.source_head || '') || !Number.isSafeInteger(entry.run_id) || entry.run_id <= 0 ||
-      !Number.isSafeInteger(entry.run_attempt) || entry.run_attempt <= 0 || !/^[a-z0-9-]+$/.test(entry.id || ''))
+      !Number.isSafeInteger(entry.run_attempt) || entry.run_attempt <= 0 || !/^[a-z0-9-]+$/.test(entry.id || '') ||
+      !/^[a-f0-9]{64}$/.test(entry.evidence_sha256 || ''))
     throw Error('Invalid source/build reference');
-  const directory = `firmware/${entry.run_id}/${entry.id}/`;
+  return `firmware/${entry.run_id}/attempt-${entry.run_attempt}/${entry.id}/${entry.evidence_sha256}/`;
+}
+
+export function inspectionLinks(entry) {
+  const directory = snapshotDirectory(entry);
   return [
     ['Source revision', `https://github.com/${REPO}/tree/${entry.source_head}`],
     ['Compiled configuration', directory + 'zephyr.config'],
     ['Build manifest', directory + 'build-manifest.json'],
+    ['SPDX SBOM', directory + 'sbom.spdx.json'],
+    ['CycloneDX CBOM', directory + 'cbom.cdx.json'],
+    ['Crypto claims and expected tests', directory + 'claims.json'],
+    ['Provenance', directory + 'provenance.json'],
+    ['Download evidence bundle', directory + 'evidence.zip'],
     ['Build run', `https://github.com/${REPO}/actions/runs/${entry.run_id}/attempts/${entry.run_attempt}`],
     ['Licence', directory + 'LICENSE'], ['Third-party notices', directory + 'THIRD_PARTY.md'],
   ];
@@ -50,7 +60,7 @@ export async function verifiedParts(entry, bytes, subtle = crypto.subtle) {
     throw Error('Missing complete flash layout');
   const selected = [];
   for (const part of entry.parts) {
-    const prefix = `firmware/${entry.run_id}/${entry.id}/`;
+    const prefix = snapshotDirectory(entry);
     if (typeof part.path !== 'string' || !part.path.startsWith(prefix) || part.path.slice(prefix.length) !== 'firmware.bin' ||
         !/^[a-f0-9]{64}$/.test(part.sha256 || '') || !Number.isSafeInteger(part.offset) || part.offset < 0 ||
         !Number.isSafeInteger(part.size) || part.size <= 0 || part.offset + part.size > entry.flash_bytes)

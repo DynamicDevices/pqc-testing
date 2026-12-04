@@ -20,6 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+import firmware_inventory
 
 ROOT = Path(__file__).resolve().parent
 REPO = "DynamicDevices/pqc-testing"
@@ -160,9 +161,22 @@ def image_from_archive(data, target, head):
         flash = re.search(r"^CONFIG_FLASH_SIZE=(\d+)$", config, re.M)
         if not flash or "CONFIG_ESP_SPIRAM=y" in config or "CONFIG_SPIRAM=y" in config:
             raise ValueError("Unknown flash/PSRAM board configuration")
-        flash_bytes = int(flash[1]) * 1024
+        # This pinned Zephyr revision emits CONFIG_FLASH_SIZE in bytes (the
+        # ESP32 4 MiB artifact records 4194304), not legacy KiB units.
+        flash_bytes = int(flash[1])
         image = archive.read(prefix + "zephyr.bin")
         hashes = manifest.get("sha256", {})
+        inventory_files = {}
+        for leaf, expected in hashes.items():
+            if "/" in leaf or "\\" in leaf or leaf in (".", ".."):
+                raise ValueError("Unsafe manifest file")
+            content = archive.read(prefix + leaf)
+            if sha256(content) != expected:
+                raise ValueError("Artifact file checksum mismatch: " + leaf)
+            inventory_files[leaf] = content
+        if any(name not in inventory_files for name in firmware_inventory.INVENTORIES):
+            raise ValueError("Missing build-bound SBOM/CBOM evidence; rebuild firmware")
+        firmware_inventory.validate_documents(inventory_files, manifest)
         if sha256(archive.read(prefix + "zephyr.config")) != hashes.get("zephyr.config") or "CONFIG_ESP_SIMPLE_BOOT=y" not in config.splitlines():
             raise ValueError("Unverified/unsupported boot configuration")
         if (sha256(image) != hashes.get("zephyr.bin") or len(image) != manifest.get("image_bytes") or
@@ -170,6 +184,7 @@ def image_from_archive(data, target, head):
             raise ValueError("Firmware checksum/size/bounds mismatch")
         files = {"firmware.bin": image, "build-manifest.json": archive.read(candidates[0]),
                  "zephyr.config": archive.read(prefix + "zephyr.config")}
+        files.update({name: inventory_files[name] for name in firmware_inventory.INVENTORIES})
         for name in names:
             leaf = name[len(prefix):] if name.startswith(prefix) else ""
             if leaf and "/" not in leaf and ("LICENSE" in leaf or "NOTICE" in leaf or leaf == "THIRD_PARTY.md"):
@@ -182,6 +197,15 @@ def image_from_archive(data, target, head):
         for dependency in ("ZEPHYR-", "HAL-ESPRESSIF-", "HAL-XTENSA-") + (("DILITHIUM-",) if target["profile"] == "mldsa44" else ()):
             if not any(name.startswith(dependency) and "LICENSE" in name for name in files):
                 raise ValueError("Missing upstream licence: " + dependency)
+        # A self-contained, image-bound bundle survives the CI artifact's retention.
+        bundle = io.BytesIO()
+        with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as evidence:
+            for name, raw in sorted(dict(inventory_files, **{"manifest.json": archive.read(candidates[0])}).items()):
+                evidence.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), raw, compress_type=zipfile.ZIP_DEFLATED)
+            sums = dict(hashes, **{"manifest.json": sha256(archive.read(candidates[0]))})
+            evidence.writestr(zipfile.ZipInfo("SHA256SUMS", (1980, 1, 1, 0, 0, 0)),
+                              "".join(f"{value}  {name}\n" for name, value in sorted(sums.items())), compress_type=zipfile.ZIP_DEFLATED)
+        files["evidence.zip"] = bundle.getvalue()
         return files, flash_bytes
 
 
@@ -247,7 +271,9 @@ def catalogue(api, policy, output):
             if artifact["id"] not in archives:
                 archives[artifact["id"]] = api.archive(artifact)
             files, flash_bytes = image_from_archive(archives[artifact["id"]], target, run["head_sha"])
-            relative = PurePosixPath("firmware", str(run["id"]), target["id"])
+            # Attempts and content identities prevent a rerun from replacing a URL.
+            relative = PurePosixPath("firmware", str(run["id"]), "attempt-" + str(run["run_attempt"]),
+                                     target["id"], sha256(files["evidence.zip"]))
             dest = output / str(relative)
             dest.mkdir(parents=True)
             for leaf, content in files.items():
@@ -255,8 +281,11 @@ def catalogue(api, policy, output):
             entry.update(available=True, run_id=run["id"], run_attempt=run["run_attempt"], run_url=run["html_url"],
                          source_head=run["head_sha"], workflow_id=run["workflow_id"],
                          flash_bytes=flash_bytes, hardware_tested=False, pqc_tls=False,
+                         evidence_sha256=sha256(files["evidence.zip"]),
                          manifest=str(relative / "build-manifest.json"),
                          config=str(relative / "zephyr.config"),
+                         inventories={name: {"path": str(relative / name), "sha256": sha256(files[name])}
+                                      for name in firmware_inventory.INVENTORIES + ("evidence.zip",)},
                          parts=[{"path": str(relative / "firmware.bin"), "offset": target["offset"],
                                  "size": len(files["firmware.bin"]), "sha256": sha256(files["firmware.bin"])}])
         except Exception as error:

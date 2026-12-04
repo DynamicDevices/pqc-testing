@@ -26,6 +26,12 @@ jobs:
         run: python3 -m compileall -q run.py firmware_test.py transport_test.py certificate_test.py server_test.py protocol_tests.py lab_api.py websocket_tls.py simulator_test.py ci_runner.py ci tests
       - name: Run offline tests
         run: python3 -m unittest discover -s tests -v
+      - name: Validate firmware inventory fixtures against pinned official schemas
+        env:
+          PQC_SCHEMA_DIR: ${{ runner.workspace }}/../.pqc-inventory-schemas
+        run: |
+          python3 firmware_inventory.py --schema-dir "$PQC_SCHEMA_DIR" --fetch-schemas
+          python3 -m unittest discover -s tests -p test_firmware_inventory.py -v
       - name: Set up job-local JavaScript test runtime
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6, Node24
         with:

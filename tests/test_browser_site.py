@@ -27,10 +27,15 @@ class BrowserSiteTests(unittest.TestCase):
                      'examples/andysc/boms/cbom.cdx.json',
                      'examples/andysc/boms/acceptance.json',
                      'examples/andysc/boms/build-provenance.json'):
-            self.assertIn(prefix + 'blob/main/' + path, links)
+            revision = 'main' if path.startswith('docs/') else 'b1c62db1f4f5a6cfec97540f33e2299f30d5927a'
+            self.assertIn(prefix + 'blob/' + revision + '/' + path, links)
             self.assertTrue((ROOT / path).is_file())
         self.assertIn(prefix + 'releases/tag/andysc-pack-v2-20261204', links)
         self.assertIn('not a vulnerability-clearance or compliance certificate', html)
+        for expected in ('id="inventory-coverage"', 'unsigned Zephyr ESP Simple Boot',
+                         'Expected controls', 'Complete browser/OS SBOM',
+                         'No deployment-bound SBOM/CBOM', 'not exhaustive binary discovery'):
+            self.assertIn(expected, html)
         story = (ROOT / 'site/cheerlights/index.html').read_text()
         for name in ('sbom.spdx.json', 'cbom.cdx.json', 'id="inventories"'):
             self.assertNotIn(name, story)

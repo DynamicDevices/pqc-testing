@@ -7,20 +7,27 @@ import unittest
 import zipfile
 
 import firmware_site as site
+import firmware_inventory as inventory
 
 POLICY = json.loads((site.ROOT / 'site/firmware-targets.json').read_text())
 HEAD = 'a' * 40
 
 
 def archive(target, mutate=None):
-    files = {'zephyr.bin': b'\xe9\x01\x02\x03', 'zephyr.config': b'CONFIG_FLASH_SIZE=4096\nCONFIG_ESP_SIMPLE_BOOT=y\n',
+    files = {'zephyr.bin': b'\xe9\x01\x02\x03', 'zephyr.elf': b'ELF fixture', 'zephyr.map': b'map fixture',
+             'zephyr.config': b'CONFIG_FLASH_SIZE=4194304\nCONFIG_ESP_SIMPLE_BOOT=y\n',
              'LICENSE': b'MIT', 'THIRD_PARTY.md': b'notices'}
     for label in ('ZEPHYR', 'HAL-ESPRESSIF', 'HAL-XTENSA', 'DILITHIUM'):
         files[label + '-LICENSE'] = b'upstream licence fixture'
     manifest = dict(board=target['board'], chip=target['artifact_board'], profile=target['profile'],
                     source_head=HEAD, boot_method='ESP_SIMPLE_BOOT; unsigned development image',
                     flash_offset=hex(target['offset']), image_bytes=4,
+                    zephyr_revision='b'*40, reference_revision='c'*40 if target['profile']=='mldsa44' else None,
+                    modules={'hal_espressif':'d'*40,'hal_xtensa':'e'*40}, sdk_version='1.0.1', build_image='sha256:'+'f'*64,
                     sha256={k: site.sha256(v) for k, v in files.items()})
+    docs = inventory.make_documents(manifest)
+    files.update(docs)
+    manifest['sha256'].update({k:site.sha256(v) for k,v in docs.items()})
     if mutate:
         mutate(manifest, files)
     stream = io.BytesIO()
@@ -87,8 +94,17 @@ class FirmwareSiteTests(unittest.TestCase):
                 self.assertEqual(entry['run_attempt'], 1)
                 manifest = json.loads((Path(temp) / entry['manifest']).read_text())
                 self.assertEqual(manifest['source_head'], entry['source_head'])
+                self.assertEqual(entry['flash_bytes'], 4194304)
                 self.assertEqual(site.sha256((Path(temp) / entry['config']).read_bytes()), manifest['sha256']['zephyr.config'])
                 self.assertEqual(site.sha256((Path(temp) / entry['parts'][0]['path']).read_bytes()), entry['parts'][0]['sha256'])
+                for evidence in entry['inventories'].values():
+                    self.assertEqual(site.sha256((Path(temp) / evidence['path']).read_bytes()), evidence['sha256'])
+                self.assertIn('/attempt-1/', entry['manifest'])
+                self.assertIn(entry['evidence_sha256'], entry['manifest'])
+                with zipfile.ZipFile(Path(temp) / entry['inventories']['evidence.zip']['path']) as bundle:
+                    self.assertIn('zephyr.bin', bundle.namelist())
+                    self.assertIn('claims.json', bundle.namelist())
+                    self.assertIn('SHA256SUMS', bundle.namelist())
 
     def test_latest_validated_and_no_older_success_fallback(self):
         api = API()
@@ -134,6 +150,21 @@ class FirmwareSiteTests(unittest.TestCase):
         for change in changes:
             with self.assertRaises((ValueError, KeyError)):
                 site.image_from_archive(archive(target, change), target, HEAD)
+
+    def test_missing_forged_inventory_and_tampered_elf_fail_closed(self):
+        target = POLICY['targets'][0]
+        for change in (lambda m, f: f.pop('sbom.spdx.json'),
+                       lambda m, f: f.update({'cbom.cdx.json': b'{}'}),
+                       lambda m, f: f.update({'zephyr.elf': b'changed'})):
+            with self.assertRaises((ValueError, KeyError)):
+                site.image_from_archive(archive(target, change), target, HEAD)
+
+    def test_same_artifact_produces_identical_content_addressed_bundle(self):
+        target = POLICY['targets'][0]
+        raw = archive(target)
+        first, _ = site.image_from_archive(raw, target, HEAD)
+        second, _ = site.image_from_archive(raw, target, HEAD)
+        self.assertEqual(first['evidence.zip'], second['evidence.zip'])
 
     def test_unavailable_catalogue_is_explicit_and_never_publishes_binary(self):
         class Offline:
