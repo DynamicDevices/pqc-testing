@@ -146,14 +146,25 @@ class BrowserSiteTests(unittest.TestCase):
         self.assertEqual(scripts[1]['src'], 'suite.js')
         self.assertEqual(scripts[2], {'type': 'module', 'src': 'flasher.js'})
 
-    def test_strict_credentials_are_never_shipped(self):
+    def test_only_the_deliberately_public_demo_login_is_prefilled(self):
         html = (ROOT / 'site/index.html').read_text()
         inputs = {a['id']: a for t, a in Elements(html).tags if t == 'input'}
-        self.assertEqual(inputs['username']['value'], 'pqc-test')
-        self.assertNotIn('value', inputs['password'])
+        self.assertEqual(inputs['username']['value'], 'pqc-demo')
+        self.assertEqual(inputs['password']['value'], 'public-pqc-demo')
         self.assertEqual(inputs['password']['type'], 'password')
-        self.assertNotIn('public-pqc-demo', html)
+        self.assertIn('deliberately public and topic-restricted', html)
+        self.assertIn('Anyone can read or inject demo messages', html)
         self.assertIn('ML-DSA-65', html)
+
+    def test_inventory_table_has_spacing_alignment_and_keyboard_scroll(self):
+        html = (ROOT / 'site/index.html').read_text()
+        self.assertIn('tabindex="0" role="region" aria-label="Inventory and test coverage;', html)
+        css = (ROOT / 'site/suite.css').read_text()
+        for expected in ('#inventory-coverage table', 'min-width:44rem', 'table-layout:fixed',
+                         'vertical-align:top', 'padding:.85rem 1rem',
+                         '#inventory-coverage thead th', '#inventory-coverage tbody tr:nth-child(even)',
+                         '#inventory-coverage .table-scroll:focus-visible'):
+            self.assertIn(expected, css)
 
     def test_native_bounded_transport_without_storage_or_adapter(self):
         script = (ROOT / 'site/tests.js').read_text()
