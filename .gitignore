@@ -13,3 +13,6 @@ certs/private/
 vendor/
 zephyr-workspace/
 results.json
+.deps/
+firmware/esp8266/sdkconfig
+firmware/esp8266/components/wolfssl/upstream

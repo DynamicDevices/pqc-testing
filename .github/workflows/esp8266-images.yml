@@ -1,0 +1,38 @@
+name: ESP8266 D1 mini prototype
+on:
+  pull_request:
+    paths: ['firmware/esp8266/**', 'ci/esp8266*', '.github/workflows/esp8266-images.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  # Serialise jobs sharing this mutable SDK/toolchain cache; don't cancel a build.
+  group: pqc-esp8266-images
+  cancel-in-progress: false
+jobs:
+  d1mini-build:
+    if: >-
+      github.repository == 'DynamicDevices/pqc-testing' && github.actor == 'ajlennon' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
+    # Includes cold image package setup, SDK/submodules and the 89MB toolchain.
+    # Reuses runner-local Docker layers/downloads on subsequent corrected builds.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, Node24
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build only on the registered DD organisation runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/esp8266_images.py build
+      - name: Retain static-memory evidence (not firmware distribution)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6, Node24
+        with:
+          name: d1mini-build-evidence
+          if-no-files-found: error
+          path: |
+            firmware/esp8266/build/d1mini_hybrid_https.map
+            firmware/esp8266/build/build-evidence.json

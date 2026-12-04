@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: MIT
+COMPONENT_EMBED_TXTFILES := trust-anchor.pem
+CFLAGS += -DWOLFSSL_USER_SETTINGS
