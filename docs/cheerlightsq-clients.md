@@ -32,8 +32,10 @@ Implementation started from main `400e7d6c5dda1e24886430c7db9260a3285dd6f8`.
 Current step: Alex selected official Espressif `esp-pqc` after confirming no
 commercial wolfSSL licence. The wolfSSL host proof below remains a separate
 earlier interoperability experiment; it does not prove the new Mbed TLS stack.
-An ESP32 source candidate and isolated compile-only workflow are prepared.
-The first MCU cross-build failed at client compilation (details below).
+The ESP32 compile-only build now passes on admitted runner139: run
+[`47437887455`](https://github.com/DynamicDevices/pqc-testing/actions/runs/47437887455),
+source `4e51309659b604a659a28f07ef344d0ee2d074cc`.
+It produced only a feasibility report, not downloadable firmware.
 No client page publication or device test has taken place yet.
 
 Selected dependency candidates: `esp-pqc`
@@ -63,10 +65,10 @@ A fresh local source-only reproduction succeeded with exact merged tree
 `c8881cfbd582e7fb9b4863085382243b7e613095`. Its first target compile exposed
 an orphan closing preprocessor directive from the replaced vendor sieve.
 That directive is now removed explicitly and regression-tested for conditional
-balance. The corrected tree is `2d2c58f26201811a317b5447a6b532728cb0850d`.
-This source check is not proof of target compilation. It proves deterministic source
-preparation, not cryptographic review, target compatibility or vulnerability
-clearance. Validate these changes before network/device acceptance or
+balance. That compile-only tree was `2d2c58f26201811a317b5447a6b532728cb0850d`.
+The successful target build used that corrected tree. Source reproduction and
+compilation do not establish cryptographic review or vulnerability clearance.
+Validate these changes before network/device acceptance or
 downloadable firmware. The job deliberately exports only a
 compile/layout report with `distribution_eligible=false`, not firmware images.
 
@@ -133,7 +135,57 @@ host linkage evidence, not an MCU build or TLS acceptance. Local self-review
 also caught the need for explicit executable build dependencies, now covered by
 that native fixture. Saved failure: `/tmp/cheerlightsq-fourth-ci-failure.log`.
 
-New local sources (not committed/published):
+### Successful target compile and remaining connection checks
+
+Run `47437887455` completed successfully. Its retained report is
+`/tmp/cheerlightsq-report-47437887455/feasibility.json`.
+The checked 4MiB layout contains bootloader at `0x1000` (26160 bytes), partition
+table at `0x8000` (3072 bytes), and application at `0x10000` (883792 bytes).
+Application SHA-256:
+`a62b5eebe1849109e34b42e04992772806e4691d114889e3819730bac9d49e85`.
+No image was retained/published; distribution, physical execution, PQC-TLS
+interoperability, peak runtime memory and colour reception remain unaccepted.
+
+`ci/cheerlightsq-native/` is a new, uncommitted native-host fixture for the
+maintained Espressif Mbed TLS/liboqs source, separate from the earlier wolfSSL
+proof. Host build uses checked-in generated files, two header-path forwarding
+shims for vendor portable MPI/ECP sources, and keeps an enum-conversion warning
+visible with compile-time equality validation. These are native-host adapters,
+not changes to the accepted ESP32 source tree. Initial network checks did not
+pass: CA parsing returned buffer-too-small and the empty-trust handshake failed
+before certificate verification. Neither is a successful negative control.
+Enabling ML-DSA public-key storage and the X.509 backend consistently in TF-PSA
+and TLS translation units corrected native CA parsing and signature verification.
+The handshake-transform failure was a maintenance integration gap: upstream
+added an input-state guard, but vendor hybrid branches did not mark their inputs.
+`ci/esp-pqc-hybrid-state.patch` now marks private/peer inputs only after successful
+hybrid share generation/processing. It retains the upstream guard and every
+error return. A clean source reproduction produced new maintained tree
+`bd7ec42a3f13b4f0b8f6a70307fc45839031f16c`.
+
+Native maintained-stack checks on 4 December2026 now show:
+
+- Trusted CA/hostname: TLS1.3, X25519MLKEM768-only, ML-DSA-65-only verification,
+  successful MQTT CONNACK and QoS0 subscription to `cheerlights` (exit0).
+- Wrong hostname: certificate rejection, CN-mismatch flag4 (exit66).
+- Empty trust store: certificate rejection, untrusted flag8 (exit66).
+
+Native MQTT reads now handle WANT_READ/WANT_WRITE and session-ticket events;
+the firmware already handles these events. No network error counts as a
+negative-control pass. These host checks are not target RAM/stack measurements
+or hardware acceptance. A new ESP32 target build is required for the updated
+maintained tree before any image distribution. Native build directory
+`/tmp/cheerlightsq-native-47437887455`, logs
+`/tmp/cheerlightsq-native-{configure,build}.log`.
+Target runtime verification and page integration are still required.
+
+Local Briar self-review of this repair checked successful-operation state
+markers, preserved upstream guards, exact clean-tree reproduction, native
+certificate controls and MQTT event handling. All150 host tests completed with
+one existing schema skip (`PQC_SCHEMA_DIR` unset). This is self-review, not an
+independent cryptographic audit or target acceptance.
+
+Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,
   SUBSCRIBE, framing, acknowledgement and exact-topic/colour validation.

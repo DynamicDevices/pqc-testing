@@ -18,7 +18,7 @@ MBED_FIXED = "8808d31cdffb1a2c82645a531a96a0f26dd3e8c3"
 PQC_BASE = "3deef6a6ef81952c9468419fccd543f9caaebdb6"
 CRYPTO_BASE = "a0632be94d883daa0295ac1eabf70359ad94f91b"
 CRYPTO_FIXED = "6315e1554bc28fddeb1d8ef7646fc06a5da6aa8e"
-FIXED_TREE = "2d2c58f26201811a317b5447a6b532728cb0850d"
+FIXED_TREE = "bd7ec42a3f13b4f0b8f6a70307fc45839031f16c"
 
 
 def git(repo, *args, data=None):
@@ -49,12 +49,18 @@ def apply(mbed, crypto):
     # Keep both changes, using the checked-in, source-specific compatibility hunk.
     compatibility = Path(__file__).with_name("esp-pqc-oid-compat.patch").read_bytes()
     git(mbed, "apply", "--index", data=compatibility)
+    # Upstream now verifies that both ephemeral inputs were actually supplied.
+    # Vendor hybrid branches must mark successful operations, as ECDHE does.
+    # Keep the new guard intact; never mark an input before its operation succeeds.
+    hybrid_state = Path(__file__).with_name("esp-pqc-hybrid-state.patch").read_bytes()
+    git(mbed, "apply", "--index", data=hybrid_state)
     tree = verify(mbed)
     return {"upstream_mbedtls": MBED_FIXED, "upstream_crypto": CRYPTO_FIXED,
             "tree": tree, "root_patch_sha256": hashlib.sha256(root_patch).hexdigest(),
             "crypto_patch_sha256": hashlib.sha256(crypto_patch).hexdigest(),
             "bignum_patch_sha256": hashlib.sha256(bignum_patch).hexdigest(),
-            "compatibility_patch_sha256": hashlib.sha256(compatibility).hexdigest()}
+            "compatibility_patch_sha256": hashlib.sha256(compatibility).hexdigest(),
+            "hybrid_state_patch_sha256": hashlib.sha256(hybrid_state).hexdigest()}
 
 
 def verify(mbed):

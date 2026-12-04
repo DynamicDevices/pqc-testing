@@ -140,6 +140,18 @@ class ClientBuilderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unbalanced"):
                 check(source)
 
+    def test_hybrid_state_patch_marks_only_successful_inputs(self):
+        patch = (ROOT / "ci/esp-pqc-hybrid-state.patch").read_text()
+        self.assertIn("a/library/ssl_tls13_client.c", patch)
+        for marker in ("PRIVATE", "PEER"):
+            self.assertEqual(patch.count(
+                "+            MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_INPUT_EPHEMERAL_" + marker), 1)
+        # Both additions follow the existing error return, not the attempted
+        # operation; no existing check is removed or bypassed by this patch.
+        self.assertEqual(patch.count("             return ret;\n         }"), 2)
+        self.assertFalse(any(line.startswith("-") and not line.startswith("---")
+                             for line in patch.splitlines()))
+
     def test_native_link_graph_reproduces_cycle_then_links_and_runs_fixed_helper(self):
         if not shutil.which("cmake") or not shutil.which("cc"):
             self.fail("Native CMake and C compiler required; no target firmware build")
