@@ -24,3 +24,13 @@ foreach(_target ${_wrapper} mbedtls mbedx509 tfpsacrypto builtin extras)
         endforeach()
     endif()
 endforeach()
+
+# The bundled TLS and certificate-verification archives call liboqs directly.
+# Express those dependencies on the actual library targets, not only on the
+# esp-pqc wrapper, so the static linker places liboqs after its consumers.
+foreach(_consumer mbedtls tfpsacrypto)
+    if(NOT TARGET ${_consumer} OR NOT TARGET oqs)
+        message(FATAL_ERROR "Required PQC library targets are missing")
+    endif()
+    target_link_libraries(${_consumer} PUBLIC oqs)
+endforeach()

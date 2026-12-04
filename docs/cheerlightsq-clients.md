@@ -107,6 +107,16 @@ the orphan `#endif` in the maintenance-merged bignum source. The targeted fix
 above also adds a host regression for preprocessor conditional balance. Saved
 local failure: `/tmp/cheerlightsq-second-ci-failure.log`.
 
+Run `47435506679` (source `707af9661af1df60b56cc1a498351f1e1550f4c7`)
+compiled the corrected sources and reached final linking. It failed on unresolved
+liboqs symbols. The link command placed liboqs before the bundled TLS and crypto
+archives, and the vendor component linked it only through the wrapper. The
+application now explicitly links the actual `mbedtls` and `tfpsacrypto` consumers
+to the `oqs` target; no linker bypass, algorithm fallback or disabled check.
+Added a host regression for those target dependencies. Local source self-review
+of this fix is not independent approval or successful target acceptance.
+Saved local failure: `/tmp/cheerlightsq-third-ci-failure.log`.
+
 New local sources (not committed/published):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

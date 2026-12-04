@@ -138,6 +138,12 @@ class ClientBuilderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unbalanced"):
                 check(source)
 
+    def test_pqc_crypto_consumers_link_their_oqs_dependency(self):
+        cmake = (ROOT / "firmware/cheerlightsq/esp32/CMakeLists.txt").read_text()
+        self.assertIn("foreach(_consumer mbedtls tfpsacrypto)", cmake)
+        self.assertIn("target_link_libraries(${_consumer} PUBLIC oqs)", cmake)
+        self.assertIn("Required PQC library targets are missing", cmake)
+
     def test_cleanup_needs_matching_owner_before_deletion(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
