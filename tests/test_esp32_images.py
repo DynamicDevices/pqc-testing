@@ -14,6 +14,14 @@ spec.loader.exec_module(builder)
 
 
 class ImageBuilderTests(unittest.TestCase):
+    def test_imported_modules_use_filtered_full_update(self):
+        west = ["/work/.venv/bin/python", "-m", "west"]
+        with patch.object(builder, "command") as run:
+            builder.update_imported_modules(west)
+        self.assertEqual(run.call_args_list[0].args[0], west + [
+            "config", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"])
+        self.assertEqual(run.call_args_list[1].args[0], west + ["update", "--narrow"])
+
     def test_build_tools_installed_for_the_exact_build_interpreter(self):
         with patch.object(builder, "command") as run:
             builder.install_build_tools("/work/.venv/bin/python")

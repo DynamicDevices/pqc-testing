@@ -150,6 +150,13 @@ def install_build_tools(python):
     command([python, "-m", "west", "--version"], timeout=30)
 
 
+def update_imported_modules(west):
+    # Last matching filter wins. Exclude everything except these pinned projects.
+    command(west + ["config", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"], timeout=30)
+    # Named project updates cannot resolve imported manifest entries in west1.5.
+    command(west + ["update", "--narrow"], timeout=600)
+
+
 def prepare_container():
     container_guard()
     command(["python3", "-m", "venv", "--system-site-packages", "/work/.venv"], timeout=60)
@@ -158,7 +165,7 @@ def prepare_container():
     west = [python, "-m", "west"]
     command(west + ["init", "-l", "pqc-testing"], timeout=60)
     command(west + ["update", "--narrow", "zephyr"], timeout=600)
-    command(west + ["update", "--narrow", "hal_espressif", "hal_xtensa"], timeout=600)
+    update_imported_modules(west)
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
     ref = Path("/work/pqc-testing/vendor/dilithium")
