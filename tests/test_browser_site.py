@@ -119,6 +119,20 @@ class BrowserSiteTests(unittest.TestCase):
         self.assertEqual(raw[8:12], b'WEBP')
         self.assertIn('.pqc-hero img{display:block;width:100%;height:auto;', (ROOT / 'site/style.css').read_text())
 
+    def test_certificate_note_precedes_tests_and_preserves_trust_distinction(self):
+        html = (ROOT / 'site/index.html').read_text()
+        self.assertLess(html.index('class="certificate-note"'), html.index('id="run-suite"'))
+        for expected in ('Before testing: accept the lab certificate',
+                         'cheerlights/connect.html#quick-browser-test',
+                         'cheerlights/connect.html#trust-the-ca',
+                         'independently confirm its fingerprint',
+                         'not proof of normal CA-validated browser compatibility',
+                         'Never accept a mismatched certificate',
+                         'exception may not cover the separate WSS connection',
+                         'JavaScript cannot distinguish those trust choices'):
+            self.assertIn(expected, html)
+        self.assertIn('id="firmware-matrix"', html)
+
     def test_assets_are_first_party_and_present(self):
         tags = Elements((ROOT / 'site/index.html').read_text()).tags
         for tag, attrs in tags:
