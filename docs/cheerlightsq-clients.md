@@ -1,6 +1,6 @@
 # CheerLightsQ embedded clients — development
 
-## Resume checkpoint — 4 December, 23:36 UTC
+## Resume checkpoint — 4 December, publication pending
 
 Alex's current delivery request is the experimental ESP32-WROOM client on the
 CheerLightsQ static page with browser flashing, serial colour output and
@@ -20,12 +20,25 @@ metadata without a stale fallback, and keeps Wi-Fi setup disabled before
 physical acceptance. Preview serves only `site/` on127.0.0.1:8765, exec
 session57228. The real-browser tab is temporary; the server remains task-owned.
 
-Local release correction: CA changes now trigger the client
+Local signed commit `bb5b6a0`: CA changes now trigger the client
 workflow; regression added to `test_cheerlightsq_client.py`, all15 affected
 tests pass. Briar self-review confirms this only extends the existing trigger
 paths; executor, isolation, freshness and publication controls are unchanged.
 Keep this with the final export change rather than pushing a
 redundant compile while the export run is under heartbeat observation.
+
+Additional local packaging correction parses the actual ESP-IDF partition
+table at assembly and publication intake, not just its hash/offset. It requires
+the declared NVS/PHY/factory layout, zero provisioning flags, application
+bounds, the IDF-format MD5 record and erased padding. Format checked against
+the pinned IDF `gen_esp32part.py`; MD5 is corruption detection, not authenticity.
+Negative tests include a wrong table with valid recomputed table MD5 and
+matching compile-report SHA256. All167 host tests pass with pinned official
+schemas and no skips. Evidence: `/tmp/cheerlightsq-partition-tests.log`.
+Briar self-review: existing image hashes,
+trusted-source, licence, freshness and device-security gates remain intact.
+This changes packaging only, not the compiled MCU source or accepted native
+TLS proof. Keep local with the final export change; no redundant build/push.
 
 Next: scheduled terminal observation of run47446599416, inspect its generated
 notice/report evidence, then finish eligible exact-image export, self-review,

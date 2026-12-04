@@ -6,9 +6,11 @@ The caller supplies reviewed distribution notices; no ambient files or secrets
 are collected. This module neither cross-compiles nor writes to a device.
 """
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
+import struct
 import zipfile
 
 import firmware_inventory as inventory
@@ -21,6 +23,28 @@ OUTPUTS = {"bootloader.bin": "bootloader/bootloader.bin",
            "firmware.map": "cheerlightsq_client.map"}
 NOTICES = ("LICENSE", "THIRD_PARTY.md", "ESP-IDF-LICENSE", "ESP-PQC-LICENSE",
            "MBEDTLS-LICENSE", "TFPSA-LICENSE", "LIBOQS-LICENSE", "CJSON-LICENSE", "DEPENDENCY-NOTICES.zip")
+
+
+def check_partition_table(raw, app_bytes):
+    """Check the actual IDF table against this client's fixed development layout.
+
+    Encoding: pinned ESP-IDF components/partition_table/gen_esp32part.py.
+    Its MD5 record detects corruption, not authenticity; source/hash trust is
+    checked separately. No OTA, encrypted partitions or provisioning here.
+    """
+    expected = ((b'\xaa\x50', 1, 2, 0x9000, 0x6000, b'nvs', 0),
+                (b'\xaa\x50', 1, 1, 0xf000, 0x1000, b'phy_init', 0),
+                (b'\xaa\x50', 0, 0, 0x10000, 0x300000, b'factory', 0))
+    if len(raw) != 0xc00 or not 0 < app_bytes <= 0x300000:
+        raise ValueError("Invalid partition table or application bounds")
+    for index, definition in enumerate(expected):
+        entry = list(struct.unpack('<2sBBLL16sL', raw[index * 32:(index + 1) * 32]))
+        entry[5] = entry[5].rstrip(b'\x00')
+        if tuple(entry) != definition:
+            raise ValueError("Partition table differs from the fixed development layout")
+    checksum = b'\xeb\xeb' + b'\xff' * 14 + hashlib.md5(raw[:96]).digest()
+    if raw[96:128] != checksum or raw[128:] != b'\xff' * (0xc00 - 128):
+        raise ValueError("Partition table checksum or end padding mismatch")
 
 
 def collect_notices(roots):
@@ -128,6 +152,7 @@ def assemble(build, config, report, notices, *, now=None):
                 part.get("bytes") != len(files[name]) or part.get("sha256") != inventory.digest(files[name])):
             raise ValueError("Compile-report segment mismatch: " + name)
         normalized.append(dict(part, file=name))
+    check_partition_table(files["partition-table.bin"], len(files["firmware.bin"]))
     manifest = {"schema": 1, "board": "esp32-wroom-32", "chip": "esp32", "profile": "cheerlightsq",
                 "source_head": head, "flash_bytes": 4194304, "flash_layout": "esp-idf-esp32-v1",
                 "boot_method": "ESP-IDF unsigned development image", "parts": normalized,
@@ -193,6 +218,7 @@ def read_archive(raw, target, head):
     if files["SHA256SUMS"] != sums:
         raise ValueError("ESP-IDF checksum index mismatch")
     check_configuration(files["sdkconfig"])
+    check_partition_table(files["partition-table.bin"], len(files["firmware.bin"]))
     inventory.validate_documents(files, manifest)
     # The complete original archive is also the immutable downloadable evidence.
     files["build-manifest.json"] = files.pop("manifest.json")

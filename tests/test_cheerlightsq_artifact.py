@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MIT. Assisted-by: Briar.
 import copy
+import hashlib
 import io
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from unittest import mock
@@ -12,6 +14,15 @@ import cheerlightsq_artifact as artifact
 from ci import cheerlightsq_client as pins
 import firmware_inventory as inventory
 import firmware_site as site
+
+
+def partition_table(entries=None):
+    entries = entries or ((1, 2, 0x9000, 0x6000, b'nvs', 0),
+                          (1, 1, 0xf000, 0x1000, b'phy_init', 0),
+                          (0, 0, 0x10000, 0x300000, b'factory', 0))
+    raw = b''.join(struct.pack('<2sBBLL16sL', b'\xaa\x50', *entry) for entry in entries)
+    raw += b'\xeb\xeb' + b'\xff' * 14 + hashlib.md5(raw).digest()
+    return raw + b'\xff' * (0xc00 - len(raw))
 
 
 class CheerLightsArtifactTests(unittest.TestCase):
@@ -42,6 +53,7 @@ class CheerLightsArtifactTests(unittest.TestCase):
             path = build / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(("synthetic " + name).encode())
+        (build / artifact.OUTPUTS['partition-table.bin']).write_bytes(partition_table())
         config = ('CONFIG_IDF_TARGET="esp32"\nCONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\n'
                   "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y\nCONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y\n"
                   "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y\n"
@@ -56,6 +68,35 @@ class CheerLightsArtifactTests(unittest.TestCase):
                            for relative, offset in zip(list(artifact.OUTPUTS.values())[:3], (0x1000, 0x8000, 0x10000))]
         notices = {name: b"synthetic-notice: packaging test, not legal clearance" for name in artifact.NOTICES}
         return config, report, notices
+
+    def test_partition_table_rejects_mismatched_layout_corruption_and_app_bounds(self):
+        valid = partition_table()
+        artifact.check_partition_table(valid, 883840)
+        for raw, size in ((valid[:-1], 20), (valid, 0), (valid, 0x300001),
+                          (valid[:112] + b'\x00' * 16 + valid[128:], 20),
+                          (valid[:-1] + b'\x00', 20)):
+            with self.assertRaises(ValueError):
+                artifact.check_partition_table(raw, size)
+        # Recomputed MD5 must not make an unsafe but internally consistent table valid.
+        for app_entry in ((0, 0, 0x20000, 0x300000, b'factory', 0),
+                          (0, 0, 0x10000, 0x310000, b'factory', 0),
+                          (0, 0, 0x10000, 0x300000, b'factory', 1)):
+            raw = partition_table(((1, 2, 0x9000, 0x6000, b'nvs', 0),
+                                   (1, 1, 0xf000, 0x1000, b'phy_init', 0), app_entry))
+            with self.assertRaisesRegex(ValueError, 'fixed development layout'):
+                artifact.check_partition_table(raw, 20)
+
+    def test_candidate_rejects_wrong_partition_even_with_matching_report_hash(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices = self.fixture(build)
+            raw = partition_table(((1, 2, 0x9000, 0x6000, b'nvs', 0),
+                                   (1, 1, 0xf000, 0x1000, b'phy_init', 0),
+                                   (0, 0, 0x20000, 0x300000, b'factory', 0)))
+            (build / artifact.OUTPUTS['partition-table.bin']).write_bytes(raw)
+            report['parts'][1]['sha256'] = inventory.digest(raw)
+            with self.assertRaisesRegex(ValueError, 'fixed development layout'):
+                artifact.assemble(build, config, report, notices)
 
     def test_exact_self_contained_candidate_without_ambient_files_or_acceptance_claim(self):
         with tempfile.TemporaryDirectory() as temporary:
