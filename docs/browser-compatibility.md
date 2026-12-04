@@ -43,6 +43,13 @@ with its own trust and transport evidence, not as native browser support.
 
 ## Certificate trust first
 
+The hobbyist page also offers a [manual certificate-exception quick test](https://dynamicdevices.github.io/pqc-testing/cheerlights/connect.html#quick-browser-test)
+after independently confirming the exact server certificate. That is a
+separate user-chosen test mode, not the normal CA-validated compatibility
+procedure below. Keep its result labelled accordingly; exceptions may be
+remembered differently by each browser/profile. No agent accepts warnings or
+changes trust stores automatically. Trusted-CA installation remains documented.
+
 On 4 December 2026, direct navigation to strict HTTPS8090 in the connected
 Chromium-based test browser returned **`net::ERR_CERT_AUTHORITY_INVALID`**.
 That identifies an untrusted certificate authority in this test, not a proven
