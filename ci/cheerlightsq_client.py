@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 import ci_runner
 sys.path.insert(0, str(ROOT / "ci"))
 import esp_pqc_security
+import cheerlightsq_artifact
 
 
 def run(args, **kwargs):
@@ -102,6 +103,9 @@ def host_build():
     output = ROOT / "build-cheerlightsq-report"
     output.mkdir(exist_ok=True)
     shutil.copyfile(work / "feasibility.json", output / "feasibility.json")
+    # Text notices only. Candidate binaries remain job-local until the complete
+    # distribution evidence is reviewed; no eligibility flag is changed here.
+    shutil.copyfile(work / "dependency-notices.zip", output / "dependency-notices.zip")
 
 
 def container_guard():
@@ -200,6 +204,50 @@ def compile_client():
               "security_gate": "Validate adapted maintenance updates, target and negative controls before distribution",
               "physical_execution": False, "pqc_tls_interop": False,
               "peak_runtime_memory_measured": False, "received_colour": False}
+    Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")
+    export_candidate(build, config.encode(), report)
+
+
+def export_candidate(build, config, report):
+    container_guard()
+    verify_dependencies(secured=True)
+    sdk = Path(os.environ["IDF_PATH"])
+    dep = Path("/work/esp-pqc")
+    mbed = dep / "components/mbedtls/mbedtls"
+    oqs = dep / "components/liboqs/liboqs"
+    compiler = shutil.which("xtensa-esp-elf-gcc") or shutil.which("xtensa-esp32-elf-gcc")
+    if not compiler or not Path(compiler).resolve().is_relative_to(Path("/opt/esp/tools")):
+        raise RuntimeError("Cannot bind runtime notices to the pinned toolchain")
+    roots = {"ESP-IDF": sdk, "ESP-PQC": dep, "MbedTLS": mbed,
+             "TFPSA": mbed / "tf-psa-crypto", "liboqs": oqs, "cJSON": Path("/work/cjson"),
+             "Toolchain": Path(compiler).resolve().parents[2]}
+    bundle, records = cheerlightsq_artifact.collect_notices(roots)
+    Path("/work/dependency-notices.zip").write_bytes(bundle)
+    notices = {"LICENSE": (ROOT / "LICENSE").read_bytes(),
+               "ESP-IDF-LICENSE": (sdk / "LICENSE").read_bytes(),
+               "ESP-PQC-LICENSE": (dep / "LICENSE").read_bytes(),
+               "MBEDTLS-LICENSE": (mbed / "LICENSE").read_bytes(),
+               "TFPSA-LICENSE": (mbed / "tf-psa-crypto/LICENSE").read_bytes(),
+               "LIBOQS-LICENSE": (oqs / "LICENSE.txt").read_bytes(),
+               "CJSON-LICENSE": Path("/work/cjson/LICENSE").read_bytes(),
+               "DEPENDENCY-NOTICES.zip": bundle}
+    third_party = ("# CheerLightsQ experimental ESP32 client\n\n"
+                   "Source and exact build identities are in manifest.json and the inventories.\n"
+                   "Mbed TLS/TF-PSA offer Apache-2.0 OR GPL-2.0-or-later; this build uses the Apache-2.0 option.\n"
+                   "Espressif esp-pqc/ESP-IDF use Apache-2.0; cJSON and liboqs use MIT with upstream exceptions.\n"
+                   "Selected ML-KEM/ML-DSA reference implementations offer MIT OR Apache-2.0 OR ISC.\n"
+                   "DEPENDENCY-NOTICES.zip retains available upstream licence/copyright texts, including SDK and toolchain notices.\n"
+                   "It is source-scope notice coverage, not a claim that every bundled source is linked.\n"
+                   "No commercial wolfSSL is used. Physical TLS/colour/RAM acceptance is pending.\n")
+    for relative in ("docs/algorithms/kem/ml_kem.md", "docs/algorithms/sig/ml_dsa.md"):
+        third_party += "\n## Pinned upstream implementation metadata\n\n" + (oqs / relative).read_text()
+    notices["THIRD_PARTY.md"] = third_party.encode()
+    raw, manifest = cheerlightsq_artifact.assemble(build, config, report, notices)
+    Path("/work/client-candidate.zip").write_bytes(raw)
+    report["candidate"] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
+                           "distribution_eligible": False, "notice_records": records,
+                           "notice_bundle_sha256": hashlib.sha256(bundle).hexdigest(),
+                           "manifest_sha256": hashlib.sha256(cheerlightsq_artifact.inventory.encoded(manifest)).hexdigest()}
     Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")
 
 

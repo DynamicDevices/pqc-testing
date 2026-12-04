@@ -7,6 +7,7 @@ are collected. This module neither cross-compiles nor writes to a device.
 """
 import io
 import json
+import os
 from pathlib import Path
 import zipfile
 
@@ -19,7 +20,43 @@ OUTPUTS = {"bootloader.bin": "bootloader/bootloader.bin",
            "firmware.elf": "cheerlightsq_client.elf",
            "firmware.map": "cheerlightsq_client.map"}
 NOTICES = ("LICENSE", "THIRD_PARTY.md", "ESP-IDF-LICENSE", "ESP-PQC-LICENSE",
-           "MBEDTLS-LICENSE", "TFPSA-LICENSE", "LIBOQS-LICENSE", "CJSON-LICENSE")
+           "MBEDTLS-LICENSE", "TFPSA-LICENSE", "LIBOQS-LICENSE", "CJSON-LICENSE", "DEPENDENCY-NOTICES.zip")
+
+
+def collect_notices(roots):
+    """Preserve available upstream licence texts from explicit dependency roots.
+
+    This is notice collection, not an automated legal verdict or a list of
+    components linked into firmware. Never follow symlinks or read ambient roots.
+    """
+    result = io.BytesIO()
+    records = []
+    with zipfile.ZipFile(result, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for label, root in sorted(roots.items()):
+            if not label or not all(c.isascii() and (c.isalnum() or c == '-') for c in label):
+                raise ValueError("Invalid notice source label")
+            root = Path(root)
+            if root.is_symlink() or not root.is_dir():
+                raise ValueError("Missing or symlinked notice source")
+            found = 0
+            for directory, folders, names in os.walk(root, followlinks=False):
+                folders[:] = sorted(name for name in folders if name != '.git' and not (Path(directory) / name).is_symlink())
+                for name in sorted(names):
+                    path = Path(directory) / name
+                    if path.is_symlink() or not path.is_file() or not name.lower().startswith(
+                            ('license', 'licence', 'notice', 'copying', 'copyright', 'authors')):
+                        continue
+                    raw = path.read_bytes()
+                    if not raw.strip():
+                        continue
+                    member = label + '/' + path.relative_to(root).as_posix()
+                    archive.writestr(zipfile.ZipInfo(member, (1980, 1, 1, 0, 0, 0)), raw,
+                                     compress_type=zipfile.ZIP_DEFLATED)
+                    records.append({"path": member, "sha256": inventory.digest(raw), "bytes": len(raw)})
+                    found += 1
+            if not found:
+                raise ValueError("No licence notices found for " + label)
+    return result.getvalue(), records
 
 
 def check_configuration(config):

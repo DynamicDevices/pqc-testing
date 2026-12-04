@@ -328,6 +328,28 @@ current-main firmware/Pages publication. Verify the served page in a real
 browser before claiming ready-to-flash; only Alex's designated-board serial
 evidence can establish physical connection and colour reception.
 
+Isolated-runner export is now wired: after the guarded compile it assembles the
+exact candidate ZIP locally and collects complete available licence/copyright
+texts from the verified SDK/PQC/MbedTLS/TFPSA/liboqs/cJSON roots and the pinned
+compiler installation. Notice walking excludes .git, symlinks and unrelated
+filenames; every explicit root must supply notices. Root licences and pinned
+ML-KEM/ML-DSA implementation metadata enter THIRD_PARTY.md and the image-bound
+package. The report records candidate/hash identities and notice records.
+Only the report plus text-only dependency-notices.zip leave the runner; candidate
+binaries remain job-local and are cleaned up. Distribution eligibility stays
+false pending review of the actual notice/runtime evidence. No security gate
+has been removed to retain or publish unchecked binaries.
+
+All164 Python tests pass with pinned official schemas; all57 JS tests pass.
+Full Python testing caught the new page module missing from the static-asset
+allowlist and a story test banning crypto names everywhere. The asset is now
+explicitly allowed, while detailed client crypto settings are inside a details
+disclosure and the story remains jargon-free. Briar self-review checked root
+binding, notice-only uploads, no private input collection and candidate status.
+Next launch/observe this guarded export on admitted runner139, inspect its small
+notice report/bundle after completion, then finish the distribution/target/page
+publication gates. No old build needs rereading.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

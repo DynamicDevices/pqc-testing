@@ -77,7 +77,10 @@ class BrowserSiteTests(unittest.TestCase):
         html = (root / 'index.html').read_text()
         for expected in ('AndySC', 'Hans Scharler', 'Post-Quantum Crypto', 'public demo login', 'worldwide', 'five minutes'):
             self.assertIn(expected, html)
-        self.assertNotIn('X25519MLKEM768', html)
+        # Keep the story approachable; put exact crypto settings in the client
+        # disclosure rather than silently misrepresenting the firmware profile.
+        self.assertNotIn('X25519MLKEM768', html.split('aria-labelledby="firmware-title"')[0])
+        self.assertIn('<summary>What the experimental connection checks</summary>', html)
         for tag, attrs in Elements(html).tags:
             if tag in ('script', 'img', 'link'):
                 path = attrs.get('src', attrs.get('href', ''))
@@ -102,7 +105,7 @@ class BrowserSiteTests(unittest.TestCase):
     def test_artifact_contains_only_intended_static_files(self):
         self.assertEqual({p.name for p in (ROOT / 'site').iterdir()},
                          {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg',
-                          'firmware-targets.json', 'installer.js', 'flasher.js', 'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp'})
+                          'firmware-targets.json', 'installer.js', 'flasher.js', 'cheerlightsq-setup.js', 'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp'})
         self.assertFalse(any(p.is_symlink() for p in (ROOT / 'site').iterdir()))
 
     def test_pqc_hero_is_local_responsive_and_not_a_certification_claim(self):

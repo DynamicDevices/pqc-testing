@@ -113,6 +113,29 @@ class CheerLightsArtifactTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Provisioning"):
                     artifact.assemble(build, changed, report, notices)
 
+    def test_notice_collection_only_reads_named_roots_and_never_follows_symlinks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            dep = root / "dependency"
+            dep.mkdir()
+            (dep / "LICENSE").write_bytes(b"synthetic licence")
+            (dep / "private-wifi.txt").write_bytes(b"synthetic private data excluded")
+            (dep / ".git").mkdir()
+            (dep / ".git/NOTICE").write_bytes(b"git-internal fixture excluded")
+            outside = root / "NOTICE-outside"
+            outside.write_bytes(b"outside fixture excluded")
+            (dep / "NOTICE-link").symlink_to(outside)
+            bundle, records = artifact.collect_notices({"Fixture": dep})
+            with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+                self.assertEqual(archive.namelist(), ["Fixture/LICENSE"])
+                self.assertEqual(archive.read("Fixture/LICENSE"), b"synthetic licence")
+            self.assertEqual(records, [{"path": "Fixture/LICENSE", "bytes": 17,
+                                       "sha256": inventory.digest(b"synthetic licence")}])
+            with self.assertRaises(ValueError):
+                artifact.collect_notices({"../escape": dep})
+            with self.assertRaises(ValueError):
+                artifact.collect_notices({"Empty": root / "missing"})
+
     def test_publisher_refuses_uncleared_candidate(self):
         with tempfile.TemporaryDirectory() as temporary:
             build = Path(temporary)
