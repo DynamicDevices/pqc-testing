@@ -13,6 +13,22 @@
 <p>Have an LED strip, a Christmas tree or a little lamp on your workbench? Here's how to listen for colours from our shared PQC channel and turn them into light.</p>
 <p>This is a separate experiment, not the worldwide CheerLights service. Existing gadgets won't automatically join: their connection software must support PQC. A device's Wi-Fi connection alone doesn't provide that support.</p>
 
+<section id="quick-browser-test">
+<h2>Quick browser test: a manual certificate exception</h2>
+<ol>
+<li><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab check</a> in the same browser and profile as the colour page.</li>
+<li>If a certificate warning appears, inspect the displayed server certificate and independently confirm its SHA-256 fingerprint with the operator. If it is the expected lab certificate, you can choose the browser's manual exception for this test site. Button names vary; don't accept an unrelated or mismatched certificate.</li>
+<li>Return to the <a href="./">colour page</a> and click <strong>Join the colour channel</strong> again.</li>
+</ol>
+<details><summary>Which server certificate should I check?</summary>
+<p>This is the lab server's certificate fingerprint, observed 4 December 2026—not the CA fingerprint further down this page:</p>
+<p class="fingerprint"><code>91:E4:6A:C6:A9:0B:D5:88:6B:52:9A:1C:CD:58:FE:18:98:61:67:3E:55:4B:6D:AE:5F:50:B5:21:01:29:AF:C7</code></p>
+<p>Confirm it through an independently trusted operator channel before making an exception. It changes when the certificate is renewed. If it doesn't match, stop and ask the operator—don't accept it merely because the hostname looks right.</p>
+</details>
+<p>Your browser may remember that exception and apply it to the later colour connection, as Alex reported. How long it lasts and which connections it covers vary. A successful colour message is application delivery with a manual certificate exception, not proof of normal CA-validated browser compatibility.</p>
+<p>We don't change the PQC algorithms or automatically ignore errors. If this route doesn't work, or you want a repeatable setup, use <a href="#trust-the-ca">trusted-authority installation</a> instead. The device/terminal instructions below use explicit CA verification, not browser exceptions.</p>
+</section>
+
 <section>
 <h2>1. Check your connection software</h2>
 <p>Your MQTT client and its TLS library need to support <strong>both</strong> the new key exchange and server authentication. For a first check, use a computer with Mosquitto clients built against OpenSSL 3.5 or newer, with ML-DSA enabled. An older client is expected to fail here.</p>
@@ -29,6 +45,13 @@ openssl x509 -in lab-ca.pem -noout -subject -fingerprint -sha256</code></pre>
 <p>Expected certificate SHA-256 fingerprint (not the PEM file's byte hash):</p>
 <p class="fingerprint"><code>47:CC:03:A8:48:4C:4A:5D:0F:4A:77:26:BF:D9:A6:58:D0:0A:FC:AC:48:87:E4:78:A5:41:CB:FB:46:74:47:F6</code></p>
 <p>Confirm this fingerprint with the operator over an independently trusted channel before trusting the CA. A certificate and fingerprint downloaded from one website aren't independent proof if that website is compromised. This CA is for the lab, not production use.</p>
+<h3 id="trust-the-ca">Alternative: install the CA as a trusted authority</h3>
+<ol>
+<li>Download <a href="lab-ca.pem" download="lab-ca.pem">the public lab CA</a> and check its fingerprint as described above.</li>
+<li>In your browser's settings, search for <strong>certificates</strong>. Open the certificate manager and import the lab CA as a <strong>trusted authority for websites</strong>, not as a personal/client certificate. The exact menu varies by browser and operating system.</li>
+<li>Restart the browser if asked, then return to the <a href="./">colour page</a> and click <strong>Join the colour channel</strong>.</li>
+</ol>
+<p class="small">Use an authorised test environment. Check the manager's scope before importing: some changes affect the whole computer, not just this browser. You are trusting this specific CA—not disabling certificate checks. A browser may remember a website-warning exception and let a later colour connection work, as Alex reported. That's not the same as installing CA trust; exception scope and lifetime vary by browser.</p>
 <details><summary>Why not just use Certbot?</summary><p>Certbot obtains certificates from an issuer; it doesn't sign them itself. Its standard documented key types are RSA and ECDSA, not the ML-DSA-65 authentication required here. Substituting a normal public-CA certificate would change the security profile, not fix full-PQC trust. <a href="https://eff-certbot.readthedocs.io/en/stable/using.html#rsa-and-ecdsa-keys">Certbot's supported key types</a>.</p></details>
 </section>
 
@@ -84,9 +107,9 @@ on_message(topic, payload):
 <section id="browser-help">
 <h2>If the webpage won't connect</h2>
 <p>First <a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">open the secure lab connection check</a>. This lets the browser show its own error, instead of the webpage's generic WebSocket failure.</p>
-<p><strong>ERR_CERT_AUTHORITY_INVALID</strong> means the browser doesn't trust the lab CA. Explicit CA trust setup needs an authorised, isolated test environment; certificate-manager changes may affect the whole OS, not just one profile. Don't click through a warning or disable certificate checks.</p>
+<p><strong>ERR_CERT_AUTHORITY_INVALID</strong> means the browser doesn't trust the lab CA. Choose the <a href="#quick-browser-test">manual-exception quick test</a> after confirming the exact lab certificate, or <a href="#trust-the-ca">install the verified CA</a> for repeatable normal validation. CA installation needs an authorised test environment and may affect the whole OS, not just one profile. Never disable certificate checks globally.</p>
 <p>Trusting the CA doesn't add missing PQC algorithms. No browser/version is verified yet for the complete profile. If the check opens but the colour channel still fails, record the browser version and console/network error; credentials, capacity and network problems are other possibilities. <a href="https://github.com/DynamicDevices/pqc-testing/blob/main/docs/browser-compatibility.md">Detailed browser guidance</a>.</p>
-<p>Seeing the HTTPS lab page doesn't necessarily settle the WebSocket trust question. A one-off certificate-warning exception on port 8090 may not cover port 8891. In our test browser, the WebSocket itself reported <code>ERR_CERT_AUTHORITY_INVALID</code>. Use explicit, verified CA trust rather than exceptions; report a different browser error if it remains after setup.</p>
+<p>Seeing the HTTPS lab page doesn't necessarily settle the WebSocket trust question. A remembered exception may work, as Alex found, but may not cover every connection. In our separate test browser, the WebSocket itself reported <code>ERR_CERT_AUTHORITY_INVALID</code>. If your exception doesn't work, try verified CA setup; record any remaining browser error.</p>
 <p>A successful strict HTTPS check is not by itself proof that WSS/MQTT delivery works. The webpage's JavaScript cannot independently report all negotiated crypto settings, and GitHub Pages' own hosting connection is separate.</p>
 </section>
 </main><footer>Dynamic Devices · CheerLights Lab · Assisted-by: Briar</footer>

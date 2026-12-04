@@ -46,10 +46,13 @@
 </section>
 <aside class="browser-note">
 <h2>Can't connect yet?</h2>
-<p><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab connection check</a> to see the browser's own error. The colour page only receives a generic connection failure. <a href="connect.html#browser-help">Follow the connection help</a> before trying again.</p>
-<p>See <strong>“Your connection is not private”</strong> or <strong>ERR_CERT_AUTHORITY_INVALID</strong>? The lab uses its own certificate authority, which browsers don't normally trust. Ask the operator for the verified public lab CA and <a href="https://github.com/DynamicDevices/pqc-testing/blob/main/docs/browser-compatibility.md#certificate-trust-first">test-profile setup guidance</a>. Don't turn certificate checks off or click through the warning.</p>
-<p>This experiment asks for PQC throughout the secure connection, including proving the server's identity. We haven't verified a browser version that supports everything it needs yet, so your browser may not be able to join. We don't switch to older protection to make it work.</p>
-<p>A failed connection doesn't by itself tell us why it failed. <a href="../">The test lab explains browser support and checks the server</a>; the maker's guide shows another way to join. This webpage's own hosting connection is separate from the PQC colour channel.</p>
+<ol>
+<li><a href="https://mqtt.dynamicdevices.co.uk:8090/" target="_blank" rel="noopener noreferrer">Open the secure lab connection check</a> in the same browser.</li>
+<li>If it shows an untrusted-certificate warning, <a href="connect.html#quick-browser-test">check the lab certificate's fingerprint</a>, then choose whether to accept the browser's exception for this test site.</li>
+<li>Come back here and click <strong>Join the colour channel</strong> again.</li>
+</ol>
+<p>Your browser may remember a certificate exception, so this quick hobbyist test can work without installing the CA. Its scope and lifetime depend on the browser; this isn't normal CA-validated trust.</p>
+<p>For a more repeatable setup, <a href="connect.html#trust-the-ca">install the lab CA as a trusted authority</a>. <a href="connect.html#browser-help">Still stuck?</a> Browser support is still being tested; no older-crypto fallback is used.</p>
 </aside>
 </main><footer>Dynamic Devices · CheerLights Lab · Assisted-by: Briar</footer>
 </body></html>

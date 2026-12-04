@@ -43,6 +43,13 @@ with its own trust and transport evidence, not as native browser support.
 
 ## Certificate trust first
 
+The hobbyist page also offers a [manual certificate-exception quick test](https://dynamicdevices.github.io/pqc-testing/cheerlights/connect.html#quick-browser-test)
+after independently confirming the exact server certificate. That is a
+separate user-chosen test mode, not the normal CA-validated compatibility
+procedure below. Keep its result labelled accordingly; exceptions may be
+remembered differently by each browser/profile. No agent accepts warnings or
+changes trust stores automatically. Trusted-CA installation remains documented.
+
 On 4 December 2026, direct navigation to strict HTTPS8090 in the connected
 Chromium-based test browser returned **`net::ERR_CERT_AUTHORITY_INVALID`**.
 That identifies an untrusted certificate authority in this test, not a proven
@@ -53,6 +60,11 @@ identified the same `ERR_CERT_AUTHORITY_INVALID` error for WSS8891 itself.
 Public8090/8891 TCP connections from the workstation succeeded. Loading the
 HTTPS lab page alone, particularly after a warning exception, does not prove
 that the separate WebSocket connection is trusted or that MQTT delivery works.
+Alex subsequently reported that retrying the colour page after accepting the
+warning appeared to work. A remembered browser/profile certificate exception
+can explain this; its exact scope/lifetime has not been measured. This report
+is useful application evidence, but is not a recorded browser-version pass with
+normal CA/hostname validation or independent TLS negotiation evidence.
 
 The strict server uses a private ML-DSA lab CA, not a root distributed with
 browsers. Obtain the public CA and independently verify its fingerprint with

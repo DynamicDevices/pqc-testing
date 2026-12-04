@@ -18,6 +18,15 @@ not just because a button was clicked. Other people's changes arrive while
 connected. Visits end after five minutes; click Join again to reconnect.
 Join before sending: there is no retained last colour or offline history.
 
+For quick hobbyist browser testing, the page now leads with a human-chosen
+certificate exception after independently checking the exact lab server
+certificate fingerprint. See [quick test steps](https://dynamicdevices.github.io/pqc-testing/cheerlights/connect.html#quick-browser-test).
+Some browsers remember an exception and let a later colour connection work;
+its scope/lifetime vary. This is not normal CA-validated browser compatibility.
+The [trusted-authority installation guide](https://dynamicdevices.github.io/pqc-testing/cheerlights/connect.html#trust-the-ca)
+remains the more repeatable alternative. CLI/device clients still verify their
+hostname and explicit CA; their checks have not been disabled.
+
 **Browser support is still experimental:** no browser/version has been verified
 for our complete strict profile. A failed connection may be a browser, trust,
 network or server issue; it is not a passing security test. We never fall back
