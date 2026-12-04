@@ -1,4 +1,9 @@
-# Public browser-profile tests
+# Legacy ECDSA comparison tests — not strict-PQC acceptance
+
+**Required-profile warning:** the public ECDSA profile described below does not
+meet the strict ML-DSA authentication requirement. It is not a fallback or browser
+compatibility proof. See the [strict browser compatibility list](browser-compatibility.md)
+for the current dated status and the tests required before calling a browser compatible.
 
 The static hub lives in `site/`. GitHub Pages serves those files, but all live
 tests connect directly to the lab server. HTTPS8091 permits the exact Pages
@@ -25,7 +30,7 @@ post-quantum authentication. Certificate renewal is operated separately from
 this static site. Never bypass a certificate warning, import a test CA just to
 make this browser profile pass, or silently permit classical-only exchange.
 
-The browser uses MQTT3.1.1/QoS0. `python3 browser_test.py` uses MQTT5/QoS1 and
+The legacy browser uses MQTT3.1.1/QoS0. `python3 protocol_tests.py --comparison-ecdsa` uses MQTT5/QoS1 and
 prints independently observed TLS negotiation, verified certificate information,
 exact message delivery and meaningful negative controls. Generic network errors
 are ERROR, not proof of algorithm rejection. Exit codes:0 allPASS,1 FAIL,2 ERROR.

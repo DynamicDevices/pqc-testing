@@ -48,7 +48,7 @@ jobs:
       - name: Check the static public artifact
         run: |
           python3 -m unittest discover -s tests -p 'test_*site.py' -v
-          node --test tests/installer.test.mjs
+          node --test tests/*.test.mjs
       - name: Publish latest verified firmware packages and pinned browser runtime
         env:
           GH_TOKEN: ${{ github.token }}

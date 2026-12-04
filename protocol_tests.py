@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Public browser-profile HTTPS/WSS checks. No private password needed.
+"""Strict HTTPQ/MQTTQ protocol checks. No browser is driven by this script.
 
-Hybrid PQC key exchange, CLASSICAL public-CA ECDSA authentication.
+Default: hybrid X25519MLKEM768 AND ML-DSA-65 authentication, all25 strict checks.
+--comparison-ecdsa explicitly selects17 legacy ECDSA comparison checks instead;
+that profile does NOT meet the project's strict requirement. Never a fallback.
 Assisted-by: Briar
 """
 import argparse
@@ -13,6 +15,7 @@ import re
 import secrets
 import ssl
 import subprocess
+import sys
 
 from server_test import Suite, report, validate_host, port_number
 from transport_test import packet, send, string, require
@@ -22,7 +25,7 @@ DEMO_PASSWORD = "public-pqc-demo"  # Deliberately public, not a private credenti
 TOPIC_PREFIX = "lab/browser/pqc-demo/"
 
 
-class BrowserSuite(Suite):
+class ProtocolSuite(Suite):
     def forbidden_publish(self, topic):
         with self.connect(self.options.wss_port) as client:
             require(self.mqtt_connection(client) == 0, "Demo authentication refused")
@@ -69,7 +72,7 @@ class BrowserSuite(Suite):
         return self.rows
 
 
-def main(argv=None):
+def comparison_main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="mqtt.dynamicdevices.co.uk", type=validate_host)
     parser.add_argument("--https-port", default=8091, type=port_number)
@@ -90,7 +93,7 @@ def main(argv=None):
         match = re.match(r"OpenSSL (\d+)\.(\d+)\.", version)
         if not match or tuple(map(int, match.groups())) < (3, 5) or ssl.OPENSSL_VERSION_INFO[:2] < (3, 5):
             parser.error("Both Python ssl and the OpenSSL CLI require OpenSSL3.5+")
-        suite = BrowserSuite(options, DEMO_PASSWORD)
+        suite = ProtocolSuite(options, DEMO_PASSWORD)
         rows = suite.run()
     except (OSError, subprocess.SubprocessError):
         parser.exit(2, "Client setup failed; check the public CA bundle and OpenSSL executable.\n")
@@ -102,10 +105,23 @@ def main(argv=None):
     if options.json:
         print(json.dumps({"environment": environment, "endpoints": suite.endpoints, "tests": rows}, indent=2))
     else:
-        print("BROWSER PROFILE: mandatory hybrid PQC exchange; CLASSICAL ECDSA public-CA authentication.")
+        print("HTTPQ/MQTTQ PUBLIC-CA PROFILE: hybrid PQC exchange; CLASSICAL ECDSA authentication.")
         print("PUBLIC DEMO: anyone can read/inject demo messages. Never send secrets.\n")
         report(rows, color=options.color, endpoints=suite.endpoints, environment=environment)
     return 2 if any(r["status"] == "ERROR" for r in rows) else int(any(r["status"] == "FAIL" for r in rows))
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if '--comparison-ecdsa' in args:
+        args.remove('--comparison-ecdsa')
+        return comparison_main(args)
+    from server_test import main as strict_main
+    if not any(a == '--host' or a.startswith('--host=') for a in args):
+        args += ['--host', 'mqtt.dynamicdevices.co.uk']
+    if '--help' in args or '-h' in args:
+        print(__doc__)
+    return strict_main(args)
 
 
 if __name__ == "__main__":

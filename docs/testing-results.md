@@ -2,7 +2,7 @@
 
 ## Public browser profile — 4 December 2026
 
-At09:11:10GMT, `python3 browser_test.py --json` against the public lab returned
+At09:11:10GMT, the then-named `python3 browser_test.py --json` against the public lab returned
 **17 PASS · 0 FAIL · 0 ERROR**, using Python/OpenSSL3.5.5 and only the deliberately
 public demo identity. HTTPS8091 and native WSS8892 require TLS1.3/X25519MLKEM768
 but use **classical public-CA ECDSA authentication**, not ML-DSA.
@@ -112,3 +112,22 @@ or claim browser success from the Python results. Browser JavaScript cannot
 independently inspect the negotiated TLS group/signature algorithms.
 
 Assisted-by: Briar
+# Strict-only page/API release — 4 December 2026
+
+At11:35:38GMT, the complete strict API returned **25 PASS,0 FAIL,0 ERROR**
+over verified HTTPS8090. The API response used schema2 and the exact GitHub
+Pages CORS origin. Its earlier ECDSA8091 execution route was removed (POST
+returned403). No server TLS policy or broker authentication/ACL was weakened.
+
+This is server-originated loopback protocol evidence. It does not verify a
+browser version, physical board, external network path, global CheerLights or
+an in-browser emulator. The direct browser/colour tests use strict8090/8891
+and no classical fallback; browser support remains explicitly unverified.
+
+Local release checks:104 Python regression tests and25 JavaScript tests passed,
+including a synthetic strict-WSS colour round trip that changes the preview
+only after exact message delivery. CI and Pages deployment are separately
+recorded by their exact repository workflow runs, not implied by these checks.
+
+See [how to run each test](test-guide.md) and
+[strict browser verification](browser-compatibility.md).

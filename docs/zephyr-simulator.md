@@ -155,7 +155,7 @@ behaviour was not observed, or an unwanted TLS connection was accepted. ERROR
 means no security conclusion. Exit codes:0 all pass,1 behaviour failure,2 error.
 Missing, duplicate or inconsistent result lines also produce an error.
 
-The separate [Python server runner](server-tests.md) has 16 tests, including wrong
+The separate [strict Python protocol runner](server-tests.md) has 25 tests, including wrong
 hostname and untrusted-CA negatives absent from this ten-check simulator matrix.
 Run both when validating a server. Neither is a compliance certificate.
 

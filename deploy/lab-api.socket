@@ -1,0 +1,14 @@
+# Assisted-by: Briar
+[Unit]
+Description=Private Nginx socket for the fixed PQC test API
+
+[Socket]
+ListenStream=/run/pqc-test-api.sock
+SocketUser=pqc-test-api
+SocketGroup=www-data
+SocketMode=0660
+Backlog=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

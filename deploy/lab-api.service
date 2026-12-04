@@ -1,0 +1,35 @@
+# Assisted-by: Briar
+[Unit]
+Description=Fixed PQC lab test API
+Requires=lab-api.socket
+After=network.target
+
+[Service]
+User=pqc-test-api
+Group=pqc-test-api
+WorkingDirectory=/opt/pqc-test-api
+ExecStart=/usr/bin/python3 /opt/pqc-test-api/lab_api.py --config /etc/pqc-test-api/config.json
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+UMask=0077
+TasksMax=24
+MemoryMax=192M
+CPUQuota=50%
+TimeoutStopSec=10
+KillMode=control-group
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Client probes must deliberately exercise both positive and negative profiles.
+# This does not change either server's mandatory PQC policy.
+Environment=OPENSSL_CONF=/etc/ssl/openssl.cnf
