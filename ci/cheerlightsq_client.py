@@ -24,6 +24,9 @@ MBEDTLS = "3deef6a6ef81952c9468419fccd543f9caaebdb6"
 LIBOQS = "d9459ff25b8fd6181189ef3ace0e86f206d64dd8"
 CJSON = "c859b25da02955fef659d658b8f324b5cde87be3"
 JOB = "cheerlightsq-esp32-feasibility"
+KCONFIG_ORIGINAL = "65f97995d2e28ea9917e756956f82f0a2e33840f6a9df930b538cca3815c7c59"
+KCONFIG_TLS13 = "affe0301aaf503e706d1dbf9ef0a6b42f23844358c0821a7a0cdf71d180c967b"
+TLS13_KCONFIG = Path("/work/mbedtls-tls13.Kconfig")
 sys.path.insert(0, str(ROOT))
 import ci_runner
 sys.path.insert(0, str(ROOT / "ci"))
@@ -131,6 +134,42 @@ def prepare():
          "/work/security-crypto"], timeout=120)
     receipt = esp_pqc_security.apply(mbed, Path("/work/security-crypto"))
     Path("/work/security-preparation.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    configure_tls13_only(Path(os.environ["IDF_PATH"]), dep, TLS13_KCONFIG)
+
+
+def tls13_kconfig(source):
+    """Honor TLS1.2=n by removing only IDF6.0.3's unconditional select.
+
+    Keep the default and every other SDK option unchanged. Require both exact
+    input and output identities; this is not a general Kconfig rewrite.
+    """
+    if hashlib.sha256(source).hexdigest() != KCONFIG_ORIGINAL:
+        raise RuntimeError("Unexpected pinned SDK TLS Kconfig")
+    fixed = source.replace(b"        select MBEDTLS_SSL_PROTO_TLS1_2\n", b"")
+    if hashlib.sha256(fixed).hexdigest() != KCONFIG_TLS13:
+        raise RuntimeError("Unexpected TLS1.3-only Kconfig transformation")
+    return fixed
+
+
+def configure_tls13_only(sdk, dep, output):
+    fixed = tls13_kconfig((sdk / "components/mbedtls/Kconfig").read_bytes())
+    wrapper = dep / "components/mbedtls/Kconfig"
+    original = wrapper.read_bytes()
+    include = b'source "$IDF_PATH/components/mbedtls/Kconfig"'
+    if original.count(include) != 1:
+        raise RuntimeError("Unexpected PQC Kconfig include")
+    output.write_bytes(fixed)
+    wrapper.write_bytes(original.replace(include, b'source "/work/mbedtls-tls13.Kconfig"'))
+
+
+def verify_tls13_kconfig(dep):
+    original = subprocess.check_output(["git", "-C", str(dep), "show",
+                                        PQC + ":components/mbedtls/Kconfig"], timeout=20)
+    expected = original.replace(b'source "$IDF_PATH/components/mbedtls/Kconfig"',
+                                b'source "/work/mbedtls-tls13.Kconfig"')
+    if ((dep / "components/mbedtls/Kconfig").read_bytes() != expected or
+            hashlib.sha256(TLS13_KCONFIG.read_bytes()).hexdigest() != KCONFIG_TLS13):
+        raise RuntimeError("Modified TLS1.3-only Kconfig adapter")
 
 
 def verify_dependencies(*, secured=False):
@@ -142,8 +181,13 @@ def verify_dependencies(*, secured=False):
         if secured and expected == MBEDTLS:
             esp_pqc_security.verify(path)
             continue
-        if subprocess.check_output(["git", "-C", str(path), "status", "--porcelain",
-                                    "--untracked-files=no", "--ignore-submodules=all"], timeout=20):
+        status = subprocess.check_output(["git", "-C", str(path), "status", "--porcelain",
+                                          "--untracked-files=no", "--ignore-submodules=all"], timeout=20)
+        if secured and expected == PQC:
+            verify_tls13_kconfig(dep)
+            if status != b" M components/mbedtls/Kconfig\n":
+                raise RuntimeError("Unexpected PQC source changes outside Kconfig adapter")
+        elif status:
             raise RuntimeError("Cryptographic dependency has modified tracked source")
 
 
@@ -193,12 +237,15 @@ def compile_client():
                 "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")
     if any(line not in config.splitlines() for line in required):
         raise RuntimeError("Built configuration lacks strict PQC support")
+    if "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in config.splitlines():
+        raise RuntimeError("Built configuration still enables TLS1.2")
     report = {"kind": "compile-only-feasibility", "target": "esp32", "flash_bytes": 4194304,
               "source_commit": Path("/work/source-head.txt").read_text().strip(),
               "sdk_commit": IDF, "esp_pqc_commit": PQC, "mbedtls_commit": MBEDTLS,
               "liboqs_commit": LIBOQS, "container": IMAGE,
               "cjson_commit": CJSON,
               "sdkconfig_sha256": hashlib.sha256(config.encode()).hexdigest(),
+              "tls13_kconfig_sha256": KCONFIG_TLS13,
               "parts": check_layout(build), "distribution_eligible": False,
               "security_preparation": json.loads(Path("/work/security-preparation.json").read_text()),
               "security_gate": "Validate adapted maintenance updates, target and negative controls before distribution",
@@ -238,6 +285,7 @@ def export_candidate(build, config, report):
                    "Selected ML-KEM/ML-DSA reference implementations offer MIT OR Apache-2.0 OR ISC.\n"
                    "DEPENDENCY-NOTICES.zip retains available upstream licence/copyright texts, including SDK and toolchain notices.\n"
                    "It is source-scope notice coverage, not a claim that every bundled source is linked.\n"
+                   "The task's hash-pinned SDK Kconfig adapter removes only the unconditional TLS1.2 select so the explicit TLS1.2=n setting is honored.\n"
                    "No commercial wolfSSL is used. Physical TLS/colour/RAM acceptance is pending.\n")
     for relative in ("docs/algorithms/kem/ml_kem.md", "docs/algorithms/sig/ml_dsa.md"):
         third_party += "\n## Pinned upstream implementation metadata\n\n" + (oqs / relative).read_text()

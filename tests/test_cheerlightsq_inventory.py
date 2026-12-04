@@ -15,6 +15,7 @@ def fixture():
                 "source_head": "a" * 40, "flash_bytes": 4194304, "sdk_version": "ESP-IDF6.0.3",
                 "build_image": "espressif/idf@sha256:" + "b" * 64,
                 "boot_method": "ESP-IDF unsigned development image"}
+    manifest["tls13_kconfig_sha256"] = "d" * 64
     for key in ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "tfpsa_revision",
                 "maintenance_tree", "liboqs_revision", "cjson_revision"):
         manifest[key] = "c" * 40

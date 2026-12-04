@@ -18,6 +18,39 @@ spec.loader.exec_module(builder)
 
 
 class ClientBuilderTests(unittest.TestCase):
+    def test_tls13_kconfig_adapter_is_exact_and_keeps_other_options(self):
+        source = b'menu "TLS"\n        select MBEDTLS_SSL_PROTO_TLS1_2\n    default y\n'
+        fixed = b'menu "TLS"\n    default y\n'
+        with mock.patch.object(builder, 'KCONFIG_ORIGINAL', builder.hashlib.sha256(source).hexdigest()), \
+                mock.patch.object(builder, 'KCONFIG_TLS13', builder.hashlib.sha256(fixed).hexdigest()):
+            self.assertEqual(builder.tls13_kconfig(source), fixed)
+            with self.assertRaisesRegex(RuntimeError, 'pinned SDK'):
+                builder.tls13_kconfig(source + b'changed')
+        with self.assertRaisesRegex(RuntimeError, 'pinned SDK'):
+            builder.tls13_kconfig(source)
+
+    def test_tls13_adapter_verification_rejects_modified_wrapper_or_generated_input(self):
+        original = b'source "$IDF_PATH/components/mbedtls/Kconfig"\n'
+        fixed = b'source "/work/mbedtls-tls13.Kconfig"\n'
+        with tempfile.TemporaryDirectory() as temporary:
+            dep = Path(temporary)
+            wrapper = dep / 'components/mbedtls/Kconfig'
+            wrapper.parent.mkdir(parents=True)
+            wrapper.write_bytes(fixed)
+            generated = dep / 'generated.Kconfig'
+            generated.write_bytes(b'fixed content')
+            with mock.patch.object(builder, 'TLS13_KCONFIG', generated), \
+                    mock.patch.object(builder, 'KCONFIG_TLS13', builder.hashlib.sha256(b'fixed content').hexdigest()), \
+                    mock.patch.object(builder.subprocess, 'check_output', return_value=original):
+                builder.verify_tls13_kconfig(dep)
+                wrapper.write_bytes(fixed + b'changed')
+                with self.assertRaisesRegex(RuntimeError, 'Modified'):
+                    builder.verify_tls13_kconfig(dep)
+                wrapper.write_bytes(fixed)
+                generated.write_bytes(b'changed')
+                with self.assertRaisesRegex(RuntimeError, 'Modified'):
+                    builder.verify_tls13_kconfig(dep)
+
     def test_embedded_trust_changes_trigger_client_rebuild(self):
         workflow = (ROOT / ".github/workflows/cheerlightsq-client.yml").read_text()
         paths_line = next(line for line in workflow.splitlines()

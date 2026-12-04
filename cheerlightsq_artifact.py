@@ -127,7 +127,8 @@ def assemble(build, config, report, notices, *, now=None):
         raise ValueError("Unaccepted build or maintained source identity")
     for key, value in (("sdk_commit", pins.IDF), ("esp_pqc_commit", pins.PQC),
                        ("mbedtls_commit", pins.MBEDTLS), ("liboqs_commit", pins.LIBOQS),
-                       ("cjson_commit", pins.CJSON), ("container", pins.IMAGE)):
+                       ("cjson_commit", pins.CJSON), ("container", pins.IMAGE),
+                       ("tls13_kconfig_sha256", pins.KCONFIG_TLS13)):
         if report.get(key) != value:
             raise ValueError("Unexpected pinned build input: " + key)
     head = report.get("source_commit", "")
@@ -161,6 +162,7 @@ def assemble(build, config, report, notices, *, now=None):
                 "tfpsa_revision": pins.esp_pqc_security.CRYPTO_FIXED,
                 "maintenance_tree": pins.esp_pqc_security.FIXED_TREE, "liboqs_revision": pins.LIBOQS,
                 "cjson_revision": pins.CJSON, "hardware_tested": False, "pqc_tls": False,
+                "tls13_kconfig_sha256": pins.KCONFIG_TLS13,
                 "distribution_eligible": False, "experimental_candidate": True,
                 "sha256": {name: inventory.digest(raw) for name, raw in files.items()}}
     files.update(inventory.make_documents(manifest, now))
@@ -205,7 +207,8 @@ def read_archive(raw, target, head):
                 "mbedtls_revision": pins.esp_pqc_security.MBED_FIXED,
                 "tfpsa_revision": pins.esp_pqc_security.CRYPTO_FIXED,
                 "maintenance_tree": pins.esp_pqc_security.FIXED_TREE,
-                "liboqs_revision": pins.LIBOQS, "cjson_revision": pins.CJSON, "build_image": pins.IMAGE}
+                "liboqs_revision": pins.LIBOQS, "cjson_revision": pins.CJSON, "build_image": pins.IMAGE,
+                "tls13_kconfig_sha256": pins.KCONFIG_TLS13}
     if any(manifest.get(key) != value for key, value in expected.items()):
         raise ValueError("ESP-IDF artifact identity mismatch")
     hashed = required - set(inventory.INVENTORIES) - {"manifest.json", "SHA256SUMS"}
@@ -224,3 +227,28 @@ def read_archive(raw, target, head):
     files["build-manifest.json"] = files.pop("manifest.json")
     files["evidence.zip"] = raw
     return files, manifest["flash_bytes"]
+
+
+def stage_distribution(raw, destination, target, head):
+    """Stage an already-cleared archive in the Actions upload directory shape.
+
+    This does not grant clearance, upload files or modify the input archive.
+    Upload destination/ as a directory, retaining its cheerlightsq/ child, not
+    the candidate ZIP as a file inside another ZIP. Never overwrite a checkout
+    or an existing staging directory. Validate everything before any write.
+    """
+    read_archive(raw, target, head)
+    destination = Path(destination).absolute()
+    if destination.parent != destination.parent.resolve(strict=True):
+        raise ValueError("Symlink in distribution staging path")
+    destination.mkdir(mode=0o700, exist_ok=False)
+    profile = destination / "cheerlightsq"
+    profile.mkdir(mode=0o700)
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        # read_archive already checked the complete exact member allowlist,
+        # symlinks, hashes, source identity, configuration and flash layout.
+        for member in sorted(archive.namelist()):
+            name = member.removeprefix("cheerlightsq/")
+            with (profile / name).open("xb") as output:
+                output.write(archive.read(member))
+    return destination

@@ -62,6 +62,7 @@ class CheerLightsArtifactTests(unittest.TestCase):
                   "security_preparation": {"tree": pins.esp_pqc_security.FIXED_TREE}, "source_commit": "a" * 40,
                   "sdk_commit": pins.IDF, "esp_pqc_commit": pins.PQC, "mbedtls_commit": pins.MBEDTLS,
                   "liboqs_commit": pins.LIBOQS, "cjson_commit": pins.CJSON, "container": pins.IMAGE,
+                  "tls13_kconfig_sha256": pins.KCONFIG_TLS13,
                   "sdkconfig_sha256": inventory.digest(config)}
         report["parts"] = [{"file": relative, "offset": offset, "bytes": (build / relative).stat().st_size,
                             "sha256": inventory.digest((build / relative).read_bytes())}
@@ -176,6 +177,55 @@ class CheerLightsArtifactTests(unittest.TestCase):
                 artifact.collect_notices({"../escape": dep})
             with self.assertRaises(ValueError):
                 artifact.collect_notices({"Empty": root / "missing"})
+
+    def test_actions_staging_preserves_exact_profile_directory_without_nested_candidate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            build = root / 'build'
+            build.mkdir()
+            config, report, notices = self.fixture(build)
+            raw, _ = artifact.assemble(build, config, report, notices)
+            cleared_fixture = self.published_fixture(raw)
+            destination = root / 'upload'
+            self.assertEqual(artifact.stage_distribution(cleared_fixture, destination,
+                                                        self.target, 'a' * 40), destination)
+            stream = io.BytesIO()
+            with zipfile.ZipFile(stream, 'w') as archive:
+                for path in sorted(destination.rglob('*')):
+                    if path.is_file():
+                        archive.write(path, path.relative_to(destination).as_posix())
+            files, size = artifact.read_archive(stream.getvalue(), self.target, 'a' * 40)
+            self.assertEqual(size, 4194304)
+            self.assertEqual(files['firmware.bin'], (build / artifact.OUTPUTS['firmware.bin']).read_bytes())
+            self.assertFalse((destination / 'client-candidate.zip').exists())
+
+    def test_staging_refuses_uncleared_wrong_source_and_existing_paths_before_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            build = root / 'build'
+            build.mkdir()
+            config, report, notices = self.fixture(build)
+            raw, _ = artifact.assemble(build, config, report, notices)
+            destination = root / 'upload'
+            with self.assertRaisesRegex(ValueError, 'clearance'):
+                artifact.stage_distribution(raw, destination, self.target, 'a' * 40)
+            self.assertFalse(destination.exists())
+            cleared_fixture = self.published_fixture(raw)
+            with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+                artifact.stage_distribution(cleared_fixture, destination, self.target, 'b' * 40)
+            self.assertFalse(destination.exists())
+            destination.mkdir()
+            sentinel = destination / 'unrelated.txt'
+            sentinel.write_bytes(b'preserve')
+            with self.assertRaises(FileExistsError):
+                artifact.stage_distribution(cleared_fixture, destination, self.target, 'a' * 40)
+            self.assertEqual(list(destination.iterdir()), [sentinel])
+            self.assertEqual(sentinel.read_bytes(), b'preserve')
+            linked = root / 'linked'
+            linked.symlink_to(destination, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'Symlink'):
+                artifact.stage_distribution(cleared_fixture, linked / 'nested', self.target, 'a' * 40)
+            self.assertFalse((destination / 'nested').exists())
 
     def test_publisher_refuses_uncleared_candidate(self):
         with tempfile.TemporaryDirectory() as temporary:

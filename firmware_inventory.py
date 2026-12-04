@@ -72,7 +72,7 @@ def build_spec(manifest):
                     for p, (name, offset, limit) in zip(parts, expected))):
             raise ValueError("Invalid image-bound ESP-IDF layout")
         return ("firmware.bin", "sdkconfig",
-                ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "maintenance_tree",
+                ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "maintenance_tree", "tls13_kconfig_sha256",
                  "tfpsa_revision", "liboqs_revision", "cjson_revision", "sdk_version", "build_image", "boot_method", "parts"),
                 [("Application", "pqc-testing", manifest["source_head"], "https://github.com/DynamicDevices/pqc-testing"),
                  ("SDK", "ESP-IDF", manifest["sdk_revision"], "https://github.com/espressif/esp-idf"),

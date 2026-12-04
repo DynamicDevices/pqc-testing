@@ -8,24 +8,37 @@ USB-local RAM-only Wi-Fi setup. Ready to flash does not require prior physical
 colour reception; hardware acceptance remains pending. ESP8266 is unsupported
 by the selected strict-PQC stack, not a classical substitute.
 
-Latest pushed source is `1173b5b`. Export run47446599416 (source559ba09) is
-owned by the quiet readiness heartbeat; do not make unscheduled CI observations.
-Its terminal report and actual dependency notices still gate distribution
-eligibility, expanded `cheerlightsq/` image upload and protected publication.
+Export run47446599416 (source559ba09) FAILED after successful compilation:
+packaging rejected the generated SDK configuration. Decisive log:
+`/tmp/cheerlightsq-export-failed-47446599416.log`. Do not reread that run.
+The pinned SDK's `MBEDTLS_TLS_ENABLED` unconditionally selects TLS1.2,
+overriding the client's explicit TLS1.2=n. Runtime already required TLS1.3
+min/max, but the packaging guard correctly rejected compiled TLS1.2 support.
+
+Concrete correction: a hash-pinned, task-local copy of the SDK TLS Kconfig
+removes only that unconditional select, preserving every other option and
+the default. The vendor wrapper includes that copy; original dependencies
+remain pinned, and integrity validation allows only that exact wrapper change
+and exact generated Kconfig hash. Packaging/compile rejection of TLS1.2 stays.
+The adapter hash is bound into the report, manifest and provenance. Real pinned
+input transformation reproduced SHA256
+`affe0301aaf503e706d1dbf9ef0a6b42f23844358c0821a7a0cdf71d180c967b`.
 
 Independent local browser check passed: the page renders the experimental
 client/serial section, explicitly says ESP8266 unsupported, reports absent
 metadata without a stale fallback, and keeps Wi-Fi setup disabled before
 `CQ_SETUP_READY`. No USB or Wi-Fi inputs used; this is not served-main or
 physical acceptance. Preview serves only `site/` on127.0.0.1:8765, exec
-session57228. The real-browser tab is temporary; the server remains task-owned.
+session20323. Alex's selected festive hero is committed asf557663, uncropped
+above the introduction; AndySC's separate story art is preserved. Preview:
+`/tmp/cheerlightsq-hero-preview.png`. Page tests pass; no served-main claim.
 
 Local signed commit `bb5b6a0`: CA changes now trigger the client
 workflow; regression added to `test_cheerlightsq_client.py`, all15 affected
 tests pass. Briar self-review confirms this only extends the existing trigger
 paths; executor, isolation, freshness and publication controls are unchanged.
-Keep this with the final export change rather than pushing a
-redundant compile while the export run is under heartbeat observation.
+This accompanies the concrete SDK configuration correction, not an unchanged
+rerun of the failed export.
 
 Additional local packaging correction parses the actual ESP-IDF partition
 table at assembly and publication intake, not just its hash/offset. It requires
@@ -37,11 +50,24 @@ matching compile-report SHA256. All167 host tests pass with pinned official
 schemas and no skips. Evidence: `/tmp/cheerlightsq-partition-tests.log`.
 Briar self-review: existing image hashes,
 trusted-source, licence, freshness and device-security gates remain intact.
-This changes packaging only, not the compiled MCU source or accepted native
-TLS proof. Keep local with the final export change; no redundant build/push.
+The earlier native TLS proof is reusable for unchanged native sources. The
+new target configuration needs its own admitted-runner export result.
 
-Next: scheduled terminal observation of run47446599416, inspect its generated
-notice/report evidence, then finish eligible exact-image export, self-review,
+`stage_distribution` now prepares the required expanded Actions artifact
+directory from an already-cleared archive. It first runs the full strict
+archive validator, then writes only its fixed `cheerlightsq/` members into a
+new private directory. It refuses uncleared candidates, wrong source heads,
+existing output directories and symlinked parents. Synthetic tests round-trip
+the staged directory through the real publisher reader. This helper is not
+wired to the build yet and never marks a candidate distribution-eligible.
+Candidate export remains job-local, with no firmware upload.
+
+All172 host tests pass with pinned official schemas, no skips:
+`/tmp/cheerlightsq-tls13-tests.log`. Briar self-review checked strict rejection,
+exact adapter integrity and provenance binding; not independent review.
+Next: push the corrected source, perform one bounded startup validation on
+admitted runner139, then hand the new export to the quiet heartbeat. On success
+inspect its actual notice/report evidence, finish eligible export, self-review,
 required CI/protected merge and trusted-current-main Pages verification.
 Earlier experimental history below is not the current delivery state.
 
