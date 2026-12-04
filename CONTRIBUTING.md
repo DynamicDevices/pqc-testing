@@ -1,5 +1,9 @@
 # Contributing
 
+Start with the [repository map](docs/repository-map.md) for entry points,
+offline validation, schema checks and download regeneration. The
+[documentation index](docs/README.md) lists user-facing setup/test guides.
+
 Keep changes focused and retain failing/negative controls. Run
 `python3 -m unittest discover -s tests -v` and `python3 -m compileall -q .`
 in a source-only checkout. For cryptographic changes, also run the affected
