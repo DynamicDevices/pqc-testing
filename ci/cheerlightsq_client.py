@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Compile-only feasibility gate on the admitted runner; never publish firmware.
+
+Espressif's pinned PQC fork needs security-update reconciliation before any
+network/device acceptance or downloadable image. This job emits a report only.
+Assisted-by: Briar
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE = "espressif/idf@sha256:01ab23e20744721378d1dd9d0fff4fe15e2edd8bd5cdaf02d24597f4ade05a1e"
+IDF = "76f5dedd9950a3012fee8fb7d5586df21fc67802"
+PQC = "37953195672cbc7502b06fc845fc9219627f31fd"
+MBEDTLS = "3deef6a6ef81952c9468419fccd543f9caaebdb6"
+LIBOQS = "d9459ff25b8fd6181189ef3ace0e86f206d64dd8"
+CJSON = "c859b25da02955fef659d658b8f324b5cde87be3"
+JOB = "cheerlightsq-esp32-feasibility"
+sys.path.insert(0, str(ROOT))
+import ci_runner
+
+
+def run(args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def git_head(path):
+    return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"],
+                                   text=True, timeout=20).strip()
+
+
+def guard():
+    if (os.environ.get("GITHUB_ACTIONS") != "true" or
+            os.environ.get("GITHUB_REPOSITORY") != "DynamicDevices/pqc-testing" or
+            os.environ.get("RUNNER_NAME") != "dd-esl-proxmox" or
+            os.getuid() == 0 or platform.machine() != "x86_64"):
+        raise RuntimeError("Firmware builds require the admitted non-root DD runner")
+
+
+def work_path():
+    run_id, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    if not run_id.isdigit() or not attempt.isdigit():
+        raise RuntimeError("Missing exact job identity")
+    base = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    return base / f"cheerlightsq-{run_id}-{attempt}"
+
+
+def docker(work, phase):
+    name = work.name + "-" + phase
+    seconds = 600 if phase == "prepare" else 1500
+    network = "bridge" if phase == "prepare" else "none"
+    try:
+        run(["docker", "run", "--rm", "--init", "--read-only", "--name", name,
+             "--cap-drop=ALL", "--security-opt=no-new-privileges",
+             "--user", f"{os.getuid()}:{os.getgid()}", "--network=" + network,
+             "--tmpfs", "/tmp:rw,nosuid,nodev", "--mount", f"type=bind,source={work},target=/work",
+             "--workdir", "/work", "--env", "HOME=/work/.home",
+             "--env", "CCACHE_DIR=/work/.ccache", "--env", "IDF_COMPONENT_MANAGER=0",
+             "--env", "PQC_COMPONENT_DIR=/work/esp-pqc",
+             "--env", "CJSON_SOURCE_DIR=/work/cjson",
+             IMAGE, "timeout", "--signal=TERM", "--kill-after=20s", str(seconds) + "s",
+             "python3", "/work/pqc-testing/ci/cheerlightsq_client.py", phase], timeout=seconds + 40)
+    finally:
+        subprocess.run(["docker", "stop", "--time", "15", name], capture_output=True, timeout=30)
+
+
+def host_build():
+    guard()
+    ci_runner.main(JOB)
+    if not shutil.which("docker"):
+        raise RuntimeError("Existing Docker engine required; no host installation")
+    work = work_path()
+    work.mkdir(mode=0o700)
+    (work / ".home").mkdir(mode=0o700)
+    # Exact ownership marker is required before disposable build cleanup.
+    (work / "owner.json").write_text(json.dumps({"job": JOB, "run": os.environ["GITHUB_RUN_ID"],
+                                               "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}))
+    source = work / "pqc-testing"
+    source.mkdir()
+    archive = subprocess.Popen(["git", "archive", "HEAD"], cwd=ROOT, stdout=subprocess.PIPE)
+    try:
+        run(["tar", "-x", "-C", str(source)], stdin=archive.stdout, timeout=30)
+    finally:
+        archive.stdout.close()
+    if archive.wait(timeout=15):
+        raise RuntimeError("Tracked source export failed")
+    (work / "source-head.txt").write_text(git_head(ROOT) + "\n")
+    run(["docker", "pull", IMAGE], timeout=600)
+    docker(work, "prepare")
+    docker(work, "compile")
+    # DO NOT copy/upload binaries while the upstream security gate is unresolved.
+    output = ROOT / "build-cheerlightsq-report"
+    output.mkdir(exist_ok=True)
+    shutil.copyfile(work / "feasibility.json", output / "feasibility.json")
+
+
+def container_guard():
+    if ROOT != Path("/work/pqc-testing") or os.getuid() == 0:
+        raise RuntimeError("Container phases require the isolated non-root /work mount")
+    if git_head(Path(os.environ["IDF_PATH"])) != IDF:
+        raise RuntimeError("SDK revision differs from pinned image source")
+
+
+def prepare():
+    container_guard()
+    dep = Path("/work/esp-pqc")
+    run(["git", "clone", "--no-checkout", "https://github.com/espressif/esp-pqc.git", str(dep)], timeout=120)
+    run(["git", "-C", str(dep), "checkout", "--detach", PQC], timeout=30)
+    run(["git", "-C", str(dep), "submodule", "update", "--init", "--recursive"], timeout=360)
+    run(["git", "clone", "--no-checkout", "https://github.com/DaveGamble/cJSON.git", "/work/cjson"], timeout=60)
+    run(["git", "-C", "/work/cjson", "checkout", "--detach", CJSON], timeout=30)
+    verify_dependencies()
+
+
+def verify_dependencies():
+    dep = Path("/work/esp-pqc")
+    for path, expected in ((dep, PQC), (dep / "components/mbedtls/mbedtls", MBEDTLS),
+                           (dep / "components/liboqs/liboqs", LIBOQS), (Path("/work/cjson"), CJSON)):
+        if git_head(path) != expected:
+            raise RuntimeError("Unexpected cryptographic dependency revision")
+        if subprocess.check_output(["git", "-C", str(path), "status", "--porcelain",
+                                    "--untracked-files=no"], timeout=20):
+            raise RuntimeError("Cryptographic dependency has modified tracked source")
+
+
+def check_layout(build):
+    args = json.loads((build / "flasher_args.json").read_text())
+    parts = []
+    end = 0
+    for start, relative in sorted(args["flash_files"].items(), key=lambda item: int(item[0], 0)):
+        start = int(start, 0)
+        candidate = build / relative
+        path = candidate.resolve(strict=True)
+        if not path.is_relative_to(build.resolve()) or candidate.is_symlink():
+            raise RuntimeError("Flash file outside exact build")
+        size = path.stat().st_size
+        if not size or start < end or start + size > 4194304:
+            raise RuntimeError("Overlapping, empty or out-of-flash image")
+        parts.append({"offset": start, "file": relative, "bytes": size,
+                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+        end = start + size
+    if [part["offset"] for part in parts] != [0x1000, 0x8000, 0x10000]:
+        raise RuntimeError("Unexpected ESP32 boot/partition/application layout")
+    return parts
+
+
+def compile_client():
+    container_guard()
+    verify_dependencies()
+    app = ROOT / "firmware/cheerlightsq/esp32"
+    build = Path("/work/client-build")
+    run(["idf.py", "-C", str(app), "-B", str(build), "set-target", "esp32", "build"], timeout=1400)
+    config = (app / "sdkconfig").read_text()
+    required = ("CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
+                "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
+                "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
+                "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")
+    if any(line not in config.splitlines() for line in required):
+        raise RuntimeError("Built configuration lacks strict PQC support")
+    report = {"kind": "compile-only-feasibility", "target": "esp32", "flash_bytes": 4194304,
+              "source_commit": Path("/work/source-head.txt").read_text().strip(),
+              "sdk_commit": IDF, "esp_pqc_commit": PQC, "mbedtls_commit": MBEDTLS,
+              "liboqs_commit": LIBOQS, "container": IMAGE,
+              "cjson_commit": CJSON,
+              "sdkconfig_sha256": hashlib.sha256(config.encode()).hexdigest(),
+              "parts": check_layout(build), "distribution_eligible": False,
+              "security_gate": "Reconcile bundled Mbed TLS4.1.1 with upstream security fixes",
+              "physical_execution": False, "pqc_tls_interop": False,
+              "peak_runtime_memory_measured": False, "received_colour": False}
+    Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
+def cleanup():
+    guard()
+    ci_runner.main(JOB)
+    work = work_path()
+    if not work.exists():
+        return
+    if work.is_symlink():
+        raise RuntimeError("Refuse symlink cleanup target")
+    owner = json.loads((work / "owner.json").read_text())
+    if owner != {"job": JOB, "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}:
+        raise RuntimeError("Build ownership mismatch")
+    for phase in ("prepare", "compile"):
+        subprocess.run(["docker", "stop", "--time", "15", work.name + "-" + phase],
+                       capture_output=True, timeout=30)
+    shutil.rmtree(work)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase", choices=("build", "prepare", "compile", "cleanup"))
+    phase = parser.parse_args().phase
+    {"build": host_build, "prepare": prepare, "compile": compile_client, "cleanup": cleanup}[phase]()

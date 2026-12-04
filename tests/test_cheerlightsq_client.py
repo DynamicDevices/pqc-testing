@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: MIT
+"""Builder guard/layout tests, not MCU builds. Assisted-by: Briar."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("cheerlightsq_client", ROOT / "ci/cheerlightsq_client.py")
+builder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(builder)
+
+
+class ClientBuilderTests(unittest.TestCase):
+    def test_refuses_workstation_build(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "admitted"):
+                builder.host_build()
+            with self.assertRaisesRegex(RuntimeError, "admitted"):
+                builder.cleanup()
+
+    def test_container_phase_refuses_workstation(self):
+        with self.assertRaisesRegex(RuntimeError, "isolated"):
+            builder.prepare()
+        with self.assertRaisesRegex(RuntimeError, "isolated"):
+            builder.compile_client()
+
+    def test_workspace_requires_numeric_run_identity(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.dict(os.environ, {"RUNNER_TEMP": temporary,
+                                             "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "2"}):
+                self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2")
+                for bad in ("", "../123", "12/3", "123-2"):
+                    with mock.patch.dict(os.environ, {"GITHUB_RUN_ID": bad}):
+                        with self.assertRaisesRegex(RuntimeError, "identity"):
+                            builder.work_path()
+
+    def layout(self, root, entries=None):
+        entries = entries or {"0x1000": "boot.bin", "0x8000": "partitions.bin", "0x10000": "app.bin"}
+        for name in ("boot.bin", "partitions.bin", "app.bin"):
+            (root / name).write_bytes(b"nonempty-test-image")
+        (root / "flasher_args.json").write_text(json.dumps({"flash_files": entries}))
+
+    def test_complete_layout_hashes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.layout(root)
+            parts = builder.check_layout(root)
+            self.assertEqual([p["offset"] for p in parts], [4096, 32768, 65536])
+            self.assertTrue(all(len(p["sha256"]) == 64 for p in parts))
+
+    def test_rejects_empty_overlapping_oversized_and_missing_parts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.layout(root)
+            (root / "app.bin").write_bytes(b"")
+            with self.assertRaisesRegex(RuntimeError, "empty"):
+                builder.check_layout(root)
+            self.layout(root)
+            with (root / "boot.bin").open("r+b") as image:
+                image.truncate(0x8000)
+            with self.assertRaisesRegex(RuntimeError, "Overlapping"):
+                builder.check_layout(root)
+            self.layout(root)
+            with (root / "app.bin").open("r+b") as image:
+                image.truncate(4194304)
+            with self.assertRaisesRegex(RuntimeError, "out-of-flash"):
+                builder.check_layout(root)
+            self.layout(root, {"0x1000": "boot.bin"})
+            with self.assertRaisesRegex(RuntimeError, "layout"):
+                builder.check_layout(root)
+
+    def test_rejects_external_or_symlink_images(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            build = root / "build"
+            build.mkdir()
+            self.layout(build, {"0x1000": "../outside.bin"})
+            (root / "outside.bin").write_bytes(b"external")
+            with self.assertRaisesRegex(RuntimeError, "outside"):
+                builder.check_layout(build)
+            self.layout(build)
+            (build / "boot.bin").unlink()
+            (build / "boot.bin").symlink_to(build / "app.bin")
+            with self.assertRaisesRegex(RuntimeError, "outside"):
+                builder.check_layout(build)
+
+    def test_source_has_no_classical_or_identity_bypass(self):
+        source = (ROOT / "firmware/cheerlightsq/esp32/main/client.c").read_text()
+        self.assertIn("MBEDTLS_SSL_VERIFY_REQUIRED", source)
+        self.assertNotIn("MBEDTLS_SSL_VERIFY_NONE", source)
+        self.assertIn("mbedtls_ssl_set_hostname(&ssl, HOST)", source)
+        self.assertIn("profile.allowed_pks = MBEDTLS_X509_ID_FLAG(MBEDTLS_PK_SIGALG_MLDSA65)", source)
+        self.assertIn("esp_wifi_set_storage(WIFI_STORAGE_RAM)", source)
+        self.assertNotIn("nvs_flash_erase", source)
+        self.assertNotIn("nvs_set_", source)
+        self.assertNotIn("gpio_set_level", source)
+        config = (ROOT / "firmware/cheerlightsq/esp32/sdkconfig.defaults").read_text()
+        self.assertIn("CONFIG_ESP_COREDUMP_ENABLE_TO_NONE=y", config)
+        self.assertIn("CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=n", config)
+
+    def test_cleanup_needs_matching_owner_before_deletion(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "owner.json").write_text(json.dumps({"job": "another job"}))
+            with mock.patch.object(builder, "guard"), mock.patch.object(builder.ci_runner, "main"), \
+                    mock.patch.object(builder, "work_path", return_value=root), \
+                    mock.patch.dict(os.environ, {"GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "2"}):
+                with self.assertRaisesRegex(RuntimeError, "ownership"):
+                    builder.cleanup()
+                self.assertTrue(root.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

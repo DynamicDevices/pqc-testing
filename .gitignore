@@ -16,3 +16,5 @@ results.json
 .deps/
 firmware/esp8266/sdkconfig
 firmware/esp8266/components/wolfssl/upstream
+firmware/cheerlightsq/esp32/sdkconfig
+firmware/cheerlightsq/esp32/sdkconfig.old

@@ -1,0 +1,160 @@
+# CheerLightsQ embedded clients — development
+
+Alex requested an ESP32-WROOM-32 client that can be programmed from the
+CheerLightsQ page, connects to the shared broker and prints received colours
+on serial (no onboard LED), plus an ESP8266 image.
+
+## Acceptance, in order
+
+1. Establish strict embedded TLS feasibility: TLS 1.3, X25519MLKEM768,
+   ML-DSA-65 server/chain authentication and CA/hostname validation. Measure
+   actual target memory; retain classical/wrong-name/untrusted-CA rejection.
+2. Subscribe to `cheerlights` using the existing deliberately public demo
+   identity over direct MQTTS 8890. Accept only the documented bounded UTF-8
+   colour names and print them on serial at 115200 baud. Reconnect safely;
+   malformed messages and connection errors are not passes.
+3. Offer distribution-eligible ESP32 and ESP8266 client images from the
+   CheerLightsQ page, with verified complete flash layouts, image-bound
+   inventories/evidence and USB-serial Wi-Fi setup. Preserve existing baseline
+   and signature-test images. No firmware baked with Wi-Fi credentials.
+4. Verify the served installer, then observe an actual colour received on
+   the designated ESP32 with the exact image hash recorded. Building,
+   transferring an image or a native-host test is not physical acceptance.
+
+Proposed setup default: Wi-Fi credentials and initial time supplied locally
+over USB, held in runtime memory only. Power cycling requires setup again;
+credential persistence needs an explicit user choice rather than silent NVS
+storage. No secret values in chat, logs, images, CI or public evidence.
+
+## Current state
+
+Implementation started from main `400e7d6c5dda1e24886430c7db9260a3285dd6f8`.
+Current step: Alex selected official Espressif `esp-pqc` after confirming no
+commercial wolfSSL licence. The wolfSSL host proof below remains a separate
+earlier interoperability experiment; it does not prove the new Mbed TLS stack.
+An ESP32 source candidate and isolated compile-only workflow are prepared.
+No MCU cross-build, client page publication or device test has taken place yet.
+
+Selected dependency candidates: `esp-pqc`
+`37953195672cbc7502b06fc845fc9219627f31fd`; its bundled Mbed TLS
+`3deef6a6ef81952c9468419fccd543f9caaebdb6` and liboqs
+`d9459ff25b8fd6181189ef3ace0e86f206d64dd8`; ESP-IDF6.0.3
+`76f5dedd9950a3012fee8fb7d5586df21fc67802`; cJSON1.7.19
+`c859b25da02955fef659d658b8f324b5cde87be3`. Compiler container is the
+linux/amd64 `espressif/idf:v6.0.3` digest
+`sha256:01ab23e20744721378d1dd9d0fff4fe15e2edd8bd5cdaf02d24597f4ade05a1e`.
+These are source pins, not proof of final suitability or distribution clearance.
+
+The upstream PQC fork reports Mbed TLS4.1.1 and predates the November2026
+security fixes. Official Mbed TLS4.1.2 is commit
+`8808d31cdffb1a2c82645a531a96a0f26dd3e8c3`. A read-only merge-tree experiment
+found OID and vendored/submodule-layout conflicts; there is no clean automatic
+security upgrade. Resolve applicable upstream fixes before network/device
+acceptance or downloadable firmware. The new job deliberately exports only a
+compile/layout report with `distribution_eligible=false`, not firmware images.
+
+ESP32 source: runtime-only UART Wi-Fi/time setup, strict TLS1.3 group and
+signature allowlists plus ML-DSA-65-only X.509 profile, exact-topic QoS0 MQTT,
+serial colour output, keepalive, bounded socket waits, memory diagnostics and
+capped reconnection backoff. No LED code or full-chip/NVS erase. ESP8266 has no
+support in the selected Espressif stack and remains explicitly unavailable.
+Page setup integration, inventories and physical proof remain outstanding.
+
+Current source checks:144 Python tests completed with one pre-existing official
+schema test skipped (`PQC_SCHEMA_DIR` unset); all37 JavaScript tests passed.
+The14 new native tests cover protocol handling, runner/workspace guards and
+image layouts. Repository-local Briar self-review caught and corrected a
+missing C standard header, ineffective symlink check, a test fixture missing
+run identity, and ESP-IDF6's removal of the old built-in JSON component (now
+using explicitly pinned cJSON). This is not independent review, a successful
+target compile or final delivery review.
+
+New local sources (not committed/published):
+
+- `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,
+  SUBSCRIBE, framing, acknowledgement and exact-topic/colour validation.
+  Rejects retained/QoS>0/duplicate PUBLISH messages and malformed colours.
+- `tests/test_cheerlightsq_protocol.py`: six native tests covering fragments,
+  coalesced packets, bounds, acknowledgements and exact public credentials.
+- `ci/cheerlightsq_host.c`: bounded native-host interoperability fixture,
+  compiled only against an ML-DSA-65-only/no-classical-auth library. Uses the
+  pinned public lab CA, hostname validation and only X25519MLKEM768.
+
+Observed on 4 December2026:
+
+- Native host: TLSv1.3, X25519MLKEM768; ML-DSA-65-only build; peer verified.
+  Broker returned successful CONNACK and QoS0 SUBACK for `cheerlights`.
+  Fixture does not publish or claim colour receipt.
+- Wrong expected hostname: handshake rejected, wolfSSL error-322.
+- Empty trust store (`-` CA argument, verification still enabled): handshake
+  rejected, error-188. Loading the old classical CA fails before handshake;
+  that failure is not counted as a peer trust-negative test.
+- All136 Python tests completed successfully with one existing official-schema
+  test skipped because `PQC_SCHEMA_DIR` was unset; the six new tests all ran.
+  This does not constitute CI, schema, MCU memory or physical acceptance.
+- Local self-review of the three new source files and test: no remaining
+  identified finding. Not independent review or final delivery review.
+
+Native reproduction, after checking out the exact wolfSSL pin below:
+
+```sh
+cd .deps/wolfssl
+./autogen.sh
+./configure --disable-shared --enable-static --disable-examples \
+  --disable-crypttests --disable-benchmark --enable-tls13 \
+  --enable-mlkem=768,make,dec --enable-mldsa=65,verify-only \
+  --enable-curve25519 --enable-sha3 --enable-shake128 --enable-shake256 \
+  --disable-rsa --disable-ecc --disable-dh --disable-oldtls \
+  CFLAGS='-Os -Wno-error=unused-function -DWOLFSSL_MLDSA_VERIFY_SMALL_MEM -DWOLFSSL_MLKEM_SMALL_MEMORY'
+make -j4
+cd ../..
+cc -std=c99 -Wall -Wextra -Werror -I .deps/wolfssl \
+  ci/cheerlightsq_host.c firmware/cheerlightsq/protocol.c \
+  .deps/wolfssl/src/.libs/libwolfssl.a -lpthread -lm -o /tmp/cheerlightsq-host
+timeout 35 /tmp/cheerlightsq-host site/cheerlights/lab-ca.pem
+# The following must fail at the TLS handshake, with the errors above:
+timeout 35 /tmp/cheerlightsq-host site/cheerlights/lab-ca.pem wrong-name.invalid
+timeout 35 /tmp/cheerlightsq-host -
+```
+
+Initial configuration `--enable-mlkem=768` enabled no ML-KEM operations;
+corrected to `768,make,dec`. This pin leaves two unused static TLS helpers when
+ECC is disabled; the native experiment keeps those warnings visible rather
+than treating unused-function warnings as errors. No verification bypass or
+library-source patch was used. This native configuration is not a validated
+MCU configuration.
+
+## Superseded wolfSSL distribution question
+
+The pinned wolfSSL `LICENSING` supplies GPLv3 for this use; the narrow GPLv2
+exception list does not include this firmware. A commercial option is offered.
+Original MIT project contributions can remain MIT, but that does not make the
+linked wolfSSL firmware MIT-only or settle corresponding-source obligations.
+
+ESP-IDF5.4.3 pins `components/esp_wifi/lib` to
+`eda58fb15f0cdd4cb8bac2b46ea97b31f0ef0316`. Its `README.rst` explicitly says
+these are binary Wi-Fi libraries under Apache2.0; `esp32/` contains `.a`
+archives, not their preferred source. Apache2.0 itself is not the incompatibility
+claim: complete corresponding source/system-library exception coverage for a
+combined GPLv3 image has not been established. No commercial licence is assumed.
+
+Alex answered that Dynamic Devices has no commercial wolfSSL licence and then
+selected the official Espressif `esp-pqc` route. Do not reopen this question or
+require a commercial licence for the new Apache/MIT stack. Check its actual
+transitive notices/corresponding sources and security status before publication.
+Do not publish an image merely because compilation or host TLS succeeds.
+
+The existing ESP8266 probe targets HTTPS8091 with hybrid key exchange and
+classical certificate authentication. It is not a strict-PQC CheerLights client
+and its image is not distribution-eligible. Do not silently downgrade the new
+client to that profile. Memory and SDK/wolfSSL redistribution obligations are
+open gates, especially on ESP8266.
+
+Proposed reusable inputs: ESP-IDF5.4.3 commit
+`ea1c174c1cbb7348bd8ba0ff1eb306246938dd80` for ESP32; existing pinned
+ESP8266 RTOS SDK `89a3f254b63819035f65d9c5dcdae8864f1a6a8a`; wolfSSL
+`3c5eead44904df64e6a5a1f4ebdce377d35a849a`. Firmware cross-builds run only
+on the admitted DD runner139/group1. Host-library interoperability checks do
+not establish MCU feasibility. No live-server administration or ACL changes.
+
+Assisted-by: Briar
