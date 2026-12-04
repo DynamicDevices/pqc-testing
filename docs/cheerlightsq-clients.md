@@ -65,8 +65,12 @@ Candidate export remains job-local, with no firmware upload.
 All172 host tests pass with pinned official schemas, no skips:
 `/tmp/cheerlightsq-tls13-tests.log`. Briar self-review checked strict rejection,
 exact adapter integrity and provenance binding; not independent review.
-Next: push the corrected source, perform one bounded startup validation on
-admitted runner139, then hand the new export to the quiet heartbeat. On success
+Corrected source pushed: `2368aaef4568459ba335e8b920ee861e90df15d5`.
+New export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47450484295.
+Immediate bounded startup checks found it queued and unassigned; actual
+runner/compile startup is not yet validated. The readiness heartbeat now names
+this exact run/source and must check admitted runner139/group1 when assigned.
+No duplicate dispatch or extra CI reads between scheduled wakes. On success
 inspect its actual notice/report evidence, finish eligible export, self-review,
 required CI/protected merge and trusted-current-main Pages verification.
 Earlier experimental history below is not the current delivery state.
