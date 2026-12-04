@@ -25,6 +25,19 @@ def encoded(value):
 
 
 def claims(profile):
+    if profile == "cheerlightsq":
+        return {"profile": profile, "evidence_status": "built-not-executed-on-hardware",
+                "hardware_tested": False, "pqc_tls": False, "secure_boot": False,
+                "boot_chain": "ESP ROM loader -> unsigned ESP-IDF bootloader -> factory application",
+                "source_test": "firmware/cheerlightsq/esp32/main/client.c",
+                "test_scope": "Experimental TLS1.3 X25519MLKEM768 and ML-DSA-65 MQTT colour subscriber",
+                "expected_controls": ["valid CA and hostname", "reject wrong hostname", "reject untrusted CA",
+                                      "reject classical negotiation", "subscribe cheerlights", "serial colour reception"],
+                "observed_controls": [],
+                "limits": ["Host interoperability is not physical exact-image acceptance.",
+                           "Target peak RAM/stack and colour reception remain to be measured.",
+                           "No secure boot, OTA, certification, side-channel or fault-resistance claim.",
+                           "RAM-only Wi-Fi setup; public demo broker identity, not private access control."]}
     if profile not in ("baseline", "mldsa44"):
         raise ValueError("Unsupported inventory profile")
     signature = profile == "mldsa44"
@@ -47,23 +60,50 @@ def claims(profile):
     }
 
 
+def build_spec(manifest):
+    if manifest["profile"] == "cheerlightsq":
+        parts = manifest["parts"]
+        expected = (("bootloader.bin", 0x1000, 0x7000), ("partition-table.bin", 0x8000, 0x1000),
+                    ("firmware.bin", 0x10000, 0x300000))
+        if (manifest.get("flash_bytes") != 4194304 or not isinstance(parts, list) or len(parts) != 3 or
+                any(not isinstance(p, dict) or p.get("file") != name or p.get("offset") != offset or
+                    type(p.get("bytes")) is not int or not 0 < p["bytes"] <= limit or
+                    not HEX.fullmatch(p.get("sha256", "")) or manifest["sha256"].get(name) != p["sha256"]
+                    for p, (name, offset, limit) in zip(parts, expected))):
+            raise ValueError("Invalid image-bound ESP-IDF layout")
+        return ("firmware.bin", "sdkconfig",
+                ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "maintenance_tree",
+                 "tfpsa_revision", "liboqs_revision", "cjson_revision", "sdk_version", "build_image", "boot_method", "parts"),
+                [("Application", "pqc-testing", manifest["source_head"], "https://github.com/DynamicDevices/pqc-testing"),
+                 ("SDK", "ESP-IDF", manifest["sdk_revision"], "https://github.com/espressif/esp-idf"),
+                 ("EspPQC", "esp-pqc", manifest["esp_pqc_revision"], "https://github.com/espressif/esp-pqc"),
+                 ("MbedTLS", "Mbed TLS maintained input", manifest["mbedtls_revision"], "https://github.com/Mbed-TLS/mbedtls"),
+                 ("TFPSA", "TF-PSA-Crypto maintained input", manifest["tfpsa_revision"], "https://github.com/Mbed-TLS/TF-PSA-Crypto"),
+                 ("LibOQS", "liboqs", manifest["liboqs_revision"], "https://github.com/open-quantum-safe/liboqs"),
+                 ("CJSON", "cJSON", manifest["cjson_revision"], "https://github.com/DaveGamble/cJSON")])
+    components = [("Application", "pqc-testing", manifest["source_head"], "https://github.com/DynamicDevices/pqc-testing"),
+                  ("Zephyr", "Zephyr", manifest["zephyr_revision"], "https://github.com/zephyrproject-rtos/zephyr"),
+                  ("Espressif", "hal_espressif", manifest["modules"]["hal_espressif"], "https://github.com/zephyrproject-rtos/hal_espressif"),
+                  ("Xtensa", "hal_xtensa", manifest["modules"]["hal_xtensa"], "https://github.com/zephyrproject-rtos/hal_xtensa")]
+    if manifest["profile"] == "mldsa44":
+        components.append(("Dilithium", "Dilithium reference", manifest["reference_revision"], "https://github.com/pq-crystals/dilithium"))
+    return ("zephyr.bin", "zephyr.config",
+            ("zephyr_revision", "reference_revision", "modules", "sdk_version", "build_image", "boot_method", "flash_offset"), components)
+
+
 def make_documents(manifest, now=None):
     """Use build identities, never a scanner's guessed on-device dependencies."""
     now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     head, profile = manifest["source_head"], manifest["profile"]
-    image_hash = manifest["sha256"]["zephyr.bin"]
-    config_hash = manifest["sha256"]["zephyr.config"]
+    image_file, config_file, build_keys, components = build_spec(manifest)
+    image_hash = manifest["sha256"][image_file]
+    config_hash = manifest["sha256"][config_file]
     evidence = claims(profile)
     subject = {"board": manifest["board"], "chip": manifest["chip"], "profile": profile,
                "source_head": head, "image_sha256": image_hash, "config_sha256": config_hash}
+    if profile == "cheerlightsq":
+        subject["layout_sha256"] = digest(encoded(manifest["parts"]))
     name = manifest["board"] + " " + profile
-    components = [("Application", "pqc-testing", head, "https://github.com/DynamicDevices/pqc-testing"),
-                  ("Zephyr", "Zephyr", manifest["zephyr_revision"], "https://github.com/zephyrproject-rtos/zephyr"),
-                  ("Espressif", "hal_espressif", manifest["modules"]["hal_espressif"], "https://github.com/zephyrproject-rtos/hal_espressif"),
-                  ("Xtensa", "hal_xtensa", manifest["modules"]["hal_xtensa"], "https://github.com/zephyrproject-rtos/hal_xtensa")]
-    if profile == "mldsa44":
-        components.append(("Dilithium", "Dilithium reference", manifest["reference_revision"],
-                           "https://github.com/pq-crystals/dilithium"))
     packages = [{"SPDXID": "SPDXRef-Firmware", "name": name, "versionInfo": head,
                  "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
                  "checksums": [{"algorithm": "SHA256", "checksumValue": image_hash}],
@@ -82,7 +122,9 @@ def make_documents(manifest, now=None):
         software.append({"type": "library" if ref != "Application" else "application",
                          "bom-ref": "software:" + ref, "name": label, "version": revision,
                          "externalReferences": [{"type": "vcs", "url": url + "/tree/" + revision}]})
-    for ref, label, version in (("SDK", "Zephyr SDK", manifest["sdk_version"]),
+    for ref, label, version in (("Toolchain", "ESP-IDF toolchain", manifest["sdk_version"]),
+                                ("BuildImage", "Build container", manifest["build_image"])) if profile == "cheerlightsq" else (
+                                ("SDK", "Zephyr SDK", manifest["sdk_version"]),
                                 ("BuildImage", "Build container", manifest["build_image"])):
         packages.append({"SPDXID": "SPDXRef-" + ref, "name": label, "versionInfo": version,
                          "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
@@ -112,7 +154,7 @@ def make_documents(manifest, now=None):
     properties += [{"name": "dd:evidence-status", "value": evidence["evidence_status"]},
                    {"name": "dd:scope", "value": "Reviewed application crypto only; not exhaustive binary or ROM crypto discovery"},
                    {"name": "dd:boot-chain", "value": evidence["boot_chain"]},
-                   {"name": "dd:limits", "value": "Not PQC TLS, secure boot, vulnerability clearance, certification or hardware acceptance"}]
+                   {"name": "dd:limits", "value": "Not PQC TLS acceptance, secure boot, vulnerability clearance, certification or hardware acceptance" if profile == "cheerlightsq" else "Not PQC TLS, secure boot, vulnerability clearance, certification or hardware acceptance"}]
     algorithms = []
     dependencies = [{"ref": "firmware", "dependsOn": [s["bom-ref"] for s in software]}]
     if profile == "mldsa44":
@@ -127,12 +169,25 @@ def make_documents(manifest, now=None):
                                               {"name": "dd:source-evidence", "value": "crypto.cmake; src/main.c; pinned Dilithium reference"}]})
         dependencies += [{"ref": "software:Application", "dependsOn": ["algorithm:mldsa44"]},
                          {"ref": "algorithm:mldsa44", "dependsOn": ["software:Dilithium", "algorithm:shake128", "algorithm:shake256"]}]
+    if profile == "cheerlightsq":
+        for ref, label, primitive, params in (("mlkem768", "ML-KEM-768", "kem", "768"),
+                                             ("x25519", "X25519", "key-agree", "25519"),
+                                             ("mldsa65", "ML-DSA-65", "signature", "65")):
+            algorithms.append({"type": "cryptographic-asset", "bom-ref": "algorithm:" + ref, "name": label,
+                               "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {
+                                   "primitive": primitive, "parameterSetIdentifier": params,
+                                   "executionEnvironment": "software-plain-ram"}},
+                               "properties": [{"name": "dd:evidence-status", "value": "configured; not hardware-observed"}]})
+        dependencies += [{"ref": "software:Application", "dependsOn": ["algorithm:" + ref for ref in ("mlkem768", "x25519", "mldsa65")]}]
+        dependencies += [{"ref": "algorithm:mlkem768", "dependsOn": ["software:LibOQS"]},
+                         {"ref": "algorithm:x25519", "dependsOn": ["software:TFPSA"]},
+                         {"ref": "algorithm:mldsa65", "dependsOn": ["software:LibOQS", "software:MbedTLS"]}]
     cbom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": "urn:uuid:" + str(uuid.uuid4()), "version": 1,
             "metadata": {"timestamp": now, "component": {"type": "firmware", "bom-ref": "firmware", "name": name,
                          "version": head, "hashes": [{"alg": "SHA-256", "content": image_hash}]}, "properties": properties},
             "components": software + algorithms, "dependencies": dependencies}
     provenance = {"schema": 1, "subject": subject, "created": now,
-                  "build": {key: manifest[key] for key in ("zephyr_revision", "reference_revision", "modules", "sdk_version", "build_image", "boot_method", "flash_offset")},
+                  "build": {key: manifest[key] for key in build_keys},
                   "scope": "Build provenance only; compiler/container identity does not attest physical execution",
                   "schema_sources": json.loads(SCHEMA_INDEX.read_text())}
     return {"sbom.spdx.json": encoded(sbom), "cbom.cdx.json": encoded(cbom),
@@ -145,18 +200,23 @@ def validate_documents(files, manifest):
         if manifest.get("hardware_tested", False) or manifest.get("pqc_tls", False):
             raise ValueError("Build manifest overclaims firmware acceptance")
         docs = {name: json.loads(files[name]) for name in INVENTORIES}
+        image_file, config_file, build_keys, _ = build_spec(manifest)
+        if manifest["profile"] == "cheerlightsq" and any(
+                len(files[part["file"]]) != part["bytes"] for part in manifest["parts"]):
+            raise ValueError("ESP-IDF segment length mismatch")
         sbom, cbom = docs["sbom.spdx.json"], docs["cbom.cdx.json"]
         subject = docs["provenance.json"]["subject"]
         expected = {"board": manifest["board"], "chip": manifest["chip"], "profile": manifest["profile"],
-                    "source_head": manifest["source_head"], "image_sha256": manifest["sha256"]["zephyr.bin"],
-                    "config_sha256": manifest["sha256"]["zephyr.config"]}
+                    "source_head": manifest["source_head"], "image_sha256": manifest["sha256"][image_file],
+                    "config_sha256": manifest["sha256"][config_file]}
+        if manifest["profile"] == "cheerlightsq":
+            expected["layout_sha256"] = digest(encoded(manifest["parts"]))
         if subject != expected or docs["claims.json"] != dict(claims(manifest["profile"]), subject=expected):
             raise ValueError("Inventory subject/claims mismatch")
         if not HEX.fullmatch(subject["image_sha256"]) or not HEX.fullmatch(subject["config_sha256"]):
             raise ValueError("Invalid image/config digest")
         build = docs["provenance.json"]["build"]
-        if any(value != manifest[key] for key, value in build.items()) or set(build) != {
-                "zephyr_revision", "reference_revision", "modules", "sdk_version", "build_image", "boot_method", "flash_offset"}:
+        if any(value != manifest[key] for key, value in build.items()) or set(build) != set(build_keys):
             raise ValueError("Inventory build identity mismatch")
         if sbom["spdxVersion"] != "SPDX-2.3" or cbom["specVersion"] != "1.6" or cbom["bomFormat"] != "CycloneDX":
             raise ValueError("Unsupported inventory format")
@@ -167,7 +227,9 @@ def validate_documents(files, manifest):
         for name, value in recorded.items():
             if digest(files[name]) != value or manifest["sha256"].get(name) != value:
                 raise ValueError("SBOM file mismatch")
-        if not {"zephyr.bin", "zephyr.elf", "zephyr.map", "zephyr.config"}.issubset(recorded):
+        required = ({"firmware.bin", "bootloader.bin", "partition-table.bin", "firmware.elf", "firmware.map", "sdkconfig"}
+                    if manifest["profile"] == "cheerlightsq" else {"zephyr.bin", "zephyr.elf", "zephyr.map", "zephyr.config"})
+        if not required.issubset(recorded):
             raise ValueError("Missing SBOM outputs")
         properties = {p["name"]: p["value"] for p in cbom["metadata"]["properties"]}
         if any(properties.get("dd:" + key) != str(value) for key, value in expected.items()):
@@ -184,7 +246,8 @@ def validate_documents(files, manifest):
         spdx_refs = [sbom["SPDXID"]] + [p["SPDXID"] for p in sbom["packages"] + sbom["files"]]
         if len(set(spdx_refs)) != len(spdx_refs) or any(r["spdxElementId"] not in spdx_refs or r["relatedSpdxElement"] not in spdx_refs for r in sbom["relationships"]):
             raise ValueError("Invalid SPDX relationship")
-        expected_names = {"ML-DSA-44", "SHAKE128", "SHAKE256"} if manifest["profile"] == "mldsa44" else set()
+        expected_names = ({"ML-KEM-768", "X25519", "ML-DSA-65"} if manifest["profile"] == "cheerlightsq" else
+                          {"ML-DSA-44", "SHAKE128", "SHAKE256"} if manifest["profile"] == "mldsa44" else set())
         if {c["name"] for c in cbom["components"] if c["type"] == "cryptographic-asset"} != expected_names:
             raise ValueError("Unexpected crypto scope")
         expected_docs = {name: json.loads(raw) for name, raw in make_documents(manifest, sbom["creationInfo"]["created"]).items()}

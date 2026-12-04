@@ -236,6 +236,29 @@ IDF image as Zephyr. Reuse accepted native/target compile evidence; the installe
 change itself does not require another firmware cross-build. Retained binaries,
 image-bound notices/inventories and physical acceptance remain outstanding.
 
+Alex explicitly requested publication for his own browser-flash/serial test.
+Publish an experimental ready-to-flash client, not a claim that physical
+acceptance has already happened. Wi-Fi still enters locally over USB only.
+No ESP8266 image is supported by this stack.
+
+`firmware_inventory.py` now supports a distinct CheerLightsQ ESP-IDF profile:
+ESP-IDF/esp-pqc/Mbed TLS/TF-PSA/liboqs/cJSON sources, maintenance-tree identity,
+sdkconfig hash, all three segment hashes/lengths/offsets and layout digest.
+SPDX output records include ELF/map/config and every flash segment; CycloneDX
+records ML-KEM-768, X25519 and ML-DSA-65 with backend dependencies. Claims remain
+built-not-hardware-executed with no observed controls. Existing Zephyr profiles
+are preserved. All155 Python tests pass with the pinned official schemas at
+`/tmp/cheerlightsq-official-schemas`, no skipped schema tests. Negative tests
+cover segment tampering, missing/oversized/wrong-length parts and changed layout
+or maintenance inputs. Briar self-review checked source identities, preserved
+legacy formats and false acceptance claims. No image is published yet.
+
+Immediate remaining publication work: add an isolated build export that
+retains the exact three-part image plus notices/config/ELF/map and this evidence;
+add strict ESP-IDF archive handling in `firmware_site.py`; then enable the
+CheerLightsQ policy/page/USB setup, required CI/protected merge, current-main
+build and trusted Pages publication. Do not query old successful compile runs.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,
