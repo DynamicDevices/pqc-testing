@@ -259,6 +259,25 @@ add strict ESP-IDF archive handling in `firmware_site.py`; then enable the
 CheerLightsQ policy/page/USB setup, required CI/protected merge, current-main
 build and trusted Pages publication. Do not query old successful compile runs.
 
+Candidate packaging is now implemented in `cheerlightsq_artifact.py`, without
+enabling publication or starting another build. It accepts only the five named
+build outputs, matching compiled sdkconfig and explicit supplied notice files.
+It checks pinned SDK/PQC/crypto/container/maintenance identities, exact source
+revision, strict PQC settings and compile-report segment hashes/lengths/offsets;
+refuses symlink outputs; normalizes only the three known flash filenames; and
+creates self-contained inventories, manifest and checksums. No ambient files
+or credentials are collected. Candidate packaging remains explicitly
+`distribution_eligible=false`, not a licence or hardware acceptance verdict.
+Tests exercise the complete ZIP/inventory bindings, mutated pins/segments/config,
+missing notices and symlink rejection. All158 Python tests pass with pinned
+official schemas and no skips. Briar self-review checked archive allowlisting,
+report/config bindings and unchanged no-publication/no-hardware claims.
+
+Next wire this packager into the isolated runner using explicitly reviewed
+upstream notices, and add strict artifact consumption to `firmware_site.py`.
+Neither new module is called by the existing build/publisher yet; there is no
+new build or public download to inspect. Reuse earlier accepted compile results.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,
