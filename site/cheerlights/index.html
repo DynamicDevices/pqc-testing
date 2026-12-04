@@ -6,6 +6,7 @@
 <title>CheerLights meets Post-Quantum Crypto | Dynamic Devices</title>
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="cheerlights.css">
 <script src="cheerlights.js" defer></script>
+<script type="module" src="../flasher.js"></script>
 </head>
 <body>
 <header><img src="../dynamic-devices.svg" alt="Dynamic Devices"><p>A little colour. A new connection.</p></header>
@@ -24,6 +25,27 @@
 <p>Our friend <a href="https://en.wikipedia.org/wiki/Andy_Stanford-Clark">Andy Stanford-Clark—AndySC</a> had just the sort of challenge we like: could we bring PQC to his CheerLights Christmas-tree idea?</p>
 <p>Andy co-invented MQTT with Arlen Nipper—the messaging technology behind lots of connected maker projects—and is a former IBM UK &amp; Ireland CTO. His connected-mousetrap experiments are a reminder that the internet of things can be playful, too.</p>
 <p>Take a look at <a href="https://stanford-clark.com/cheerlights/">Andy's CheerLights controller</a> for the inspiration. CheerLights itself was created by <a href="https://cheerlights.com/about/">Hans Scharler</a>. This is our independent experiment, not an official upgrade to the worldwide network.</p>
+</section>
+<section class="colour-lab" aria-labelledby="firmware-title">
+<h2 id="firmware-title">Give your ESP32 a colour connection</h2>
+<p>Connect an ESP32-WROOM-32 development board with a data USB cable, then program the experimental CheerLightsQ client. No LED? This client prints the colours in the live console below. Use desktop Chrome or Edge for Web Serial; your browser asks which USB port to use.</p>
+<p class="warning">Programming replaces firmware sectors, without a full-chip erase. Secure-boot/encrypted boards are refused. This client is configured for TLS 1.3, X25519MLKEM768 and ML-DSA-65 certificate authentication with CA and hostname checks. A successful flash is not proof of a successful connection. ESP8266 is not supported by this PQC stack.</p>
+<button id="firmware-refresh" type="button">Refresh client build</button>
+<output id="firmware-state" role="status">Loading client build metadata…</output>
+<div id="firmware-matrix" data-channel="cheerlightsq"></div>
+<h3>Watch the board and set up Wi-Fi</h3>
+<p>After flashing, open the console. If you do not see <code>CQ_SETUP_READY</code>, press the board RESET button. Wi-Fi setup becomes available only when the client is waiting for it.</p>
+<button id="serial-start" type="button">Open serial console · 115200 baud</button>
+<button id="serial-stop" type="button" disabled>Stop console</button>
+<form id="wifi-setup" autocomplete="off">
+<fieldset id="wifi-fields" disabled><legend>Wi-Fi for this session only</legend>
+<label for="wifi-ssid">Wi-Fi network name (SSID)</label><input id="wifi-ssid" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<label for="wifi-password">WPA2 Wi-Fi password</label><input id="wifi-password" type="password" autocomplete="off" required>
+<button type="submit">Send setup locally over USB</button></fieldset>
+</form>
+<output id="wifi-state" role="status">Credentials go only to your board over USB and stay in its RAM. Power cycling requires setup again. Your browser clock supplies the initial certificate-validation time.</output>
+<p>The console shows recognised client statuses and received colours; unexpected output is hidden to avoid accidentally echoing credentials. Look for <code>CQ_TLS_VERIFIED</code>, <code>CQ_SUBSCRIBED</code> and <code>COLOUR received=…</code>. Then join the colour channel below and send a colour to try it.</p>
+<pre id="firmware-log" aria-label="Local client programming and serial console"></pre>
 </section>
 <section class="colour-lab">
 <h2>Come and share a colour</h2>

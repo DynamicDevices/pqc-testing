@@ -302,6 +302,32 @@ then complete policy/page/USB setup and protected CI/current-main publication.
 The packager intentionally still emits candidate-only status. Do not silently
 change that flag as a substitute for the remaining distribution checks.
 
+CheerLightsQ page integration is now prepared on this topic branch: the existing
+friendly page embeds the shared flasher/live115200 console and filters its
+matrix to the CheerLightsQ channel, never substituting signature-only images.
+RAM-only Wi-Fi setup is disabled until the UART reports the exact client setup
+protocol; setup goes only to the selected USB writer, supplies the browser UTC
+clock, clears fields/buffer after sending, and never uses browser storage or a
+network request. SSID/password limits use UTF-8 bytes and the complete JSON line
+must fit the firmware UART buffer. Unexpected/overflowed UART lines and known
+submitted secret strings are excluded from the rendered client console; known
+TLS/MQTT/memory/colour messages remain live. Console close clears session state.
+Existing root-page raw console behavior is unchanged.
+
+All57 JavaScript tests pass, including protocol encoding/bounds, fragmented
+setup readiness, visible TLS/colour messages, credential-like echoes, malformed
+and oversized UART lines, and the existing page/channel/console integration.
+Briar self-review checked USB-only credential flow, buffer limits, no implicit
+Web Serial access and unchanged programming/security gates. No physical UART
+or visual-browser acceptance has been claimed. No image policy/catalogue target
+is enabled yet; the page correctly says the client is not published.
+
+Next: isolated runner export/notice collection and distribution checks, then
+enable the CheerLightsQ target/channel, complete CI/protected merge and trusted
+current-main firmware/Pages publication. Verify the served page in a real
+browser before claiming ready-to-flash; only Alex's designated-board serial
+evidence can establish physical connection and colour reception.
+
 Earlier protocol and wolfSSL host sources (not a published client):
 
 - `firmware/cheerlightsq/protocol.{c,h}`: allocation-free MQTT3.1.1 CONNECT,

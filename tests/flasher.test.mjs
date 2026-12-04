@@ -13,6 +13,7 @@ class Element {
 }
 const source = fs.readFileSync(new URL('../site/flasher.js', import.meta.url), 'utf8')
   .replace("import {program, inspectionLinks} from './installer.js';", '')
+  .replace("import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';", '')
   .replace('import.meta.url', "'https://example.invalid/flasher.js'");
 async function fixture(program, requestPort = () => Promise.resolve({})) {
   const ids = ['firmware-refresh', 'firmware-state', 'firmware-matrix', 'firmware-log', 'serial-start', 'serial-stop'];
