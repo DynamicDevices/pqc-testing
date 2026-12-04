@@ -10,7 +10,11 @@ no classical fallback. This is feasibility testing, not certification.
 
 Open the [test hub](https://dynamicdevices.github.io/pqc-testing/).
 Read the browser compatibility list first: no exact browser version is yet
-verified here for the complete strict profile. Do not bypass certificate errors.
+verified here for the complete strict profile under normal CA validation.
+Use the independently verified lab CA for that result. The separate hobbyist
+certificate-exception route is documented on the page; verify the fingerprint
+first and record it as an exception, not normal CA validation or a test pass.
+Never accept a mismatched certificate or disable checks globally.
 
 | Button | How to run | What a pass shows | What it does not show |
 | --- | --- | --- | --- |
@@ -40,8 +44,9 @@ python3 protocol_tests.py --host mqtt.dynamicdevices.co.uk \
 
 Get the public lab CA and restricted test password from the operator through
 an independently verified channel. Keep the password file private (mode0600),
-outside the repo. No CA private key is needed. The public comparison password
-does not work on the strict broker. `--json` returns machine-readable evidence;
+outside the repo. No CA private key is needed. The public CheerLights demo
+identity does not grant this suite's full topic permissions; use the operator's
+test account. `--json` returns machine-readable evidence;
 `--color always` forces coloured terminal output. `server_test.py` remains the
 underlying strict runner. Exit0 means all pass,1 a failed expectation,2 a setup/
 transport error. Do not reuse an old result after a failed invocation.
