@@ -18,7 +18,7 @@ MBED_FIXED = "8808d31cdffb1a2c82645a531a96a0f26dd3e8c3"
 PQC_BASE = "3deef6a6ef81952c9468419fccd543f9caaebdb6"
 CRYPTO_BASE = "a0632be94d883daa0295ac1eabf70359ad94f91b"
 CRYPTO_FIXED = "6315e1554bc28fddeb1d8ef7646fc06a5da6aa8e"
-FIXED_TREE = "c8881cfbd582e7fb9b4863085382243b7e613095"
+FIXED_TREE = "2d2c58f26201811a317b5447a6b532728cb0850d"
 
 
 def git(repo, *args, data=None):
@@ -101,7 +101,29 @@ def merge_bignum(mbed):
     resolved = re.sub(pattern, lambda match: match.group(2), merged.stdout, flags=re.S)
     if b"<<<<<<<" in resolved or b">>>>>>>" in resolved:
         raise RuntimeError("Unresolved source conflict")
+    # The old vendor conditional's opening is in the replaced conflict block;
+    # its closing directive is outside it and must be removed as well.
+    old_close = b"#endif /* MBEDTLS_MPI_PRIME_SIEVE_VARIABLE_TIME */\n"
+    if resolved.count(old_close) != 1:
+        raise RuntimeError("Unexpected old prime-sieve conditional")
+    resolved = resolved.replace(old_close, b"")
+    check_conditionals(resolved)
     patch = "".join(difflib.unified_diff(ours.decode().splitlines(True),
                                        resolved.decode().splitlines(True),
                                        fromfile="a/" + target, tofile="b/" + target)).encode()
     return patch
+
+
+def check_conditionals(source):
+    depth = 0
+    for directive in re.findall(rb"^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b", source, re.M):
+        if directive in (b"if", b"ifdef", b"ifndef"):
+            depth += 1
+        elif directive == b"endif":
+            depth -= 1
+        elif depth <= 0:
+            raise RuntimeError("Unbalanced preprocessor conditional")
+        if depth < 0:
+            raise RuntimeError("Unbalanced preprocessor conditional")
+    if depth:
+        raise RuntimeError("Unbalanced preprocessor conditional")

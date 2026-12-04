@@ -131,6 +131,13 @@ class ClientBuilderTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, message):
                     security.verify(Path("unused"))
 
+    def test_security_merge_checks_preprocessor_balance(self):
+        check = builder.esp_pqc_security.check_conditionals
+        check(b"#if A\n#ifdef B\n#else\n#endif\n#elif C\n#endif\n")
+        for source in (b"#endif\n", b"#if A\n", b"#else\n", b"#if A\n#endif\n#endif\n"):
+            with self.assertRaisesRegex(RuntimeError, "Unbalanced"):
+                check(source)
+
     def test_cleanup_needs_matching_owner_before_deletion(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

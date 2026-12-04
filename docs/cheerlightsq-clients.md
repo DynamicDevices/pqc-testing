@@ -60,7 +60,11 @@ the build explicitly rejects compiling that native driver. This client uses
 the separately pinned liboqs backend.
 
 A fresh local source-only reproduction succeeded with exact merged tree
-`c8881cfbd582e7fb9b4863085382243b7e613095`. This proves deterministic source
+`c8881cfbd582e7fb9b4863085382243b7e613095`. Its first target compile exposed
+an orphan closing preprocessor directive from the replaced vendor sieve.
+That directive is now removed explicitly and regression-tested for conditional
+balance. The corrected tree is `2d2c58f26201811a317b5447a6b532728cb0850d`.
+This source check is not proof of target compilation. It proves deterministic source
 preparation, not cryptographic review, target compatibility or vulnerability
 clearance. Validate these changes before network/device acceptance or
 downloadable firmware. The job deliberately exports only a
@@ -96,6 +100,12 @@ from compilation so a new compile-commands guard rejects mixed stock/PQC paths
 before compiling. The corrected candidate also applies the deterministic
 security maintenance preparation described above. No failing build is counted
 as firmware or embedded-PQC acceptance. Neither build emits distribution images.
+
+Run `47433980015` (source `0173995b8c6bf33755103c38680b7f9497bd95eb`)
+passed configuration, dependency preparation and header checks, then failed at
+the orphan `#endif` in the maintenance-merged bignum source. The targeted fix
+above also adds a host regression for preprocessor conditional balance. Saved
+local failure: `/tmp/cheerlightsq-second-ci-failure.log`.
 
 New local sources (not committed/published):
 
