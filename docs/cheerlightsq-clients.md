@@ -67,9 +67,9 @@ All172 host tests pass with pinned official schemas, no skips:
 exact adapter integrity and provenance binding; not independent review.
 Corrected source pushed: `2368aaef4568459ba335e8b920ee861e90df15d5`.
 New export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47450484295.
-Immediate bounded startup checks found it queued and unassigned; actual
-runner/compile startup is not yet validated. The readiness heartbeat now names
-this exact run/source and must check admitted runner139/group1 when assigned.
+Startup is now validated: runner139/group1 dd-esl-proxmox, checkout succeeded,
+and the isolated experimental client compile step is in progress. The quiet
+readiness heartbeat names this exact run/source and owns further observations.
 No duplicate dispatch or extra CI reads between scheduled wakes. On success
 inspect its actual notice/report evidence, finish eligible export, self-review,
 required CI/protected merge and trusted-current-main Pages verification.
