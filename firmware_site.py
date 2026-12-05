@@ -156,7 +156,7 @@ def image_from_archive(data, target, head):
         prefix = candidates[0][:-len("manifest.json")]
         manifest = json.loads(archive.read(candidates[0]))
         for key, value in (("source_head", head), ("board", target["board"]),
-                           ("profile", target["profile"]), ("chip", target["artifact_board"])):
+                           ("profile", target["profile"]), ("chip", target.get("chip", target["artifact_board"]))):
             if manifest.get(key) != value:
                 raise ValueError("Artifact identity mismatch: " + key)
         if (manifest.get("boot_method") != "ESP_SIMPLE_BOOT; unsigned development image" or
@@ -164,11 +164,33 @@ def image_from_archive(data, target, head):
             raise ValueError("Unsupported flash layout")
         config = archive.read(prefix + "zephyr.config").decode()
         flash = re.search(r"^CONFIG_FLASH_SIZE=(\d+)$", config, re.M)
-        if not flash or "CONFIG_ESP_SPIRAM=y" in config or "CONFIG_SPIRAM=y" in config:
+        s2mini = target["artifact_board"] == "esp32s2mini"
+        dt_flash = manifest.get("flash_bytes")
+        if ((not flash and (type(dt_flash) is not int or dt_flash <= 0)) or
+                "CONFIG_ESP_SPIRAM=y" in config or "CONFIG_SPIRAM=y" in config):
             raise ValueError("Unknown flash/PSRAM board configuration")
-        # This pinned Zephyr revision emits CONFIG_FLASH_SIZE in bytes (the
-        # ESP32 4 MiB artifact records 4194304), not legacy KiB units.
-        flash_bytes = int(flash[1])
+        # C3 retains Kconfig FLASH_SIZE in KiB; older ESP32 packages used bytes.
+        # The builder-validated devicetree size is authoritative when present;
+        # accept only these exact unit conversions, never inconsistent capacity.
+        if dt_flash is not None and (type(dt_flash) is not int or dt_flash <= 0 or
+                                     (flash and int(flash[1]) != dt_flash and int(flash[1]) * 1024 != dt_flash)):
+            raise ValueError("Contradictory flash configuration")
+        if s2mini:
+            # The pinned builder checks chosen flash in compiled devicetree;
+            # Zephyr 4.5 S2 no longer emits CONFIG_FLASH_SIZE. Keep its exact
+            # image-bound manifest, config and DTS in the evidence bundle.
+            required = {"CONFIG_SOC=\"esp32s2\"", "CONFIG_USB_DEVICE_STACK_NEXT=y",
+                        "CONFIG_USBD_CDC_ACM_CLASS=y", "CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT=y",
+                        "CONFIG_STACK_SENTINEL=y",
+                        "CONFIG_MAIN_STACK_SIZE=49152"}
+            if (type(manifest.get("flash_bytes")) is not int or manifest["flash_bytes"] != 4194304 or
+                    manifest.get("psram_enabled") is not False or
+                    not required.issubset(config.splitlines()) or
+                    (flash and int(flash[1]) != manifest["flash_bytes"] and int(flash[1]) * 1024 != manifest["flash_bytes"])):
+                raise ValueError("Unsupported S2 Mini flash/USB/stack configuration")
+        # Retain earlier image-bound CONFIG_FLASH_SIZE values in bytes;
+        # 4.5 packages carry the builder-validated chosen-devicetree size.
+        flash_bytes = dt_flash if dt_flash is not None else int(flash[1])
         image = archive.read(prefix + "zephyr.bin")
         hashes = manifest.get("sha256", {})
         inventory_files = {}
@@ -182,6 +204,8 @@ def image_from_archive(data, target, head):
         if any(name not in inventory_files for name in firmware_inventory.INVENTORIES):
             raise ValueError("Missing build-bound SBOM/CBOM evidence; rebuild firmware")
         firmware_inventory.validate_documents(inventory_files, manifest)
+        if dt_flash is not None and "zephyr.dts" not in inventory_files:
+            raise ValueError("Missing compiled devicetree evidence")
         if sha256(archive.read(prefix + "zephyr.config")) != hashes.get("zephyr.config") or "CONFIG_ESP_SIMPLE_BOOT=y" not in config.splitlines():
             raise ValueError("Unverified/unsupported boot configuration")
         if (sha256(image) != hashes.get("zephyr.bin") or len(image) != manifest.get("image_bytes") or

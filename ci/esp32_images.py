@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build six public test images ONLY on the admitted DD organisation runner.
+"""Build public ESP32-family test images ONLY on the admitted DD runner.
 
 No flashing, Wi-Fi secrets, broker credentials, host installs or local fallback.
 Assisted-by: Briar
@@ -18,7 +18,8 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import firmware_inventory
-ZEPHYR = "dccb09599635bdff17633fa7e9dab014b91dce90"
+ZEPHYR = "41d10b59730406bbab4ca9f1fbbe9e96aafb4966"  # Zephyr v4.5.0
+HAL_ESPRESSIF = "cc81db00233af6020f2fea9fbb0d0098fb3d0d86"
 DILITHIUM = "d35ba3fe5449bee3e6d43e1f296c3ca818bd36be"
 IMAGE = "ghcr.io/zephyrproject-rtos/ci@sha256:37e841452087905085ffcd82ed44a223f3e7eb86bf9316443a313ae07e09cfe0"
 IMAGE_COMPRESSED_BYTES = 6692490107
@@ -27,7 +28,17 @@ BOARDS = {
     "esp32": ("esp32_devkitc/esp32/procpu", "esp32", 0x1000),
     "esp32s3": ("esp32s3_devkitc/esp32s3/procpu", "esp32s3", 0),
     "esp32c3": ("esp32c3_devkitm/esp32c3", "esp32c3", 0),
+    "esp32s2mini": ("esp32s2_lolin_mini/esp32s2", "esp32s2", 0x1000),
 }
+
+
+def board_build_args(board):
+    args = ["-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf")]
+    if board == "esp32s2mini":
+        args = ["-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf") + ";" +
+                str(ROOT / "ci/s2mini.conf"), "-DSNIPPET=cdc-acm-console",
+                "-DDTC_OVERLAY_FILE=" + str(ROOT / "ci/s2mini.overlay")]
+    return args
 
 
 def command(args, **kwargs):
@@ -109,6 +120,12 @@ def docker(work, arguments, *, network="none", seconds=1800):
         subprocess.run(["docker", "stop", "--time", "15", name], capture_output=True, timeout=30)
 
 
+def ensure_image():
+    # An existing exact-digest image is already the requested immutable input.
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, timeout=20).returncode:
+        command(["docker", "pull", IMAGE], timeout=900)
+
+
 def build(board):
     guard_environment()
     run, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
@@ -132,8 +149,9 @@ def build(board):
         raise RuntimeError("Source export failed")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=15).strip()
     (work / "source-head.txt").write_text(head + "\n")
-    command(["docker", "pull", IMAGE], timeout=900)
-    docker(work, ["python3", "/work/pqc-testing/ci/esp32_images.py", "prepare-container"], network="bridge")
+    ensure_image()
+    docker(work, ["python3", "/work/pqc-testing/ci/esp32_images.py", "prepare-container",
+                  "--board", board], network="bridge")
     docker(work, ["/work/.venv/bin/python", "/work/pqc-testing/ci/esp32_images.py", "build-container", "--board", board])
     destination = ROOT / "build-esp32-artifacts" / board
     shutil.copytree(work / "artifacts" / board, destination)
@@ -156,7 +174,7 @@ def update_imported_modules(west):
     # Last matching filter wins. Exclude everything except these pinned projects.
     command(west + ["config", "--", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"], timeout=30)
     # Named project updates cannot resolve imported manifest entries in west1.5.
-    command(west + ["update", "--narrow"], timeout=600)
+    command(west + ["update", "--narrow", "--fetch-opt=--depth=1"], timeout=600)
 
 
 def install_zephyr_requirements(python):
@@ -167,17 +185,36 @@ def install_zephyr_requirements(python):
     command([python, "-c", "import jsonschema, elftools, yaml, pykwalify, west"], timeout=30)
 
 
-def prepare_container():
+def s2mini_patch_specs():
+    return ((Path("/work/zephyr"), ZEPHYR, "s2mini-zephyr-cache.patch"),
+            (Path("/work/modules/hal/espressif"), HAL_ESPRESSIF, "s2mini-hal-usb.patch"))
+
+
+def apply_board_patches(board):
+    if board != "esp32s2mini":
+        return
+    for repo, revision, name in s2mini_patch_specs():
+        observed = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                           text=True, timeout=15).strip()
+        if observed != revision:
+            raise RuntimeError("Wrong source revision for S2 USB backport")
+        patch = str(ROOT / "ci/patches" / name)
+        command(["git", "-C", str(repo), "apply", "--check", patch], timeout=15)
+        command(["git", "-C", str(repo), "apply", patch], timeout=15)
+
+
+def prepare_container(board):
     container_guard()
     command(["python3", "-m", "venv", "--system-site-packages", "/work/.venv"], timeout=60)
     python = "/work/.venv/bin/python"
     install_build_tools(python)
     west = [python, "-m", "west"]
     command(west + ["init", "-l", "pqc-testing"], timeout=60)
-    command(west + ["update", "--narrow", "zephyr"], timeout=600)
+    command(west + ["update", "--narrow", "--fetch-opt=--depth=1", "zephyr"], timeout=600)
     update_imported_modules(west)
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
+    apply_board_patches(board)
     install_zephyr_requirements(python)
     command([python, str(ROOT / "firmware_inventory.py"), "--schema-dir", "/work/inventory-schemas",
              "--fetch-schemas"], timeout=90)
@@ -194,19 +231,56 @@ def read_config(path):
     return dict(line.split("=", 1) for line in path.read_text().splitlines() if line.startswith("CONFIG_") and "=" in line)
 
 
+def compiled_flash_bytes(dts):
+    # Zephyr 4.5 derives Espressif flash size from chosen DT, not CONFIG_FLASH_SIZE.
+    sys.path.insert(0, "/work/zephyr/scripts/dts/python-devicetree/src")
+    from devicetree.dtlib import DT
+    flash = DT(str(dts)).get_node("/chosen").props["zephyr,flash"].to_path()
+    cells = flash.props["reg"].to_nums()
+    if len(cells) != 2 or cells[0] != 0:
+        raise RuntimeError("Unexpected flash address/size encoding")
+    return cells[1]
+
+
+def check_s2mini_policy(config, flash_bytes):
+    observed = dict(flash_bytes=flash_bytes,
+                    usb_cdc=config.get("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT") == "y",
+                    psram=config.get("CONFIG_ESP_SPIRAM") == "y",
+                    stack_sentinel=config.get("CONFIG_STACK_SENTINEL") == "y")
+    expected = dict(flash_bytes=4 * 1024 * 1024, usb_cdc=True, psram=False, stack_sentinel=True)
+    if observed != expected:
+        raise RuntimeError("S2 Mini requires 4MB flash, USB CDC, stack sentinel and PSRAM disabled: " +
+                           json.dumps(observed, sort_keys=True))
+
+
 def package(board, profile, build_dir, output, head):
     zephyr = build_dir / "zephyr"
     config = read_config(zephyr / ".config")
     target, chip, offset = BOARDS[board]
     if config.get("CONFIG_ESP_SIMPLE_BOOT") != "y" or config.get("CONFIG_SOC", "").strip('"') != chip:
         raise RuntimeError("Unexpected boot layout/SoC; do not publish flash instructions")
+    flash_bytes = compiled_flash_bytes(zephyr / "zephyr.dts")
+    if type(flash_bytes) is not int or flash_bytes <= offset or offset + (zephyr / "zephyr.bin").stat().st_size > flash_bytes:
+        raise RuntimeError("Image exceeds compiled flash layout")
+    if board == "esp32s2mini":
+        check_s2mini_policy(config, flash_bytes)
     destination = output / board / profile
     destination.mkdir(parents=True)
     for name in ("zephyr.bin", "zephyr.elf", "zephyr.map"):
         shutil.copyfile(zephyr / name, destination / name)
     shutil.copyfile(zephyr / ".config", destination / "zephyr.config")
+    shutil.copyfile(zephyr / "zephyr.dts", destination / "zephyr.dts")
     shutil.copyfile(ROOT / "LICENSE", destination / "LICENSE")
     shutil.copyfile(ROOT / "THIRD_PARTY.md", destination / "THIRD_PARTY.md")
+    if board == "esp32s2mini":
+        shutil.copyfile(ROOT / "docs/s2mini-pqc.md", destination / "S2MINI-TEST.md")
+        for _, _, name in s2mini_patch_specs():
+            shutil.copyfile(ROOT / "ci/patches" / name, destination / name)
+        reports = sorted(build_dir.rglob("*.su"))
+        if profile == "mldsa44" and not reports:
+            raise RuntimeError("Missing compiler stack-usage reports")
+        (destination / "stack-usage.txt").write_text("".join(
+            f"# {p.relative_to(build_dir)}\n{p.read_text()}\n" for p in reports))
     for label, upstream in (("ZEPHYR", Path("/work/zephyr")),
                             ("HAL-ESPRESSIF", Path("/work/modules/hal/espressif")),
                             ("HAL-XTENSA", Path("/work/modules/hal/xtensa"))):
@@ -233,12 +307,18 @@ def package(board, profile, build_dir, output, head):
                             for name, path in (("hal_espressif", "modules/hal/espressif"), ("hal_xtensa", "modules/hal/xtensa"))},
                 "boot_method": "ESP_SIMPLE_BOOT; unsigned development image",
                 "flash_offset": hex(offset), "serial_baud": 115200,
-                "image_bytes": (destination / "zephyr.bin").stat().st_size,
+                "image_bytes": (destination / "zephyr.bin").stat().st_size, "flash_bytes": flash_bytes,
                 "static_writable_section_bytes": writable,
                 "main_stack_bytes": int(config["CONFIG_MAIN_STACK_SIZE"], 0),
                 "hardware_tested": False, "pqc_tls": False,
                 "expectation": "RESULT: PASS; signature acceptance/rejection checks" if profile == "mldsa44" else "RESULT: PASS; baseline boot only",
                 "sha256": hashes}
+    if board == "esp32s2mini":
+        manifest.update(flash_bytes=4 * 1024 * 1024, console="USB CDC ACM; DTR wait up to 30s",
+                        psram_enabled=False, advertised_psram_bytes=2 * 1024 * 1024,
+                        clone_compatibility="XTVTX S2 Mini V1.0.0: unverified on hardware",
+                        source_patches={name: {"base_revision": revision, "sha256": hashes[name]}
+                                        for _, revision, name in s2mini_patch_specs()})
     inventories = firmware_inventory.make_documents(manifest)
     for name, content in inventories.items():
         (destination / name).write_bytes(content)
@@ -280,12 +360,15 @@ def build_container(board):
     env = dict(os.environ, ZEPHYR_BASE="/work/zephyr", PATH="/work/.venv/bin:" + os.environ["PATH"])
     command(["cmake", "-S", str(ROOT / "host"), "-B", "/work/build-host", "-G", "Ninja"], env=env, timeout=60)
     command(["cmake", "--build", "/work/build-host", "--target", "fixture", "-j", "2"], env=env, timeout=180)
+    # Profiles share board/Kconfig/toolchain. Snapshot baseline first, then
+    # reconfigure application sources only; Ninja retains unchanged Zephyr objects.
+    # Each board/job still gets its own fresh disposable workspace.
+    directory = Path("/work") / f"build-{board}"
     for profile in ("baseline", "mldsa44"):
-        directory = Path("/work") / f"build-{board}-{profile}"
         command(["cmake", "-S", str(ROOT), "-B", str(directory), "-G", "Ninja",
                  "-DBOARD=" + BOARDS[board][0], "-DPQC_ENABLED=" + ("ON" if profile == "mldsa44" else "OFF"),
                  "-DFIXTURE_DIR=/work/build-host", "-DPython3_EXECUTABLE=" + sys.executable,
-                 "-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf")], env=env, timeout=180)
+                 *board_build_args(board)], env=env, timeout=180)
         command(["cmake", "--build", str(directory), "-j", "2"], env=env, timeout=600)
         package(board, profile, directory, Path("/work/artifacts"), head)
 
@@ -299,7 +382,7 @@ def main(argv=None):
     try:
         if args.phase == "preflight": preflight(args.job_name)
         elif args.phase == "verify-runner": verify_runner(args.job_name)
-        elif args.phase == "prepare-container": prepare_container()
+        elif args.phase == "prepare-container" and args.board: prepare_container(args.board)
         elif args.phase == "build" and args.board: build(args.board)
         elif args.phase == "cleanup" and args.board: cleanup(args.board)
         elif args.phase == "build-container" and args.board: build_container(args.board)

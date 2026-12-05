@@ -1,0 +1,2 @@
+# Unified-diff context prefixes precede empty lines and upstream tab indentation.
+ci/patches/*.patch whitespace=-blank-at-eol,-space-before-tab

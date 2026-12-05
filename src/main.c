@@ -2,6 +2,26 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/printk.h>
 #include <string.h>
+#ifdef CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT
+#include <zephyr/device.h>
+#include <zephyr/drivers/uart.h>
+static int wait_for_console(void)
+{
+    const struct device *console = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
+    if (!device_is_ready(console)) {
+        return -1;
+    }
+    /* A finite attach window, not a forever wait or periodic background test. */
+    for (int i = 0; i < 300; ++i) {
+        uint32_t dtr = 0;
+        if (uart_line_ctrl_get(console, UART_LINE_CTRL_DTR, &dtr) == 0 && dtr) {
+            return 0;
+        }
+        k_msleep(100);
+    }
+    return 0; /* Tests still run without an attached terminal; no result is inferred. */
+}
+#endif
 #if PQC_ENABLED
 #include "sign.h"
 #include "fixture.h"
@@ -19,6 +39,11 @@ static int verify(const uint8_t *sig, size_t n, const uint8_t *msg,
 
 int main(void)
 {
+#ifdef CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT
+    if (wait_for_console() != 0) {
+        return 1;
+    }
+#endif
     int failures = 0;
     printk("PQC feasibility: %s\n", PQC_ENABLED ? "ML-DSA-44 reference" : "baseline");
 #if PQC_ENABLED

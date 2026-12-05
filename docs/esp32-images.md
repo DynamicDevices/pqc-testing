@@ -10,6 +10,10 @@ producing a binary.
 | ESP32-DevKitC, primary CPU | `esp32_devkitc/esp32/procpu` | baseline; ML-DSA-44 verification |
 | ESP32-S3-DevKitC, primary CPU | `esp32s3_devkitc/esp32s3/procpu` | baseline; ML-DSA-44 verification |
 | ESP32-C3-DevKitM | `esp32c3_devkitm/esp32c3` | baseline; ML-DSA-44 verification |
+| ESP32-S2 Lolin Mini reference / XTVTX candidate | `esp32s2_lolin_mini/esp32s2` | baseline; ML-DSA-44 verification; USB CDC console |
+
+For the S2 Mini, use the [specific download, native USB and test instructions](s2mini-pqc.md).
+XTVTX compatibility and advertised PSRAM have not been verified on hardware.
 
 Other modules/flash layouts need their own validated board configuration. Do
 not flash these binaries to an ESP8266, an ESP32 secondary CPU, or an arbitrary
@@ -39,10 +43,14 @@ The strict server policy must not be weakened to make a demonstration connect.
 ## Build and artifact provenance
 
 The source revisions are the repository's exact candidate, Zephyr
-`dccb09599635bdff17633fa7e9dab014b91dce90`, and Dilithium reference
+`41d10b59730406bbab4ca9f1fbbe9e96aafb4966` (v4.5.0), and Dilithium reference
 `d35ba3fe5449bee3e6d43e1f296c3ca818bd36be`. The official Zephyr CI image is
 digest-pinned to its Linux/amd64 manifest and supplies SDK1.0.1. Preparation
 creates its Python environment only inside the disposable job workspace.
+
+Only the S2 Mini applies the documented [USB backport](s2mini-pqc.md#zephyr-version-and-usb-backport).
+Its source patch files and hashes are included in each S2 artifact and manifest.
+Other boards use unmodified release sources. The full matrix rebuilds after a pin update.
 
 Each board produces an artifact named `pqc-<board>-<source-head>`, containing
 `baseline/` and `mldsa44/`. Each profile has:
