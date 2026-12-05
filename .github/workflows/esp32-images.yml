@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'host/**', 'ci/**', 'firmware_inventory.py', 'examples/andysc/review/schema-sources.json', 'prj.conf', 'crypto.cmake', 'CMakeLists.txt', 'west.yml', '.github/workflows/esp32-images.yml']
+    paths: ['src/**', 'host/**', 'ci/**', 'docs/s2mini-pqc.md', 'firmware_inventory.py', 'examples/andysc/review/schema-sources.json', 'prj.conf', 'crypto.cmake', 'CMakeLists.txt', 'west.yml', '.github/workflows/esp32-images.yml']
   # Applying this label is an explicit dispatch of a locally reviewed candidate.
   # Synchronizing a labelled PR does not automatically approve the new revision.
   pull_request:
@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        board: [esp32, esp32s3, esp32c3]
+        board: [esp32s2mini, esp32, esp32s3, esp32c3]
     runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
     timeout-minutes: 45
     steps:

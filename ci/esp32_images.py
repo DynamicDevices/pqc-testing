@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build six public test images ONLY on the admitted DD organisation runner.
+"""Build public ESP32-family test images ONLY on the admitted DD runner.
 
 No flashing, Wi-Fi secrets, broker credentials, host installs or local fallback.
 Assisted-by: Briar
@@ -27,7 +27,17 @@ BOARDS = {
     "esp32": ("esp32_devkitc/esp32/procpu", "esp32", 0x1000),
     "esp32s3": ("esp32s3_devkitc/esp32s3/procpu", "esp32s3", 0),
     "esp32c3": ("esp32c3_devkitm/esp32c3", "esp32c3", 0),
+    "esp32s2mini": ("esp32s2_lolin_mini/esp32s2", "esp32s2", 0x1000),
 }
+
+
+def board_build_args(board):
+    args = ["-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf")]
+    if board == "esp32s2mini":
+        args = ["-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf") + ";" +
+                str(ROOT / "ci/s2mini.conf"), "-DSNIPPET=cdc-acm-console",
+                "-DEXTRA_DTC_OVERLAY_FILE=" + str(ROOT / "ci/s2mini.overlay")]
+    return args
 
 
 def command(args, **kwargs):
@@ -200,6 +210,12 @@ def package(board, profile, build_dir, output, head):
     target, chip, offset = BOARDS[board]
     if config.get("CONFIG_ESP_SIMPLE_BOOT") != "y" or config.get("CONFIG_SOC", "").strip('"') != chip:
         raise RuntimeError("Unexpected boot layout/SoC; do not publish flash instructions")
+    if board == "esp32s2mini" and (
+            config.get("CONFIG_FLASH_SIZE") != "4096" or
+            config.get("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT") != "y" or
+            config.get("CONFIG_ESP_SPIRAM") == "y" or
+            config.get("CONFIG_STACK_SENTINEL") != "y"):
+        raise RuntimeError("S2 Mini requires 4MB flash, USB CDC, stack sentinel and PSRAM disabled")
     destination = output / board / profile
     destination.mkdir(parents=True)
     for name in ("zephyr.bin", "zephyr.elf", "zephyr.map"):
@@ -207,6 +223,14 @@ def package(board, profile, build_dir, output, head):
     shutil.copyfile(zephyr / ".config", destination / "zephyr.config")
     shutil.copyfile(ROOT / "LICENSE", destination / "LICENSE")
     shutil.copyfile(ROOT / "THIRD_PARTY.md", destination / "THIRD_PARTY.md")
+    if board == "esp32s2mini":
+        shutil.copyfile(ROOT / "docs/s2mini-pqc.md", destination / "S2MINI-TEST.md")
+        shutil.copyfile(zephyr / "zephyr.dts", destination / "zephyr.dts")
+        reports = sorted(build_dir.rglob("*.su"))
+        if profile == "mldsa44" and not reports:
+            raise RuntimeError("Missing compiler stack-usage reports")
+        (destination / "stack-usage.txt").write_text("".join(
+            f"# {p.relative_to(build_dir)}\n{p.read_text()}\n" for p in reports))
     for label, upstream in (("ZEPHYR", Path("/work/zephyr")),
                             ("HAL-ESPRESSIF", Path("/work/modules/hal/espressif")),
                             ("HAL-XTENSA", Path("/work/modules/hal/xtensa"))):
@@ -239,6 +263,10 @@ def package(board, profile, build_dir, output, head):
                 "hardware_tested": False, "pqc_tls": False,
                 "expectation": "RESULT: PASS; signature acceptance/rejection checks" if profile == "mldsa44" else "RESULT: PASS; baseline boot only",
                 "sha256": hashes}
+    if board == "esp32s2mini":
+        manifest.update(flash_bytes=4 * 1024 * 1024, console="USB CDC ACM; DTR wait up to 30s",
+                        psram_enabled=False, advertised_psram_bytes=2 * 1024 * 1024,
+                        clone_compatibility="XTVTX S2 Mini V1.0.0: unverified on hardware")
     inventories = firmware_inventory.make_documents(manifest)
     for name, content in inventories.items():
         (destination / name).write_bytes(content)
@@ -285,7 +313,7 @@ def build_container(board):
         command(["cmake", "-S", str(ROOT), "-B", str(directory), "-G", "Ninja",
                  "-DBOARD=" + BOARDS[board][0], "-DPQC_ENABLED=" + ("ON" if profile == "mldsa44" else "OFF"),
                  "-DFIXTURE_DIR=/work/build-host", "-DPython3_EXECUTABLE=" + sys.executable,
-                 "-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf")], env=env, timeout=180)
+                 *board_build_args(board)], env=env, timeout=180)
         command(["cmake", "--build", str(directory), "-j", "2"], env=env, timeout=600)
         package(board, profile, directory, Path("/work/artifacts"), head)
 

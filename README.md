@@ -16,6 +16,7 @@ certification**. A build, flash or signature test is not a PQC network test.
 | Build Mac SSH tools | [SSH page and v9 download](https://dynamicdevices.github.io/pqc-testing/ssh/) · [instructions](examples/oqs-ssh/README.md) | Separate tools; one-time profile enables `ssh pqc-lab` and `scp file.txt pqc-lab:./`. Build generates no keys or connections. |
 | Try Zephyr application code | [Native simulator setup](docs/zephyr-simulator.md) | Ten live HTTPS/MQTTS controls using host OpenSSL, **not embedded Zephyr TLS**. |
 | Flash an ESP32 test image | [Builds and flashing](docs/esp32-images.md) · [browser installer](docs/browser-firmware.md) | Boot/resource and ML-DSA-44 signature-verification images, **not PQC network clients**. |
+| Test an ESP32-S2 Mini | [S2 Mini bring-up](docs/s2mini-pqc.md) | Native USB baseline and ML-DSA-44 verifier; XTVTX hardware/PSRAM unverified; no TLS or KC heater control. |
 | Explore ESP8266 feasibility | [D1 mini experiment](docs/esp8266-d1mini.md) | A limited hybrid-HTTPS prototype; no proved ML-DSA certificate authentication or complete PQC acceptance. |
 | Review evidence and inventories | [Dated results](docs/testing-results.md) · [SBOM/CBOM guide](docs/inventories.md) | Which artifact was tested or inventoried, and the limits of each claim. |
 

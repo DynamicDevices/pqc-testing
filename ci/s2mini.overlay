@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: MIT */
+/* Native USB on GPIO19/20; do not attach KC loads during this test. */
+&zephyr_udc0 {
+	status = "okay";
+};

@@ -61,9 +61,31 @@ class ImageBuilderTests(unittest.TestCase):
             builder.guard_environment()
 
     def test_matrix_has_no_esp8266_or_native_sim(self):
-        self.assertEqual(set(builder.BOARDS), {"esp32", "esp32s3", "esp32c3"})
+        self.assertEqual(set(builder.BOARDS), {"esp32", "esp32s3", "esp32c3", "esp32s2mini"})
         self.assertEqual(builder.BOARDS["esp32"][2], 0x1000)
         self.assertEqual(builder.BOARDS["esp32s3"][2], 0)
+
+    def test_s2mini_target_layout_and_native_usb(self):
+        self.assertEqual(builder.BOARDS["esp32s2mini"],
+                         ("esp32s2_lolin_mini/esp32s2", "esp32s2", 0x1000))
+        args = builder.board_build_args("esp32s2mini")
+        self.assertIn("-DSNIPPET=cdc-acm-console", args)
+        self.assertIn("s2mini.conf", args[0])
+        self.assertIn("s2mini.overlay", args[2])
+        for board in ("esp32", "esp32c3", "esp32s3"):
+            self.assertEqual(builder.board_build_args(board),
+                             ["-DEXTRA_CONF_FILE=" + str(builder.ROOT / "ci/esp32.conf")])
+
+    def test_s2mini_rejects_wrong_flash_console_psram_or_stack_policy(self):
+        good = dict(CONFIG_ESP_SIMPLE_BOOT="y", CONFIG_SOC='"esp32s2"',
+                    CONFIG_FLASH_SIZE="4096", CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT="y",
+                    CONFIG_STACK_SENTINEL="y")
+        for key, value in (("CONFIG_FLASH_SIZE", "8192"),
+                           ("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT", "n"),
+                           ("CONFIG_ESP_SPIRAM", "y"), ("CONFIG_STACK_SENTINEL", "n")):
+            with self.subTest(key=key), patch.object(builder, "read_config", return_value=dict(good, **{key: value})):
+                with self.assertRaisesRegex(RuntimeError, "S2 Mini requires"):
+                    builder.package("esp32s2mini", "baseline", Path("/unused"), Path("/unused"), "a" * 40)
 
     def test_container_is_nonroot_confined_and_has_independent_timeout(self):
         with patch.object(builder, "command") as run, patch.object(builder.subprocess, "run") as stop, \

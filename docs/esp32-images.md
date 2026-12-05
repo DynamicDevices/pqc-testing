@@ -10,6 +10,10 @@ producing a binary.
 | ESP32-DevKitC, primary CPU | `esp32_devkitc/esp32/procpu` | baseline; ML-DSA-44 verification |
 | ESP32-S3-DevKitC, primary CPU | `esp32s3_devkitc/esp32s3/procpu` | baseline; ML-DSA-44 verification |
 | ESP32-C3-DevKitM | `esp32c3_devkitm/esp32c3` | baseline; ML-DSA-44 verification |
+| ESP32-S2 Lolin Mini reference / XTVTX candidate | `esp32s2_lolin_mini/esp32s2` | baseline; ML-DSA-44 verification; USB CDC console |
+
+For the S2 Mini, use the [specific download, native USB and test instructions](s2mini-pqc.md).
+XTVTX compatibility and advertised PSRAM have not been verified on hardware.
 
 Other modules/flash layouts need their own validated board configuration. Do
 not flash these binaries to an ESP8266, an ESP32 secondary CPU, or an arbitrary
