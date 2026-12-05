@@ -15,6 +15,11 @@ export function inspectionLinks(entry) {
   return [
     ['Source revision', `https://github.com/${REPO}/tree/${entry.source_head}`],
     ['Compiled configuration', directory + (entry.flash_layout === 'esp-idf-esp32-v1' ? 'sdkconfig' : 'zephyr.config')],
+    ...(entry.artifact_board === 'esp32s2mini' ? [
+      ['S2 Mini flashing and USB serial guide', `https://github.com/${REPO}/blob/${entry.source_head}/docs/s2mini-pqc.md`],
+      ['S2 Mini build configuration', `https://github.com/${REPO}/blob/${entry.source_head}/ci/s2mini.conf`],
+      ['S2 Mini USB overlay', `https://github.com/${REPO}/blob/${entry.source_head}/ci/s2mini.overlay`],
+    ] : []),
     ['Build manifest', directory + 'build-manifest.json'],
     ['SPDX SBOM', directory + 'sbom.spdx.json'],
     ['CycloneDX CBOM', directory + 'cbom.cdx.json'],

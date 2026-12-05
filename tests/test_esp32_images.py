@@ -140,7 +140,7 @@ class ImageBuilderTests(unittest.TestCase):
             tree.get_node.assert_called_with("/chosen")
             for cells in ([4 * 1024 * 1024], [1, 4 * 1024 * 1024], [0, 0, 4 * 1024 * 1024]):
                 reg.to_nums.return_value = cells
-                with self.assertRaisesRegex(RuntimeError, "Unexpected S2 flash"):
+                with self.assertRaisesRegex(RuntimeError, "Unexpected flash"):
                     builder.compiled_flash_bytes(Path("effective.dts"))
 
     def test_container_is_nonroot_confined_and_has_independent_timeout(self):

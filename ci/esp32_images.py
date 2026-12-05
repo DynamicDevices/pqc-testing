@@ -232,7 +232,7 @@ def compiled_flash_bytes(dts):
     flash = DT(str(dts)).get_node("/chosen").props["zephyr,flash"].to_path()
     cells = flash.props["reg"].to_nums()
     if len(cells) != 2 or cells[0] != 0:
-        raise RuntimeError("Unexpected S2 flash address/size encoding")
+        raise RuntimeError("Unexpected flash address/size encoding")
     return cells[1]
 
 
@@ -253,20 +253,23 @@ def package(board, profile, build_dir, output, head):
     target, chip, offset = BOARDS[board]
     if config.get("CONFIG_ESP_SIMPLE_BOOT") != "y" or config.get("CONFIG_SOC", "").strip('"') != chip:
         raise RuntimeError("Unexpected boot layout/SoC; do not publish flash instructions")
+    flash_bytes = compiled_flash_bytes(zephyr / "zephyr.dts")
+    if type(flash_bytes) is not int or flash_bytes <= offset or offset + (zephyr / "zephyr.bin").stat().st_size > flash_bytes:
+        raise RuntimeError("Image exceeds compiled flash layout")
     if board == "esp32s2mini":
-        check_s2mini_policy(config, compiled_flash_bytes(zephyr / "zephyr.dts"))
+        check_s2mini_policy(config, flash_bytes)
     destination = output / board / profile
     destination.mkdir(parents=True)
     for name in ("zephyr.bin", "zephyr.elf", "zephyr.map"):
         shutil.copyfile(zephyr / name, destination / name)
     shutil.copyfile(zephyr / ".config", destination / "zephyr.config")
+    shutil.copyfile(zephyr / "zephyr.dts", destination / "zephyr.dts")
     shutil.copyfile(ROOT / "LICENSE", destination / "LICENSE")
     shutil.copyfile(ROOT / "THIRD_PARTY.md", destination / "THIRD_PARTY.md")
     if board == "esp32s2mini":
         shutil.copyfile(ROOT / "docs/s2mini-pqc.md", destination / "S2MINI-TEST.md")
         for _, _, name in s2mini_patch_specs():
             shutil.copyfile(ROOT / "ci/patches" / name, destination / name)
-        shutil.copyfile(zephyr / "zephyr.dts", destination / "zephyr.dts")
         reports = sorted(build_dir.rglob("*.su"))
         if profile == "mldsa44" and not reports:
             raise RuntimeError("Missing compiler stack-usage reports")
@@ -298,7 +301,7 @@ def package(board, profile, build_dir, output, head):
                             for name, path in (("hal_espressif", "modules/hal/espressif"), ("hal_xtensa", "modules/hal/xtensa"))},
                 "boot_method": "ESP_SIMPLE_BOOT; unsigned development image",
                 "flash_offset": hex(offset), "serial_baud": 115200,
-                "image_bytes": (destination / "zephyr.bin").stat().st_size,
+                "image_bytes": (destination / "zephyr.bin").stat().st_size, "flash_bytes": flash_bytes,
                 "static_writable_section_bytes": writable,
                 "main_stack_bytes": int(config["CONFIG_MAIN_STACK_SIZE"], 0),
                 "hardware_tested": False, "pqc_tls": False,

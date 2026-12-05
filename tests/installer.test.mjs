@@ -8,6 +8,36 @@ import {program, validateFresh, validateRun, verifiedParts, checkDevice, inspect
 const policy = JSON.parse(readFileSync(new URL('../site/firmware-targets.json', import.meta.url)));
 const data = new Uint8Array([0xe9, 1, 2, 3]);
 const digest = createHash('sha256').update(data).digest('hex');
+test('S2 Mini profiles retain exact build/config links and ESP32-S2 layout', () => {
+  const targets = policy.targets.filter(t => t.artifact_board === 'esp32s2mini');
+  assert.equal(targets.length, 2);
+  assert.ok(policy.channels.esp32.jobs.includes('images-esp32s2mini'));
+  for (const target of targets) {
+    assert.equal(target.family, 'ESP32-S2');
+    assert.equal(target.offset, 0x1000);
+    const entry = {...fixture().entry, ...target};
+    const links = Object.fromEntries(inspectionLinks(entry));
+    assert.equal(links['S2 Mini build configuration'], `https://github.com/${policy.repository}/blob/${entry.source_head}/ci/s2mini.conf`);
+    assert.equal(links['S2 Mini USB overlay'], `https://github.com/${policy.repository}/blob/${entry.source_head}/ci/s2mini.overlay`);
+    assert.match(links['S2 Mini flashing and USB serial guide'], /docs\/s2mini-pqc\.md$/);
+  }
+});
+
+test('both S2 Mini profiles program only a matching non-provisioned ESP32-S2', async () => {
+  for (const target of policy.targets.filter(t => t.artifact_board === 'esp32s2mini')) {
+    const f = fixture();
+    Object.assign(f.entry, target);
+    f.entry.parts[0].path = `firmware/7/attempt-1/${target.id}/${'b'.repeat(64)}/firmware.bin`;
+    f.loader.chip.CHIP_NAME = 'ESP32-S2';
+    f.loader.getSecurityInfo = async () => ({parsedFlags: {SECURE_BOOT_EN: false, SECURE_DOWNLOAD_ENABLE: false}, flashCryptCnt: 0});
+    await program(f.entry, f.services);
+    assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
+    f.calls.length = 0;
+    f.loader.chip.CHIP_NAME = 'ESP32-S3';
+    await assert.rejects(program(f.entry, f.services), /Wrong chip/);
+    assert.ok(!f.calls.includes('write'));
+  }
+});
 function fixture() {
   const entry = {...policy.targets[0], available: true, run_id: 7, run_attempt: 1, workflow_id: 8,
     source_head: 'a'.repeat(40), flash_bytes: 4194304, evidence_sha256: 'b'.repeat(64),

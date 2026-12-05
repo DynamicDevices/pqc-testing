@@ -13,18 +13,30 @@ POLICY = json.loads((site.ROOT / 'site/firmware-targets.json').read_text())
 HEAD = 'a' * 40
 
 
-def archive(target, mutate=None):
+def archive(target, mutate=None, modern=False):
     files = {'zephyr.bin': b'\xe9\x01\x02\x03', 'zephyr.elf': b'ELF fixture', 'zephyr.map': b'map fixture',
              'zephyr.config': b'CONFIG_FLASH_SIZE=4194304\nCONFIG_ESP_SIMPLE_BOOT=y\n',
              'LICENSE': b'MIT', 'THIRD_PARTY.md': b'notices'}
     for label in ('ZEPHYR', 'HAL-ESPRESSIF', 'HAL-XTENSA', 'DILITHIUM'):
         files[label + '-LICENSE'] = b'upstream licence fixture'
-    manifest = dict(board=target['board'], chip=target['artifact_board'], profile=target['profile'],
+    s2mini = target['artifact_board'] == 'esp32s2mini'
+    if modern:
+        files['zephyr.config'] = b'CONFIG_ESP_SIMPLE_BOOT=y\n'
+        files['zephyr.dts'] = b'compiled DTS fixture; validated by pinned builder'
+    if s2mini:
+        files['zephyr.config'] = (b'CONFIG_ESP_SIMPLE_BOOT=y\nCONFIG_SOC="esp32s2"\n'
+                                  b'CONFIG_USB_DEVICE_STACK_NEXT=y\nCONFIG_USBD_CDC_ACM_CLASS=y\n'
+                                  b'CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT=y\n'
+                                  b'CONFIG_STACK_SENTINEL=y\nCONFIG_MAIN_STACK_SIZE=49152\n')
+        files['zephyr.dts'] = b'compiled DTS fixture; validated by pinned builder'
+    manifest = dict(board=target['board'], chip=target.get('chip', target['artifact_board']), profile=target['profile'],
                     source_head=HEAD, boot_method='ESP_SIMPLE_BOOT; unsigned development image',
                     flash_offset=hex(target['offset']), image_bytes=4,
                     zephyr_revision='b'*40, reference_revision='c'*40 if target['profile']=='mldsa44' else None,
                     modules={'hal_espressif':'d'*40,'hal_xtensa':'e'*40}, sdk_version='1.0.1', build_image='sha256:'+'f'*64,
                     sha256={k: site.sha256(v) for k, v in files.items()})
+    if s2mini or modern:
+        manifest.update(flash_bytes=4194304, psram_enabled=False)
     docs = inventory.make_documents(manifest)
     files.update(docs)
     manifest['sha256'].update({k:site.sha256(v) for k,v in docs.items()})
@@ -61,7 +73,7 @@ class API:
 class FirmwareSiteTests(unittest.TestCase):
     def test_pinned_runtime_includes_bundled_dependency_notices(self):
         self.assertEqual(set(site.PACKAGES), {'esptool-js', 'noble', 'pako', 'atob-lite'})
-    def test_six_images_published_from_three_verified_artifacts(self):
+    def test_eight_images_published_from_four_verified_artifacts(self):
         class Complete(API):
             def __init__(self):
                 super().__init__()
@@ -70,15 +82,15 @@ class FirmwareSiteTests(unittest.TestCase):
             def json(self, path):
                 if '/artifacts?' in path:
                     return {'artifacts': [dict(id=i, name='pqc-' + board + '-' + HEAD)
-                                          for i, board in enumerate(('esp32', 'esp32s3', 'esp32c3'))]}
+                                          for i, board in enumerate(('esp32', 'esp32s3', 'esp32c3', 'esp32s2mini'))]}
                 return super().json(path)
 
             def archive(self, artifact):
                 self.downloads.append(artifact['id'])
-                board = ('esp32', 'esp32s3', 'esp32c3')[artifact['id']]
+                board = ('esp32', 'esp32s3', 'esp32c3', 'esp32s2mini')[artifact['id']]
                 output = io.BytesIO()
                 with zipfile.ZipFile(output, 'w') as destination:
-                    for target in POLICY['targets'][:6]:
+                    for target in POLICY['targets'][:8]:
                         if target['artifact_board'] == board:
                             with zipfile.ZipFile(io.BytesIO(archive(target))) as source:
                                 for name in source.namelist():
@@ -88,9 +100,9 @@ class FirmwareSiteTests(unittest.TestCase):
         api = Complete()
         with tempfile.TemporaryDirectory() as temp:
             result = site.catalogue(api, POLICY, Path(temp))
-            self.assertEqual(len([b for b in result['builds'] if b['available']]), 6)
-            self.assertEqual(len(api.downloads), 3)
-            for entry in result['builds'][:6]:
+            self.assertEqual(len([b for b in result['builds'] if b['available']]), 8)
+            self.assertEqual(len(api.downloads), 4)
+            for entry in result['builds'][:8]:
                 self.assertEqual(entry['run_attempt'], 1)
                 manifest = json.loads((Path(temp) / entry['manifest']).read_text())
                 self.assertEqual(manifest['source_head'], entry['source_head'])
@@ -134,11 +146,45 @@ class FirmwareSiteTests(unittest.TestCase):
         site.check_fresh({'status': 'ahead', 'files': [{'filename': 'README.md'}]}, ['src/'])
 
     def test_valid_matrix_archives_include_exact_configuration_and_manifest(self):
-        for target in POLICY['targets'][:6]:
+        for target in POLICY['targets'][:8]:
             with self.subTest(target=target['id']):
                 files, size = site.image_from_archive(archive(target), target, HEAD)
                 self.assertEqual(size, 4194304)
                 self.assertEqual(site.sha256(files['zephyr.config']), json.loads(files['build-manifest.json'])['sha256']['zephyr.config'])
+
+    def test_s2mini_flash_usb_stack_psram_and_dts_guards(self):
+        target = next(t for t in POLICY['targets'] if t['id'] == 'esp32s2mini-mldsa44')
+        for change in (lambda m, f: m.update(chip='esp32s2mini'),
+                       lambda m, f: m.update(flash_bytes=8388608),
+                       lambda m, f: m.update(flash_bytes=True),
+                       lambda m, f: m.update(psram_enabled=True),
+                       lambda m, f: f.pop('zephyr.dts'),
+                       lambda m, f: f.update({'zephyr.dts': b'tampered'})):
+            with self.subTest(change=change), self.assertRaises((ValueError, KeyError)):
+                site.image_from_archive(archive(target, change), target, HEAD)
+        for line in (b'CONFIG_USBD_CDC_ACM_CLASS=y', b'CONFIG_USB_DEVICE_STACK_NEXT=y',
+                     b'CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT=y',
+                     b'CONFIG_STACK_SENTINEL=y', b'CONFIG_MAIN_STACK_SIZE=49152'):
+            def remove_required(m, f):
+                f['zephyr.config'] = f['zephyr.config'].replace(line, b'')
+                m['sha256']['zephyr.config'] = site.sha256(f['zephyr.config'])
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                site.image_from_archive(archive(target, remove_required), target, HEAD)
+
+    def test_zephyr_45_devicetree_flash_for_every_matrix_target(self):
+        for target in POLICY['targets'][:8]:
+            with self.subTest(target=target['id']):
+                files, size = site.image_from_archive(archive(target, modern=True), target, HEAD)
+                self.assertEqual(size, 4194304)
+                with zipfile.ZipFile(io.BytesIO(files['evidence.zip'])) as bundle:
+                    self.assertIn('zephyr.dts', bundle.namelist())
+                for change in (lambda m, f: m.pop('flash_bytes'),
+                               lambda m, f: m.update(flash_bytes=True),
+                               lambda m, f: m.update(flash_bytes=-1),
+                               lambda m, f: f.pop('zephyr.dts'),
+                               lambda m, f: f.update({'zephyr.dts': b'tampered'})):
+                    with self.assertRaises((ValueError, KeyError)):
+                        site.image_from_archive(archive(target, change, modern=True), target, HEAD)
 
     def test_invalid_archive_identity_hash_boot_bounds_notices(self):
         target = POLICY['targets'][0]

@@ -11,6 +11,19 @@ It does not drive an application GPIO or contain Wi-Fi credentials.
 
 ## What the two images do
 
+Both profiles appear alongside the other boards in the
+[USB programming matrix](https://dynamicdevices.github.io/pqc-testing/#firmware-title).
+Choose the **LOLIN / XTVTX S2 Mini** row and **Program latest** in desktop Chrome
+or Edge. The publisher waits for the current trusted main build; programming
+rechecks freshness and checksums, rejects the wrong chip or provisioned security
+state, and writes the Simple Boot image at **0x1000**. There is no older-build
+fallback. Each row links to the exact source, compiled config, S2 config/overlay,
+build run and downloadable evidence. An unmerged PR artifact is not a main release.
+
+All four Zephyr board targets (ESP32, S3, C3 and S2 Mini) use the shared **4.5.0**
+pin. Only S2 Mini applies the documented USB backport. The ESP8266 and ESP-IDF
+CheerLightsQ builds use their own frameworks; they are not Zephyr targets.
+
 1. **baseline:** boot Zephyr and print a stack watermark and `RESULT: PASS`.
 2. **mldsa44:** verify a synthetic ML-DSA-44 signature five times, then reject
    tampered signature/message, wrong key/context, truncated, oversized and empty
