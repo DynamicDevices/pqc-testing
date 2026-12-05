@@ -10,7 +10,11 @@ no classical fallback. This is feasibility testing, not certification.
 
 Open the [test hub](https://dynamicdevices.github.io/pqc-testing/).
 Read the browser compatibility list first: no exact browser version is yet
-verified here for the complete strict profile. Do not bypass certificate errors.
+verified here for the complete strict profile under normal CA validation.
+Use the independently verified lab CA for that result. The separate hobbyist
+certificate-exception route is documented on the page; verify the fingerprint
+first and record it as an exception, not normal CA validation or a test pass.
+Never accept a mismatched certificate or disable checks globally.
 
 | Button | How to run | What a pass shows | What it does not show |
 | --- | --- | --- | --- |
@@ -40,8 +44,9 @@ python3 protocol_tests.py --host mqtt.dynamicdevices.co.uk \
 
 Get the public lab CA and restricted test password from the operator through
 an independently verified channel. Keep the password file private (mode0600),
-outside the repo. No CA private key is needed. The public comparison password
-does not work on the strict broker. `--json` returns machine-readable evidence;
+outside the repo. No CA private key is needed. The public CheerLights demo
+identity does not grant this suite's full topic permissions; use the operator's
+test account. `--json` returns machine-readable evidence;
 `--color always` forces coloured terminal output. `server_test.py` remains the
 underlying strict runner. Exit0 means all pass,1 a failed expectation,2 a setup/
 transport error. Do not reuse an old result after a failed invocation.
@@ -94,6 +99,32 @@ are NOT additional tests run by the public API.
 | ESP32/S3/C3 images | [Self-hosted CI build and board guide](esp32-images.md) | Baseline boots/reports; ML-DSA44 verifies fixtures and rejects malformed/wrong signatures. Neither image implements PQC HTTPS/MQTT. Build success is not a physical-board pass. |
 | ESP8266 D1 mini | [Prototype and CI evidence](esp8266-d1mini.md) | Separate experimental wolfSSL hybrid-HTTPS work. Build evidence is not proof of real hardware/PQC success; do not infer simulator or firmware-distribution support. |
 | ECDSA comparison only | `python3 protocol_tests.py --comparison-ecdsa` | Seventeen public-CA HTTPS/WSS controls. Classical ECDSA authentication means this is NOT strict-profile acceptance and never an automatic fallback. |
+
+## Mac / PQC SSH and file-copy tools
+
+Open the [SSH lab page](https://dynamicdevices.github.io/pqc-testing/ssh/) and
+download the v9 public source pack. With Homebrew and Apple's Command Line Tools
+already installed, run `sh mac-client.sh` in the unpacked folder. It builds
+`ssh`, `ssh-keygen` and `scp`, checks the SSH algorithms, then stops. It creates
+no login key and makes no connection. It does not replace Apple's SSH.
+
+The [complete guide](../examples/oqs-ssh/README.md) keeps personal key generation,
+operator enrollment, independently verified host trust, SSH login and scp copy
+commands separate. The public pack contains no host keys or trust entries.
+The separate profile/Terminal activation enables normal `ssh pqc-lab` and
+`scp file.txt pqc-lab:./` commands without extra flags. Keep the profile outside
+your normal SSH config; `. ./use-pqc.sh` selects it and the matching tools in
+this Terminal. Stock scp is not the lab test. Both ML-KEM/X25519 exchange and ML-DSA-65
+server/user authentication are required.
+
+Twelve earlier Intel Mac/live-lab SSH controls passed, including classical
+rejections and a real interactive shell. V8 syntax and mocked installation pass;
+native scp compilation, server-side SFTP/file transfer and revised Homebrew
+orchestration remain unverified. These results do not inventory SSH or extend
+the Docker SBOM/CBOM to the live host. See the guide for exact boundaries.
+
+Maintainers regenerate the key-free public ZIP and SHA256 with
+`python3 examples/oqs-ssh/package.py`; the offline tests reject stale archives.
 
 ## Browser and WebAssembly simulations
 

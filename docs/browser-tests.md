@@ -38,13 +38,19 @@ are ERROR, not proof of algorithm rejection. Exit codes:0 allPASS,1 FAIL,2 ERROR
 
 ## Public access is not private messaging
 
-`pqc-demo` / `public-pqc-demo` is deliberately public, usable only on8892 under
+For this ECDSA comparison profile, `pqc-demo` / `public-pqc-demo` is deliberately
+public and its test traffic uses8892 under
 `lab/browser/pqc-demo/#`. Anyone can subscribe, publish or interfere within that
 subtree. Random per-run topics prevent accidental collisions, not malicious
 injection. No production, personal or secret payloads belong here. TLS encrypts
 the connection; the shared password provides no trusted individual identity.
 The broker also limits connections, packet/message sizes, queues and QoS and
 disables retained publications. These limits do not eliminate denial-of-service.
+
+This describes the comparison listener's disposable test subtree. The separate
+[CheerLightsQ guide](cheerlights.md) documents the public colour topic on the
+strict lab listeners. Neither public demo role grants the private test suite's
+full topic permissions or individual SSH access.
 
 For your own lab, create a **new disposable identity**, never reuse an admin or
 private credential. An equivalent Mosquitto ACL block is:
@@ -65,10 +71,12 @@ but cannot remove the password from Git history or other people's copies.
 ## Hosting and reproduction
 
 Serve `site/` as static files, or enable this repository's GitHub Pages using
-**GitHub Actions** as the source. `.github/workflows/pages.yml` publishes only
-`site/` from protected main, on the registered Dynamic Devices org runner.
-It checks the artifact, uploads it and uses GitHub's native Pages deployment.
-It does not publish Python source, private logs, CA private keys or host files.
+**GitHub Actions** as the source. `.github/workflows/pages.yml` starts with
+`site/` from protected main on the registered Dynamic Devices org runner.
+The existing publisher adds verified firmware packages, inventories and pinned
+browser runtime assets to `build-site`, then uses GitHub's native Pages
+deployment. Public source downloads are intentional; private logs, CA private
+keys and unrelated host files must not be included.
 Public fork code is never executed on the persistent runner.
 
 The supplied page targets the DD public lab. For a different lab, update the

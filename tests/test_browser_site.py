@@ -119,8 +119,33 @@ class BrowserSiteTests(unittest.TestCase):
     def test_artifact_contains_only_intended_static_files(self):
         self.assertEqual({p.name for p in (ROOT / 'site').iterdir()},
                          {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg',
-                          'firmware-targets.json', 'installer.js', 'flasher.js', 'cheerlightsq-setup.js', 'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp'})
+                          'firmware-targets.json', 'installer.js', 'flasher.js', 'cheerlightsq-setup.js',
+                          'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp', 'ssh', 'downloads'})
         self.assertFalse(any(p.is_symlink() for p in (ROOT / 'site').iterdir()))
+
+    def test_ssh_page_links_and_honest_download_status(self):
+        root = ROOT / 'site'
+        page = root / 'ssh/index.html'
+        html = page.read_text()
+        self.assertIn('href="ssh/"', (root / 'index.html').read_text())
+        self.assertEqual({p.name for p in page.parent.iterdir()}, {'index.html'})
+        self.assertEqual({p.name for p in (root / 'downloads').iterdir()},
+                         {'dd-pqc-ssh-mac-client-v8-public.zip',
+                          'dd-pqc-ssh-mac-client-v8-public.zip.sha256',
+                          'dd-pqc-ssh-mac-client-v9-public.zip',
+                          'dd-pqc-ssh-mac-client-v9-public.zip.sha256'})
+        for tag, attrs in Elements(html).tags:
+            self.assertNotEqual(tag, 'script')
+            target = attrs.get('href', attrs.get('src', ''))
+            if target and not target.startswith(('https://', '#')):
+                self.assertTrue((page.parent / target.split('#', 1)[0]).exists(), target)
+        for expected in ('ssh, ssh-keygen and scp', 'No login keys are generated',
+                         '12 recorded live SSH controls passed',
+                         'No fresh native scp or Homebrew build',
+                         'no host key or known_hosts file',
+                         'server\'s SFTP subsystem', 'mlkem768x25519-sha256',
+                         'ssh-mldsa-65', 'aes256-gcm@openssh.com'):
+            self.assertIn(expected, html)
 
     def test_pqc_hero_is_local_responsive_and_not_a_certification_claim(self):
         html = (ROOT / 'site/index.html').read_text()

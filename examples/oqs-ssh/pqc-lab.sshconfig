@@ -1,0 +1,30 @@
+# Keep this file with the pack. Do NOT paste it into ~/.ssh/config.
+# Change your-user to your enrolled username. No keys are included.
+# Assisted-by: Briar. SPDX-License-Identifier: MIT
+IgnoreUnknown UseKeychain
+
+Host pqc-lab
+    HostName mqtt.dynamicdevices.co.uk
+    User your-user
+    Port 8893
+    IdentityFile ~/.ssh/id_mldsa65_pqc_lab
+    IdentitiesOnly yes
+    IdentityAgent none
+    UserKnownHostsFile ~/.ssh/known_hosts_pqc_lab
+    GlobalKnownHostsFile /dev/null
+    StrictHostKeyChecking yes
+    KexAlgorithms mlkem768x25519-sha256
+    HostKeyAlgorithms ssh-mldsa-65
+    PubkeyAcceptedAlgorithms ssh-mldsa-65
+    Ciphers aes256-gcm@openssh.com
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    ForwardAgent no
+    ForwardX11 no
+    ClearAllForwardings yes
+    ProxyCommand none
+    ProxyJump none
+
+# Reset scope before reading your ordinary settings with the OQS client only.
+Host *
+    Include ~/.ssh/config

@@ -7,7 +7,7 @@ bootloader implementation or a PQC compliance certification.
 ## Requirements
 
 Use a Linux development environment with Python 3, CMake, Ninja, a host C
-compiler, OpenSSL 3.5.5 and Mosquitto with compatible OpenSSL support for the
+compiler, OpenSSL 3.5+ (original run: 3.5.5) and Mosquitto with compatible OpenSSL support for the
 MQTTS attempt. The original experiment used Zephyr SDK 1.0.1. Install that SDK
 separately following its upstream instructions and set
 `ZEPHYR_SDK_INSTALL_DIR` to the actual SDK directory. The harness expects the
@@ -100,10 +100,15 @@ assume cleanup occurred. Public sample certificates may remain in build output.
 
 ## CI scope
 
-`offline-tests` checks Python syntax, metadata, source portability and TLS
-ServerHello parsing, including malformed and fragmented input. It does not
-claim an embedded build, a live TLS handshake or MQTTS interoperability.
-The CI job has no package/toolchain installation to cache; heavier toolchains
-remain local pending a separately verified pinned integration environment.
+`offline-tests` checks Python/JavaScript regressions, source portability, TLS
+parsing, fake serial/programming, static artifacts and packaging. It separately
+installs a pinned schema validator and validates inventory fixtures against
+pinned official schemas. It does not perform live TLS or physical-board tests.
+
+ESP32 and ESP8266 builds run in separate self-hosted organisation workflows;
+Pages also has its own workflow. These are not part of this loopback test order,
+and build success is not hardware or embedded-network acceptance. See the
+[repository map](repository-map.md) for entry points, offline validation and
+publication boundaries.
 
 Assisted-by: Briar
