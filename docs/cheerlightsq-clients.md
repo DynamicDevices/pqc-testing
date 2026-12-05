@@ -65,12 +65,23 @@ Candidate export remains job-local, with no firmware upload.
 All172 host tests pass with pinned official schemas, no skips:
 `/tmp/cheerlightsq-tls13-tests.log`. Briar self-review checked strict rejection,
 exact adapter integrity and provenance binding; not independent review.
-Corrected source pushed: `2368aaef4568459ba335e8b920ee861e90df15d5`.
-New export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47450484295.
-Startup is now validated: runner139/group1 dd-esl-proxmox, checkout succeeded,
-and the isolated experimental client compile step is in progress. The quiet
-readiness heartbeat names this exact run/source and owns further observations.
-No duplicate dispatch or extra CI reads between scheduled wakes. On success
+Run47450484295 (source2368aaef4568459ba335e8b920ee861e90df15d5) FAILED after
+successful compilation; TLS1.2 rejection no longer failed. Decisive saved log:
+`/tmp/cheerlightsq-export-failed-47450484295.log`. Packaging's broad security
+prefix check confused IDF secure-boot capability/preference metadata with
+enabling provisioning. Pinned bootloader Kconfig defines four exact metadata
+flags: V1_SUPPORTED, V2_RSA_SUPPORTED, V2_ECC_SUPPORTED and V2_PREFERRED.
+Only those are now permitted; real and unknown secure-boot/encryption flags,
+external RAM, TLS1.2, and all existing device-security gates remain rejected.
+The generated config is checked before cross-compilation and again afterwards.
+On packaging failure only the available report/notices are preserved; the job
+still fails, and candidate images remain private/disposable. All175 host tests
+pass with pinned official schemas; Briar self-review, not independent review.
+Evidence: `/tmp/cheerlightsq-config-preflight-tests.log`.
+
+Next push this concrete correction, validate new-run startup on admitted
+runner139/group1, then hand observation to the quiet readiness heartbeat.
+Do not reread completed runs, dispatch duplicates or poll between wakes. On success
 inspect its actual notice/report evidence, finish eligible export, self-review,
 required CI/protected merge and trusted-current-main Pages verification.
 Earlier experimental history below is not the current delivery state.

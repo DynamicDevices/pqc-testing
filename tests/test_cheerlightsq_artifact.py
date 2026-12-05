@@ -149,11 +149,23 @@ class CheerLightsArtifactTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             build = Path(temporary)
             config, report, notices = self.fixture(build)
-            for setting in ("CONFIG_SECURE_BOOT=y", "CONFIG_SECURE_FLASH_ENC_ENABLED=y", "CONFIG_SPIRAM=y"):
+            for setting in ("CONFIG_SECURE_BOOT=y", "CONFIG_SECURE_BOOT_V1_ENABLED=y",
+                            "CONFIG_SECURE_BOOT_V2_ENABLED=y", "CONFIG_SECURE_BOOT_V2_RSA_ENABLED=y",
+                            "CONFIG_SECURE_BOOT_FUTURE_SUPPORTED=y", "CONFIG_SECURE_FLASH_ENC_ENABLED=y",
+                            "CONFIG_SPIRAM=y"):
                 changed = config + (setting + "\n").encode()
                 report["sdkconfig_sha256"] = inventory.digest(changed)
                 with self.assertRaisesRegex(ValueError, "Provisioning"):
                     artifact.assemble(build, changed, report, notices)
+
+    def test_sdk_capability_metadata_is_not_provisioning(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config, _, _ = self.fixture(Path(temporary))
+            metadata = ("CONFIG_SECURE_BOOT_V1_SUPPORTED=y\nCONFIG_SECURE_BOOT_V2_RSA_SUPPORTED=y\n"
+                        "CONFIG_SECURE_BOOT_V2_ECC_SUPPORTED=y\nCONFIG_SECURE_BOOT_V2_PREFERRED=y\n").encode()
+            artifact.check_configuration(config + metadata)
+            with self.assertRaisesRegex(ValueError, 'CONFIG_SECURE_BOOT'):
+                artifact.check_configuration(config + metadata + b'CONFIG_SECURE_BOOT=y\n')
 
     def test_notice_collection_only_reads_named_roots_and_never_follows_symlinks(self):
         with tempfile.TemporaryDirectory() as temporary:

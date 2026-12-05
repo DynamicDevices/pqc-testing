@@ -91,9 +91,17 @@ def check_configuration(config):
             "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
             "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")) or "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in lines:
         raise ValueError("Compiled configuration is not the strict PQC client")
-    if ("CONFIG_SPIRAM=y" in lines or any(line.endswith("=y") and line.startswith(
-            ("CONFIG_SECURE_BOOT", "CONFIG_SECURE_FLASH_ENC")) for line in lines)):
-        raise ValueError("Provisioning or external-RAM configuration is not a supported development image")
+    # Pinned IDF bootloader/Kconfig.projbuild defines these as hardware
+    # capability/preference metadata, not enabling secure boot or provisioning.
+    # Do not allow arbitrary *_SUPPORTED names: unknown security flags fail closed.
+    metadata = {"CONFIG_SECURE_BOOT_V1_SUPPORTED=y", "CONFIG_SECURE_BOOT_V2_RSA_SUPPORTED=y",
+                "CONFIG_SECURE_BOOT_V2_ECC_SUPPORTED=y", "CONFIG_SECURE_BOOT_V2_PREFERRED=y"}
+    forbidden = sorted(line.split("=", 1)[0] for line in lines if line.endswith("=y") and
+                       (line == "CONFIG_SPIRAM=y" or line.startswith(
+                           ("CONFIG_SECURE_BOOT", "CONFIG_SECURE_FLASH_ENC"))) and line not in metadata)
+    if forbidden:
+        raise ValueError("Provisioning or external-RAM configuration is not a supported development image: " +
+                         ", ".join(forbidden))
 
 
 def build_file(build, relative):

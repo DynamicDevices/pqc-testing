@@ -27,6 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 ci/cheerlightsq_client.py build
       - name: Upload feasibility report only (no firmware publication)
+        if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: cheerlightsq-esp32-feasibility-${{ github.sha }}

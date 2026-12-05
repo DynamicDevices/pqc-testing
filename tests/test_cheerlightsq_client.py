@@ -18,6 +18,37 @@ spec.loader.exec_module(builder)
 
 
 class ClientBuilderTests(unittest.TestCase):
+    def test_partial_report_copy_never_copies_candidate_or_ambient_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            output = work / 'output'
+            output.mkdir()
+            (work / 'feasibility.json').write_bytes(b'{"distribution_eligible":false}')
+            (work / 'client-candidate.zip').write_bytes(b'synthetic image excluded')
+            (work / 'private-input.txt').write_bytes(b'synthetic ambient data excluded')
+            builder.copy_build_reports(work, output)
+            self.assertEqual([p.name for p in output.iterdir()], ['feasibility.json'])
+            (work / 'dependency-notices.zip').symlink_to(work / 'client-candidate.zip')
+            (output / 'feasibility.json').unlink()
+            with self.assertRaisesRegex(RuntimeError, 'Symlinked'):
+                builder.copy_build_reports(work, output)
+
+    def test_generated_bad_configuration_fails_before_cross_build(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            app = root / 'firmware/cheerlightsq/esp32'
+            app.mkdir(parents=True)
+            (app / 'sdkconfig').write_bytes(b'invalid generated configuration')
+            with mock.patch.object(builder, 'ROOT', root), \
+                    mock.patch.object(builder, 'container_guard'), \
+                    mock.patch.object(builder, 'verify_dependencies'), \
+                    mock.patch.object(builder, 'check_headers'), \
+                    mock.patch.object(builder, 'run') as command:
+                with self.assertRaisesRegex(ValueError, 'strict PQC'):
+                    builder.compile_client()
+                self.assertEqual(command.call_count, 1)
+                self.assertNotIn('build', command.call_args.args[0])
+
     def test_tls13_kconfig_adapter_is_exact_and_keeps_other_options(self):
         source = b'menu "TLS"\n        select MBEDTLS_SSL_PROTO_TLS1_2\n    default y\n'
         fixed = b'menu "TLS"\n    default y\n'

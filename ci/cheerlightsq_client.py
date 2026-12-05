@@ -101,14 +101,25 @@ def host_build():
     (work / "source-head.txt").write_text(git_head(ROOT) + "\n")
     run(["docker", "pull", IMAGE], timeout=600)
     docker(work, "prepare")
-    docker(work, "compile")
     # DO NOT copy/upload binaries while the upstream security gate is unresolved.
     output = ROOT / "build-cheerlightsq-report"
-    output.mkdir(exist_ok=True)
-    shutil.copyfile(work / "feasibility.json", output / "feasibility.json")
-    # Text notices only. Candidate binaries remain job-local until the complete
-    # distribution evidence is reviewed; no eligibility flag is changed here.
-    shutil.copyfile(work / "dependency-notices.zip", output / "dependency-notices.zip")
+    output.mkdir(exist_ok=False)
+    try:
+        docker(work, "compile")
+    finally:
+        # Preserve text-only diagnostics even if later candidate validation
+        # fails. The original build exception still fails the job. No images.
+        copy_build_reports(work, output)
+
+
+def copy_build_reports(work, output):
+    for name in ("feasibility.json", "dependency-notices.zip"):
+        source = work / name
+        if source.is_symlink():
+            raise RuntimeError("Symlinked build report refused")
+        if source.is_file():
+            with (output / name).open("xb") as destination:
+                destination.write(source.read_bytes())
 
 
 def container_guard():
@@ -229,8 +240,11 @@ def compile_client():
     build = Path("/work/client-build")
     run(["idf.py", "-C", str(app), "-B", str(build), "set-target", "esp32", "reconfigure"], timeout=300)
     check_headers(build)
+    # Reject bad generated configuration before spending a complete cross-build.
+    cheerlightsq_artifact.check_configuration((app / "sdkconfig").read_bytes())
     run(["idf.py", "-C", str(app), "-B", str(build), "build"], timeout=1100)
     config = (app / "sdkconfig").read_text()
+    cheerlightsq_artifact.check_configuration(config.encode())
     required = ("CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
                 "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
                 "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
