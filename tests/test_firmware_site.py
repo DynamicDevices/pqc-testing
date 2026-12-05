@@ -172,7 +172,7 @@ class FirmwareSiteTests(unittest.TestCase):
                 raise ValueError('Pending build')
         with tempfile.TemporaryDirectory() as temp:
             result = site.catalogue(Offline(), POLICY, Path(temp))
-            self.assertEqual(len(result['builds']), 7)
+            self.assertEqual(len(result['builds']), len(POLICY['targets']))
             self.assertFalse(any(b['available'] for b in result['builds']))
             self.assertFalse(list(Path(temp).rglob('*.bin')))
             self.assertIn('distribution', result['builds'][-1]['reason'])

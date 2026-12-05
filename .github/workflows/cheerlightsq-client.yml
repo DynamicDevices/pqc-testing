@@ -1,0 +1,52 @@
+name: CheerLightsQ client feasibility
+on:
+  push:
+    branches: [main, briar/cheerlightsq-clients]
+    paths: ['firmware/cheerlightsq/**', 'site/cheerlights/lab-ca.pem', 'ci/cheerlightsq_client.py', 'ci/esp_pqc_security.py', 'ci/esp-pqc-*.patch', 'cheerlightsq_artifact.py', 'firmware_inventory.py', '.github/workflows/cheerlightsq-client.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cheerlightsq-client-feasibility
+  cancel-in-progress: false
+jobs:
+  esp32:
+    name: cheerlightsq-esp32-feasibility
+    if: >-
+      github.repository == 'DynamicDevices/pqc-testing' && github.actor == 'ajlennon' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/briar/cheerlightsq-clients')
+    runs-on: [self-hosted, Linux, X64, dd-esl-proxmox]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify executor and compile isolated experimental client
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/cheerlightsq_client.py build
+      - name: Upload feasibility report only (no firmware publication)
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cheerlightsq-esp32-feasibility-${{ github.sha }}
+          path: |
+            build-cheerlightsq-report/feasibility.json
+            build-cheerlightsq-report/dependency-notices.zip
+            build-cheerlightsq-report/build-metadata.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload validated experimental firmware from main only
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pqc-esp32-${{ github.sha }}
+          path: build-cheerlightsq-firmware/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop and remove only this disposable build
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/cheerlightsq_client.py cleanup

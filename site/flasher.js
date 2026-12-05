@@ -1,10 +1,16 @@
 /* SPDX-License-Identifier: MIT. Assisted-by: Briar. */
 import {program, inspectionLinks} from './installer.js';
+import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';
 
 const $ = id => document.getElementById(id);
 const base = new URL('./', import.meta.url);
 const repo = 'DynamicDevices/pqc-testing';
 let policy, busy = false, rememberedPort, consoleReader;
+let activeConsolePort, clientConsole, sendingSetup = false;
+const setupForm = $('wifi-setup');
+function updateSetup() {
+  if (setupForm) $('wifi-fields').disabled = !activeConsolePort || !clientConsole?.ready || sendingSetup;
+}
 const supported = Boolean(window.isSecureContext && navigator.serial);
 const log = message => { $('firmware-log').textContent = ($('firmware-log').textContent + message + '\n').slice(-16000); };
 
@@ -80,12 +86,14 @@ async function refresh() {
       throw Error('Unsupported firmware catalogue');
     policy = rules;
     $('firmware-matrix').replaceChildren();
-    for (const target of rules.targets) {
+    const channel = $('firmware-matrix').dataset.channel;
+    const targets = rules.targets.filter(target => !channel || target.channel === channel);
+    for (const target of targets) {
       const entry = catalog.builds.find(b => b.id === target.id);
       const row = document.createElement('article');
       const title = document.createElement('h3'); title.textContent = target.label;
       const detail = document.createElement('p');
-      detail.textContent = entry?.available ? `main ${entry.source_head.slice(0, 12)} · run ${entry.run_id} · build-bound inventories · not hardware tested · not PQC TLS` : (entry?.reason || 'No verified firmware package');
+      detail.textContent = entry?.available ? `main ${entry.source_head.slice(0, 12)} · run ${entry.run_id} · build-bound inventories · not hardware tested · ${target.profile === 'cheerlightsq' ? 'experimental PQC TLS client; hardware connection not yet verified' : 'not PQC TLS'}` : (entry?.reason || 'No verified firmware package');
       const button = document.createElement('button'); button.type = 'button';
       button.textContent = 'Program latest'; button.dataset.program = target.id;
       button.dataset.available = String(Boolean(entry?.available && !target.blocked));
@@ -108,6 +116,7 @@ async function refresh() {
       }
       row.append(button, progress, status); $('firmware-matrix').append(row);
     }
+    if (!targets.length) $('firmware-matrix').textContent = 'The CheerLightsQ client image is not published yet. Boot/signature-only images are not substitutes.';
     $('firmware-state').textContent = supported ? 'Latest build is rechecked on GitHub immediately before writing. No older-build fallback.' : 'Web Serial unavailable. Open this HTTPS page in a supported desktop browser.';
   } catch (error) {
     $('firmware-matrix').replaceChildren();
@@ -116,7 +125,7 @@ async function refresh() {
 }
 
 $('firmware-refresh').addEventListener('click', refresh);
-$('serial-stop').addEventListener('click', () => consoleReader?.cancel());
+$('serial-stop').addEventListener('click', () => { if (!sendingSetup) consoleReader?.cancel(); });
 $('serial-start').addEventListener('click', async () => {
   if (busy) return;
   const selected = rememberedPort ? Promise.resolve(rememberedPort) : navigator.serial.requestPort();
@@ -126,18 +135,47 @@ $('serial-start').addEventListener('click', async () => {
     port = await selected;
     await port.open({baudRate: 115200});
     rememberedPort = port;
+    activeConsolePort = port;
+    clientConsole = setupForm ? new ClientConsole() : undefined;
+    updateSetup();
+    if (setupForm) log('Waiting for CQ_SETUP_READY. If needed, press the board RESET button. Unrecognised serial lines are hidden to prevent accidental credential echo.');
     consoleReader = port.readable.getReader(); $('serial-stop').disabled = false;
     const decoder = new TextDecoder();
     while (true) {
       const {value, done} = await consoleReader.read();
       if (done) break;
-      log(decoder.decode(value, {stream: true}));
+      const text = decoder.decode(value, {stream: true});
+      if (clientConsole) {
+        for (const line of clientConsole.push(text)) log(line);
+        updateSetup();
+      } else log(text);
     }
   } catch (error) { log(error.message); }
   finally {
     consoleReader?.releaseLock(); consoleReader = undefined;
+    activeConsolePort = undefined; clientConsole = undefined; updateSetup();
     if (port?.readable) await port.close().catch(error => log(error.message));
     $('serial-stop').disabled = true; setBusy(false);
+  }
+});
+setupForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeConsolePort?.writable || !clientConsole?.ready || sendingSetup) return;
+  let payload, writer;
+  try {
+    payload = encodeSetup($('wifi-ssid').value, $('wifi-password').value, Math.floor(Date.now() / 1000));
+    clientConsole.hide($('wifi-ssid').value, $('wifi-password').value);
+    sendingSetup = true; updateSetup();
+    writer = activeConsolePort.writable.getWriter();
+    await writer.write(payload);
+    clientConsole.ready = false;
+    $('wifi-state').textContent = 'Setup sent locally over USB. Waiting for CQ_CONFIG_ACCEPTED, TLS and colour messages below.';
+  } catch {
+    $('wifi-state').textContent = 'Setup not confirmed. Check the SSID/password byte lengths, console connection and device setup status.';
+  } finally {
+    payload?.fill(0); writer?.releaseLock();
+    $('wifi-ssid').value = ''; $('wifi-password').value = '';
+    sendingSetup = false; updateSetup();
   }
 });
 refresh();

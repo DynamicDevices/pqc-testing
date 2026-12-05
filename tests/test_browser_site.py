@@ -77,7 +77,10 @@ class BrowserSiteTests(unittest.TestCase):
         html = (root / 'index.html').read_text()
         for expected in ('AndySC', 'Hans Scharler', 'Post-Quantum Crypto', 'public demo login', 'worldwide', 'five minutes'):
             self.assertIn(expected, html)
-        self.assertNotIn('X25519MLKEM768', html)
+        # Keep the story approachable; put exact crypto settings in the client
+        # disclosure rather than silently misrepresenting the firmware profile.
+        self.assertNotIn('X25519MLKEM768', html.split('aria-labelledby="firmware-title"')[0])
+        self.assertIn('<summary>What the experimental connection checks</summary>', html)
         for tag, attrs in Elements(html).tags:
             if tag in ('script', 'img', 'link'):
                 path = attrs.get('src', attrs.get('href', ''))
@@ -85,6 +88,20 @@ class BrowserSiteTests(unittest.TestCase):
                 self.assertTrue((root / path).is_file())
         self.assertIn('CC BY-SA', (ROOT / 'THIRD_PARTY.md').read_text())
         self.assertGreater((root / 'andy-stanford-clark.webp').stat().st_size, 1000)
+
+    def test_cheerlights_uses_its_own_responsive_hero_before_intro(self):
+        root = ROOT / 'site/cheerlights'
+        html = (root / 'index.html').read_text()
+        hero = next(a for t, a in Elements(html).tags
+                    if t == 'img' and a.get('src') == 'cheerlightsq-hero.webp')
+        self.assertEqual((hero['width'], hero['height']), ('1672', '941'))
+        self.assertEqual(hero['fetchpriority'], 'high')
+        self.assertIn('CheerLightsQ', hero['alt'])
+        self.assertLess(html.index('class="pqc-hero"'), html.index('<h1>'))
+        self.assertIn('not a security certification', html)
+        raw = (root / hero['src']).read_bytes()
+        self.assertEqual((raw[:4], raw[8:12]), (b'RIFF', b'WEBP'))
+        self.assertIn('cheerlightsq-hero.webp', (ROOT / 'THIRD_PARTY.md').read_text())
 
     def test_strict_browser_compatibility_is_not_inferred_from_ecdsa(self):
         html = (ROOT / 'site/index.html').read_text()
@@ -102,7 +119,8 @@ class BrowserSiteTests(unittest.TestCase):
     def test_artifact_contains_only_intended_static_files(self):
         self.assertEqual({p.name for p in (ROOT / 'site').iterdir()},
                          {'index.html', 'style.css', 'tests.js', 'dynamic-devices.svg',
-                      'firmware-targets.json', 'installer.js', 'flasher.js', 'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp', 'ssh', 'downloads'})
+                          'firmware-targets.json', 'installer.js', 'flasher.js', 'cheerlightsq-setup.js',
+                          'suite.js', 'suite.css', 'cheerlights', 'pqc-hero.webp', 'ssh', 'downloads'})
         self.assertFalse(any(p.is_symlink() for p in (ROOT / 'site').iterdir()))
 
     def test_ssh_page_links_and_honest_download_status(self):
