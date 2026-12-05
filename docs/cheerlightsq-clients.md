@@ -79,8 +79,11 @@ still fails, and candidate images remain private/disposable. All175 host tests
 pass with pinned official schemas; Briar self-review, not independent review.
 Evidence: `/tmp/cheerlightsq-config-preflight-tests.log`.
 
-Next push this concrete correction, validate new-run startup on admitted
-runner139/group1, then hand observation to the quiet readiness heartbeat.
+Corrected source pushed: `6f9057a6ab3a6d45ce8f05f1e908fa4e4482cc7e`.
+Current export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47452020336.
+Startup validated runner139/group1, successful checkout and the isolated client
+build step in progress. The quiet readiness heartbeat tracks this exact source
+and run; no source or image publication acceptance yet.
 Do not reread completed runs, dispatch duplicates or poll between wakes. On success
 inspect its actual notice/report evidence, finish eligible export, self-review,
 required CI/protected merge and trusted-current-main Pages verification.
