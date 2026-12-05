@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -113,7 +114,7 @@ def host_build():
 
 
 def copy_build_reports(work, output):
-    for name in ("feasibility.json", "dependency-notices.zip"):
+    for name in ("feasibility.json", "dependency-notices.zip", "build-metadata.zip"):
         source = work / name
         if source.is_symlink():
             raise RuntimeError("Symlinked build report refused")
@@ -269,9 +270,58 @@ def compile_client():
     export_candidate(build, config.encode(), report)
 
 
+def build_metadata(build, config):
+    """Keep exact linker/config evidence for notice review, without binaries.
+
+    A source-scope licence bundle alone cannot identify the runtime libraries
+    actually linked. Collect only the map, generated configuration and exact
+    compilation commands; no directory traversal or ambient file collection.
+    """
+    import io
+    import zipfile
+    path = build / "cheerlightsq_client.map"
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError("Missing or symlinked linker evidence")
+    link_map = path.read_bytes()
+    archives = sorted(set(re.findall(r"(?:^|[/\\\s])([A-Za-z0-9_.+-]+\.a)(?=[(\s]|$)",
+                                     link_map.decode("utf-8"), re.MULTILINE)))
+    if not archives:
+        raise RuntimeError("Linker evidence contains no archive references")
+    commands_path = build / "compile_commands.json"
+    if commands_path.is_symlink() or not commands_path.is_file():
+        raise RuntimeError("Missing or symlinked compilation evidence")
+    commands_raw = commands_path.read_bytes()
+    commands = json.loads(commands_raw)
+    if not isinstance(commands, list) or not commands:
+        raise RuntimeError("Missing compilation commands")
+    for entry in commands:
+        if (not isinstance(entry, dict) or not isinstance(entry.get("file"), str) or
+                not (isinstance(entry.get("command"), str) or isinstance(entry.get("arguments"), list))):
+            raise RuntimeError("Malformed compilation evidence")
+        command = entry.get("command", "") + " " + " ".join(entry.get("arguments", []))
+        if "-fplugin" in command:
+            raise RuntimeError("Unreviewed GCC plugin prevents runtime-exception review")
+    files = {"sdkconfig": config, "cheerlightsq_client.map": link_map,
+             "compile_commands.json": commands_raw}
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, raw in sorted(files.items()):
+            archive.writestr(zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0)), raw,
+                             compress_type=zipfile.ZIP_DEFLATED)
+    raw = output.getvalue()
+    return raw, {"sha256": hashlib.sha256(raw).hexdigest(),
+                 "files": {name: hashlib.sha256(value).hexdigest() for name, value in files.items()},
+                 "archive_references": archives,
+                 "scope": "linker references, not proof every archive member is retained"}
+
+
 def export_candidate(build, config, report):
     container_guard()
     verify_dependencies(secured=True)
+    metadata, metadata_report = build_metadata(build, config)
+    Path("/work/build-metadata.zip").write_bytes(metadata)
+    report["build_metadata"] = metadata_report
+    Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")
     sdk = Path(os.environ["IDF_PATH"])
     dep = Path("/work/esp-pqc")
     mbed = dep / "components/mbedtls/mbedtls"

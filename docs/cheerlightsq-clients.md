@@ -1,12 +1,52 @@
 # CheerLightsQ embedded clients — development
 
-## Resume checkpoint — 4 December, publication pending
+## Resume checkpoint — 5 December 00:15 UTC, publication pending
 
 Alex's current delivery request is the experimental ESP32-WROOM client on the
 CheerLightsQ static page with browser flashing, serial colour output and
 USB-local RAM-only Wi-Fi setup. Ready to flash does not require prior physical
 colour reception; hardware acceptance remains pending. ESP8266 is unsupported
 by the selected strict-PQC stack, not a classical substitute.
+
+Run47452020336 SUCCEEDED for exact source
+`6f9057a6ab3a6d45ce8f05f1e908fa4e4482cc7e`; no build is now running.
+Accepted report/notices:
+`/tmp/cheerlightsq-report-47452020336/cheerlightsq-esp32-feasibility-6f9057a6ab3a6d45ce8f05f1e908fa4e4482cc7e/`.
+All466 notice ZIP members match report lengths/SHA256 and the exact member set;
+bundle SHA256 `3fe69ab22520fc00d21c5802a23f58e0d9f18cc129dfde020ccecd88d446ce4e`.
+App865056 bytes, SHA256
+`363efd2c5654bf61636f23d694105081a6090502199b1a5d25ad834350270637`;
+safe three-segment layout and maintained tree checks passed. Candidate remained
+in the disposable job; no image retained/published/flashed. Do not reread runs.
+
+Actual upstream notice inspection confirms ESP32 Wi-Fi/PHY binary licences match
+the SDK Apache-2.0 text. GCC Runtime Library Exception3.1 is included and permits
+eligible compiled independent modules; it is not blanket clearance for every
+toolchain component. SDK/toolchain bundles contain both newlib and picolibc
+notices; source-scope collection alone does not identify which runtime actually
+linked. Distribution clearance therefore remains pending, not waived.
+
+Candidate correction adds deterministic `build-metadata.zip`, containing only
+the actual linker map, generated sdkconfig and exact compilation commands, with
+hashes and archive references in the report. No image, ELF, ambient files or
+credentials collected; symlinks/non-linker input/unreviewed GCC plugins rejected.
+The workflow retains this alongside report/notices. All178 host Python tests
+pass with pinned official schemas and no skips; evidence:
+`/tmp/cheerlightsq-build-metadata-tests.log`. Briar local self-review covers the
+complete diagnostic change: exact fixed inputs only, no firmware publication or
+licence/security gate waiver; not independent review.
+
+Actual picolibc notice-file mapping scopes its AGPL component only to
+`scripts/GeneratePicolibcCrossFile.sh` and GPL component only to test sources,
+not the target C library. Newlib LGPL clauses explicitly concern Linux targets.
+Retain full notices; check actual target linkage/configuration and eligible
+GCC compilation before recording distribution clearance, not blanket corpus
+clearance. Collect all missing build metadata in one admitted build, then finish
+eligible expanded export and required CI/protected merge; no diagnostic ladder.
+Preserve strict TLS, protected CI/merge and trusted-current-main publication.
+Physical TLS/colour/peak RAM acceptance remains pending.
+
+## Prior export diagnostics (superseded by the checkpoint above)
 
 Export run47446599416 (source559ba09) FAILED after successful compilation:
 packaging rejected the generated SDK configuration. Decisive log:

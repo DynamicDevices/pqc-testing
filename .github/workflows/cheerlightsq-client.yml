@@ -34,6 +34,7 @@ jobs:
           path: |
             build-cheerlightsq-report/feasibility.json
             build-cheerlightsq-report/dependency-notices.zip
+            build-cheerlightsq-report/build-metadata.zip
           if-no-files-found: error
           retention-days: 14
       - name: Stop and remove only this disposable build

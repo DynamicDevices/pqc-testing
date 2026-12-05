@@ -9,6 +9,8 @@ import tempfile
 import shutil
 import subprocess
 import unittest
+import io
+import zipfile
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +20,53 @@ spec.loader.exec_module(builder)
 
 
 class ClientBuilderTests(unittest.TestCase):
+    def test_build_metadata_is_exact_text_only_and_deterministic(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            link_map = b'/opt/esp/tools/lib/libgcc.a(div.o)\nLOAD /work/build/esp-idf/esp_libc/libesp_libc.a\n'
+            (build / 'cheerlightsq_client.map').write_bytes(link_map)
+            commands = b'[{"file":"/work/main.c","command":"xtensa-esp-elf-gcc -c /work/main.c"}]'
+            (build / 'compile_commands.json').write_bytes(commands)
+            (build / 'firmware.bin').write_bytes(b'excluded image')
+            (build / 'ambient.txt').write_bytes(b'excluded ambient file')
+            config = b'CONFIG_LIBC_PICOLIBC=y\n'
+            raw, report = builder.build_metadata(build, config)
+            self.assertEqual(raw, builder.build_metadata(build, config)[0])
+            self.assertEqual(report['sha256'], builder.hashlib.sha256(raw).hexdigest())
+            self.assertEqual(report['archive_references'], ['libesp_libc.a', 'libgcc.a'])
+            with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                self.assertEqual(set(archive.namelist()), {'sdkconfig', 'cheerlightsq_client.map', 'compile_commands.json'})
+                self.assertEqual(archive.read('sdkconfig'), config)
+                self.assertEqual(archive.read('cheerlightsq_client.map'), link_map)
+                self.assertEqual(archive.read('compile_commands.json'), commands)
+                for name in archive.namelist():
+                    self.assertEqual(report['files'][name], builder.hashlib.sha256(archive.read(name)).hexdigest())
+            (build / 'cheerlightsq_client.map').unlink()
+            (build / 'cheerlightsq_client.map').symlink_to(build / 'ambient.txt')
+            with self.assertRaisesRegex(RuntimeError, 'symlinked'):
+                builder.build_metadata(build, config)
+
+    def test_build_metadata_rejects_non_linker_input(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            (build / 'cheerlightsq_client.map').write_bytes(b'not a link map')
+            with self.assertRaisesRegex(RuntimeError, 'no archive'):
+                builder.build_metadata(build, b'config')
+
+    def test_build_metadata_rejects_unreviewed_compiler_plugins(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            (build / 'cheerlightsq_client.map').write_bytes(b'LOAD /opt/libgcc.a\n')
+            commands = build / 'compile_commands.json'
+            for entry in ({'file': '/work/main.c', 'command': 'gcc -fplugin=/unreviewed.so'},
+                          {'file': '/work/main.c', 'arguments': ['gcc', '-fplugin=unreviewed']}):
+                commands.write_text(json.dumps([entry]))
+                with self.assertRaisesRegex(RuntimeError, 'plugin'):
+                    builder.build_metadata(build, b'config')
+            commands.write_text('[]')
+            with self.assertRaisesRegex(RuntimeError, 'Missing compilation'):
+                builder.build_metadata(build, b'config')
+
     def test_partial_report_copy_never_copies_candidate_or_ambient_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary)
@@ -26,8 +75,9 @@ class ClientBuilderTests(unittest.TestCase):
             (work / 'feasibility.json').write_bytes(b'{"distribution_eligible":false}')
             (work / 'client-candidate.zip').write_bytes(b'synthetic image excluded')
             (work / 'private-input.txt').write_bytes(b'synthetic ambient data excluded')
+            (work / 'build-metadata.zip').write_bytes(b'synthetic exact build metadata')
             builder.copy_build_reports(work, output)
-            self.assertEqual([p.name for p in output.iterdir()], ['feasibility.json'])
+            self.assertEqual({p.name for p in output.iterdir()}, {'feasibility.json', 'build-metadata.zip'})
             (work / 'dependency-notices.zip').symlink_to(work / 'client-candidate.zip')
             (output / 'feasibility.json').unlink()
             with self.assertRaisesRegex(RuntimeError, 'Symlinked'):
