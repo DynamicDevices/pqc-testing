@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
-PIN = "dccb09599635bdff17633fa7e9dab014b91dce90"
+PIN = "41d10b59730406bbab4ca9f1fbbe9e96aafb4966"  # Zephyr v4.5.0
 CASES = {"https-pqc-transfer", "mqtt-pqc-round-trip", "mqtt-bad-password",
          "mqtt-forbidden-publish"} | {
     f"{service}-{case}" for service in ("https", "mqtt")

@@ -1,0 +1,25 @@
+diff --git a/zephyr/esp32s2/CMakeLists.txt b/zephyr/esp32s2/CMakeLists.txt
+--- a/zephyr/esp32s2/CMakeLists.txt
++++ b/zephyr/esp32s2/CMakeLists.txt
+@@ -78,4 +78,6 @@
+     ../../components/esp_hal_uart/include
+     ../../components/esp_hal_uart/${CONFIG_SOC_SERIES}/include
++    ../../components/esp_hal_usb/include
++    ../../components/esp_hal_usb/${CONFIG_SOC_SERIES}/include
+     ../../components/esp_hal_wdt/include
+     ../../components/esp_hal_wdt/${CONFIG_SOC_SERIES}/include
+@@ -249,9 +251,14 @@
+   zephyr_sources_ifdef(CONFIG_I2S_ESP32
+     ../../components/esp_hal_i2s/i2s_hal.c
+     ../../components/hal/hal_utils.c
+     )
+ 
++  if (CONFIG_UDC_DWC2 OR CONFIG_UHC_DWC2)
++    zephyr_include_directories(../../components/usb/include)
++    zephyr_sources(../../components/esp_hal_usb/usb_wrap_hal.c)
++  endif()
++
+   zephyr_sources_ifdef(CONFIG_UART_ESP32
+     ../../components/esp_hal_uart/uart_hal.c
+     ../../components/esp_hal_uart/uart_hal_iram.c
+     )

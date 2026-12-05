@@ -18,7 +18,8 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import firmware_inventory
-ZEPHYR = "dccb09599635bdff17633fa7e9dab014b91dce90"
+ZEPHYR = "41d10b59730406bbab4ca9f1fbbe9e96aafb4966"  # Zephyr v4.5.0
+HAL_ESPRESSIF = "cc81db00233af6020f2fea9fbb0d0098fb3d0d86"
 DILITHIUM = "d35ba3fe5449bee3e6d43e1f296c3ca818bd36be"
 IMAGE = "ghcr.io/zephyrproject-rtos/ci@sha256:37e841452087905085ffcd82ed44a223f3e7eb86bf9316443a313ae07e09cfe0"
 IMAGE_COMPRESSED_BYTES = 6692490107
@@ -36,7 +37,7 @@ def board_build_args(board):
     if board == "esp32s2mini":
         args = ["-DEXTRA_CONF_FILE=" + str(ROOT / "ci/esp32.conf") + ";" +
                 str(ROOT / "ci/s2mini.conf"), "-DSNIPPET=cdc-acm-console",
-                "-DEXTRA_DTC_OVERLAY_FILE=" + str(ROOT / "ci/s2mini.overlay")]
+                "-DDTC_OVERLAY_FILE=" + str(ROOT / "ci/s2mini.overlay")]
     return args
 
 
@@ -143,7 +144,8 @@ def build(board):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=15).strip()
     (work / "source-head.txt").write_text(head + "\n")
     command(["docker", "pull", IMAGE], timeout=900)
-    docker(work, ["python3", "/work/pqc-testing/ci/esp32_images.py", "prepare-container"], network="bridge")
+    docker(work, ["python3", "/work/pqc-testing/ci/esp32_images.py", "prepare-container",
+                  "--board", board], network="bridge")
     docker(work, ["/work/.venv/bin/python", "/work/pqc-testing/ci/esp32_images.py", "build-container", "--board", board])
     destination = ROOT / "build-esp32-artifacts" / board
     shutil.copytree(work / "artifacts" / board, destination)
@@ -177,7 +179,25 @@ def install_zephyr_requirements(python):
     command([python, "-c", "import jsonschema, elftools, yaml, pykwalify, west"], timeout=30)
 
 
-def prepare_container():
+def s2mini_patch_specs():
+    return ((Path("/work/zephyr"), ZEPHYR, "s2mini-zephyr-cache.patch"),
+            (Path("/work/modules/hal/espressif"), HAL_ESPRESSIF, "s2mini-hal-usb.patch"))
+
+
+def apply_board_patches(board):
+    if board != "esp32s2mini":
+        return
+    for repo, revision, name in s2mini_patch_specs():
+        observed = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                                           text=True, timeout=15).strip()
+        if observed != revision:
+            raise RuntimeError("Wrong source revision for S2 USB backport")
+        patch = str(ROOT / "ci/patches" / name)
+        command(["git", "-C", str(repo), "apply", "--check", patch], timeout=15)
+        command(["git", "-C", str(repo), "apply", patch], timeout=15)
+
+
+def prepare_container(board):
     container_guard()
     command(["python3", "-m", "venv", "--system-site-packages", "/work/.venv"], timeout=60)
     python = "/work/.venv/bin/python"
@@ -188,6 +208,7 @@ def prepare_container():
     update_imported_modules(west)
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
+    apply_board_patches(board)
     install_zephyr_requirements(python)
     command([python, str(ROOT / "firmware_inventory.py"), "--schema-dir", "/work/inventory-schemas",
              "--fetch-schemas"], timeout=90)
@@ -225,6 +246,8 @@ def package(board, profile, build_dir, output, head):
     shutil.copyfile(ROOT / "THIRD_PARTY.md", destination / "THIRD_PARTY.md")
     if board == "esp32s2mini":
         shutil.copyfile(ROOT / "docs/s2mini-pqc.md", destination / "S2MINI-TEST.md")
+        for _, _, name in s2mini_patch_specs():
+            shutil.copyfile(ROOT / "ci/patches" / name, destination / name)
         shutil.copyfile(zephyr / "zephyr.dts", destination / "zephyr.dts")
         reports = sorted(build_dir.rglob("*.su"))
         if profile == "mldsa44" and not reports:
@@ -266,7 +289,9 @@ def package(board, profile, build_dir, output, head):
     if board == "esp32s2mini":
         manifest.update(flash_bytes=4 * 1024 * 1024, console="USB CDC ACM; DTR wait up to 30s",
                         psram_enabled=False, advertised_psram_bytes=2 * 1024 * 1024,
-                        clone_compatibility="XTVTX S2 Mini V1.0.0: unverified on hardware")
+                        clone_compatibility="XTVTX S2 Mini V1.0.0: unverified on hardware",
+                        source_patches={name: {"base_revision": revision, "sha256": hashes[name]}
+                                        for _, revision, name in s2mini_patch_specs()})
     inventories = firmware_inventory.make_documents(manifest)
     for name, content in inventories.items():
         (destination / name).write_bytes(content)
@@ -327,7 +352,7 @@ def main(argv=None):
     try:
         if args.phase == "preflight": preflight(args.job_name)
         elif args.phase == "verify-runner": verify_runner(args.job_name)
-        elif args.phase == "prepare-container": prepare_container()
+        elif args.phase == "prepare-container" and args.board: prepare_container(args.board)
         elif args.phase == "build" and args.board: build(args.board)
         elif args.phase == "cleanup" and args.board: cleanup(args.board)
         elif args.phase == "build-container" and args.board: build_container(args.board)

@@ -72,9 +72,41 @@ class ImageBuilderTests(unittest.TestCase):
         self.assertIn("-DSNIPPET=cdc-acm-console", args)
         self.assertIn("s2mini.conf", args[0])
         self.assertIn("s2mini.overlay", args[2])
+        self.assertTrue(args[2].startswith("-DDTC_OVERLAY_FILE="))
         for board in ("esp32", "esp32c3", "esp32s3"):
             self.assertEqual(builder.board_build_args(board),
                              ["-DEXTRA_CONF_FILE=" + str(builder.ROOT / "ci/esp32.conf")])
+
+    def test_release_pins_are_consistent(self):
+        import simulator_test
+        self.assertEqual(builder.ZEPHYR, "41d10b59730406bbab4ca9f1fbbe9e96aafb4966")
+        self.assertEqual(simulator_test.PIN, builder.ZEPHYR)
+        self.assertIn("revision: " + builder.ZEPHYR, (builder.ROOT / "west.yml").read_text())
+
+    def test_usb_backport_only_applied_to_s2_at_exact_bases(self):
+        with patch.object(builder, "command") as run, patch.object(builder.subprocess, "check_output") as read:
+            builder.apply_board_patches("esp32s3")
+            run.assert_not_called()
+            read.assert_not_called()
+            read.side_effect = [revision + "\n" for _, revision, _ in builder.s2mini_patch_specs()]
+            builder.apply_board_patches("esp32s2mini")
+            self.assertEqual(run.call_count, 4)
+            for check, apply in zip(run.call_args_list[::2], run.call_args_list[1::2]):
+                self.assertIn("--check", check.args[0])
+                self.assertNotIn("--check", apply.args[0])
+        with patch.object(builder, "command") as run, \
+             patch.object(builder.subprocess, "check_output", return_value="wrong\n"):
+            with self.assertRaisesRegex(RuntimeError, "Wrong source revision"):
+                builder.apply_board_patches("esp32s2mini")
+            run.assert_not_called()
+
+    def test_patch_check_failure_stops_before_mutation(self):
+        with patch.object(builder.subprocess, "check_output", return_value=builder.ZEPHYR + "\n"), \
+             patch.object(builder, "command", side_effect=builder.subprocess.CalledProcessError(1, "git apply")) as run:
+            with self.assertRaises(builder.subprocess.CalledProcessError):
+                builder.apply_board_patches("esp32s2mini")
+            self.assertEqual(run.call_count, 1)
+            self.assertIn("--check", run.call_args.args[0])
 
     def test_s2mini_rejects_wrong_flash_console_psram_or_stack_policy(self):
         good = dict(CONFIG_ESP_SIMPLE_BOOT="y", CONFIG_SOC='"esp32s2"',

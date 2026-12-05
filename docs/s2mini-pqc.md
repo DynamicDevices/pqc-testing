@@ -27,6 +27,29 @@ The chip has 320 KB SRAM in total; that is not available application heap.
 The manifest records advertised PSRAM separately from enabled/verified memory.
 Do not treat this build as evidence that the extra 2 MB works.
 
+## Zephyr version and USB backport
+
+The base is **Zephyr v4.5.0**, pinned to
+`41d10b59730406bbab4ca9f1fbbe9e96aafb4966`, with its declared hal_espressif
+`cc81db00233af6020f2fea9fbb0d0098fb3d0d86`. This release does not yet expose
+the S2 USB controller, despite the chip having USB hardware.
+
+The S2 build adapts the upstream fixes in
+[Zephyr PR #125458](https://github.com/zephyrproject-rtos/zephyr/pull/125458) and
+[hal_espressif PR #694](https://github.com/zephyrproject-rtos/hal_espressif/pull/694):
+
+- The board overlay supplies the S2 DWC2 node, PHY pins, FIFO layout and endpoint
+  counts; it loads before the generic CDC-console snippet.
+- The HAL patch supplies the missing USB includes and wrapper source.
+- The Zephyr cache patch handles empty USB cache-sync ranges without calling
+  the HAL with a null buffer. The DWC2 worker stack is set to the upstream S2 size.
+
+These are narrow S2-only backports, not a claim that the release supports S2 USB
+without changes. Preparation checks exact dependency commits and patch applicability
+and fails closed on drift. Patch files/hashes and base revisions are shipped with
+the artifacts. The non-S2 builds remain unpatched. Hardware USB enumeration is
+still unverified on this XTVTX board.
+
 ## Obtain the exact build
 
 Use a successful **ESP32 test images** run with an `images-esp32s2mini` job.

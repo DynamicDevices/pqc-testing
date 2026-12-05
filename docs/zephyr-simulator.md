@@ -1,6 +1,7 @@
 # Run Zephyr application tests against the PQC lab
 
-This builds a real **Zephyr 4.4.2 native simulator** application on 64-bit Linux.
+This targets a real **Zephyr 4.5.0 native simulator** application on 64-bit Linux.
+The recorded live results below used 4.4.2; they are not a 4.5.0 test pass.
 Its C application fetches the HTTPS page and speaks MQTT5. A small, explicitly
 host-only backend uses Linux sockets and OpenSSL for TLS. No root privileges,
 TAP devices, host firewall changes, emulated network setup or hardware are needed.
@@ -52,7 +53,7 @@ export PQC_ZEPHYR_WORKSPACE="$PWD"
 cd pqc-testing
 ```
 
-`west.yml` pins Zephyr to `dccb09599635bdff17633fa7e9dab014b91dce90`.
+`west.yml` pins Zephyr to `41d10b59730406bbab4ca9f1fbbe9e96aafb4966` (v4.5.0).
 The runner refuses another revision. An existing workspace at that pin is also
 usable: set `PQC_ZEPHYR_WORKSPACE` to its parent directory and activate a Python
 environment with Zephyr's build dependencies installed. Set `PQC_GIT` to a Git
@@ -201,8 +202,8 @@ selection switch for this application.
 
 Primary source anchors, pinned to the tested Zephyr revision:
 
-- [ESP32 boards](https://github.com/zephyrproject-rtos/zephyr/tree/dccb09599635bdff17633fa7e9dab014b91dce90/boards/espressif)
-- [ESP8266 modem shields](https://github.com/zephyrproject-rtos/zephyr/tree/dccb09599635bdff17633fa7e9dab014b91dce90/boards/shields/esp_8266)
-- [Mbed TLS / PSA Kconfig](https://github.com/zephyrproject-rtos/zephyr/blob/dccb09599635bdff17633fa7e9dab014b91dce90/modules/mbedtls/Kconfig.tf-psa-crypto)
+- [ESP32 boards](https://github.com/zephyrproject-rtos/zephyr/tree/41d10b59730406bbab4ca9f1fbbe9e96aafb4966/boards/espressif)
+- [ESP8266 modem shields](https://github.com/zephyrproject-rtos/zephyr/tree/41d10b59730406bbab4ca9f1fbbe9e96aafb4966/boards/shields/esp_8266)
+- [Mbed TLS / PSA Kconfig](https://github.com/zephyrproject-rtos/zephyr/blob/41d10b59730406bbab4ca9f1fbbe9e96aafb4966/modules/mbedtls/Kconfig.tf-psa-crypto)
 
 Assisted-by: Briar
