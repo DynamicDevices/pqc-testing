@@ -15,6 +15,39 @@ spec.loader.exec_module(builder)
 
 
 class ImageBuilderTests(unittest.TestCase):
+    def test_exact_digest_image_is_pulled_only_when_missing(self):
+        for returncode in (0, 1):
+            with self.subTest(returncode=returncode), \
+                    patch.object(builder.subprocess, "run", return_value=types.SimpleNamespace(returncode=returncode)) as inspect, \
+                    patch.object(builder, "command") as run:
+                builder.ensure_image()
+                inspect.assert_called_once_with(["docker", "image", "inspect", builder.IMAGE], capture_output=True, timeout=20)
+                if returncode:
+                    run.assert_called_once_with(["docker", "pull", builder.IMAGE], timeout=900)
+                else:
+                    run.assert_not_called()
+
+    def test_profiles_share_build_tree_but_package_baseline_before_reconfiguration(self):
+        for board in builder.BOARDS:
+            events = []
+            with self.subTest(board=board), patch.object(builder, "container_guard"), \
+                    patch.object(Path, "read_text", side_effect=['a' * 40, '1.0.1']), \
+                    patch.dict(os.environ, {'ZEPHYR_SDK_INSTALL_DIR': '/sdk'}), \
+                    patch.object(builder, "command", side_effect=lambda args, **kw: events.append(args)), \
+                    patch.object(builder, "package", side_effect=lambda b, p, d, out, h: events.append(('package', b, p, d, h))):
+                builder.build_container(board)
+            configured = [e for e in events if isinstance(e, list) and
+                          any(flag in e for flag in ('-DPQC_ENABLED=OFF', '-DPQC_ENABLED=ON'))]
+            self.assertEqual(len(configured), 2)
+            self.assertEqual(configured[0][configured[0].index('-B') + 1], '/work/build-' + board)
+            self.assertEqual(configured[0][configured[0].index('-B') + 1], configured[1][configured[1].index('-B') + 1])
+            baseline = next(e for e in events if isinstance(e, tuple) and e[2] == 'baseline')
+            signature = next(e for e in events if isinstance(e, tuple) and e[2] == 'mldsa44')
+            self.assertLess(events.index(baseline), events.index(configured[1]))
+            self.assertLess(events.index(configured[1]), events.index(signature))
+            self.assertEqual(baseline[3], signature[3])
+            self.assertEqual(baseline[4], 'a' * 40)
+
     def test_complete_zephyr_requirements_installed_in_build_interpreter(self):
         with patch.object(builder, "command") as run:
             builder.install_zephyr_requirements("/work/.venv/bin/python")
@@ -30,7 +63,7 @@ class ImageBuilderTests(unittest.TestCase):
             builder.update_imported_modules(west)
         self.assertEqual(run.call_args_list[0].args[0], west + [
             "config", "--", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"])
-        self.assertEqual(run.call_args_list[1].args[0], west + ["update", "--narrow"])
+        self.assertEqual(run.call_args_list[1].args[0], west + ["update", "--narrow", "--fetch-opt=--depth=1"])
 
     def test_build_tools_installed_for_the_exact_build_interpreter(self):
         with patch.object(builder, "command") as run:

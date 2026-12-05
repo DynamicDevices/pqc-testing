@@ -120,6 +120,12 @@ def docker(work, arguments, *, network="none", seconds=1800):
         subprocess.run(["docker", "stop", "--time", "15", name], capture_output=True, timeout=30)
 
 
+def ensure_image():
+    # An existing exact-digest image is already the requested immutable input.
+    if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, timeout=20).returncode:
+        command(["docker", "pull", IMAGE], timeout=900)
+
+
 def build(board):
     guard_environment()
     run, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
@@ -143,7 +149,7 @@ def build(board):
         raise RuntimeError("Source export failed")
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=15).strip()
     (work / "source-head.txt").write_text(head + "\n")
-    command(["docker", "pull", IMAGE], timeout=900)
+    ensure_image()
     docker(work, ["python3", "/work/pqc-testing/ci/esp32_images.py", "prepare-container",
                   "--board", board], network="bridge")
     docker(work, ["/work/.venv/bin/python", "/work/pqc-testing/ci/esp32_images.py", "build-container", "--board", board])
@@ -168,7 +174,7 @@ def update_imported_modules(west):
     # Last matching filter wins. Exclude everything except these pinned projects.
     command(west + ["config", "--", "manifest.project-filter", "-.*,+zephyr,+hal_espressif,+hal_xtensa"], timeout=30)
     # Named project updates cannot resolve imported manifest entries in west1.5.
-    command(west + ["update", "--narrow"], timeout=600)
+    command(west + ["update", "--narrow", "--fetch-opt=--depth=1"], timeout=600)
 
 
 def install_zephyr_requirements(python):
@@ -204,7 +210,7 @@ def prepare_container(board):
     install_build_tools(python)
     west = [python, "-m", "west"]
     command(west + ["init", "-l", "pqc-testing"], timeout=60)
-    command(west + ["update", "--narrow", "zephyr"], timeout=600)
+    command(west + ["update", "--narrow", "--fetch-opt=--depth=1", "zephyr"], timeout=600)
     update_imported_modules(west)
     if subprocess.check_output(["git", "-C", "zephyr", "rev-parse", "HEAD"], text=True).strip() != ZEPHYR:
         raise RuntimeError("Wrong Zephyr source")
@@ -354,8 +360,11 @@ def build_container(board):
     env = dict(os.environ, ZEPHYR_BASE="/work/zephyr", PATH="/work/.venv/bin:" + os.environ["PATH"])
     command(["cmake", "-S", str(ROOT / "host"), "-B", "/work/build-host", "-G", "Ninja"], env=env, timeout=60)
     command(["cmake", "--build", "/work/build-host", "--target", "fixture", "-j", "2"], env=env, timeout=180)
+    # Profiles share board/Kconfig/toolchain. Snapshot baseline first, then
+    # reconfigure application sources only; Ninja retains unchanged Zephyr objects.
+    # Each board/job still gets its own fresh disposable workspace.
+    directory = Path("/work") / f"build-{board}"
     for profile in ("baseline", "mldsa44"):
-        directory = Path("/work") / f"build-{board}-{profile}"
         command(["cmake", "-S", str(ROOT), "-B", str(directory), "-G", "Ninja",
                  "-DBOARD=" + BOARDS[board][0], "-DPQC_ENABLED=" + ("ON" if profile == "mldsa44" else "OFF"),
                  "-DFIXTURE_DIR=/work/build-host", "-DPython3_EXECUTABLE=" + sys.executable,
