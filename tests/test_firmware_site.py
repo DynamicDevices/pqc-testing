@@ -13,7 +13,7 @@ POLICY = json.loads((site.ROOT / 'site/firmware-targets.json').read_text())
 HEAD = 'a' * 40
 
 
-def archive(target, mutate=None, modern=False):
+def archive(target, mutate=None, modern=False, flash_kib=False):
     files = {'zephyr.bin': b'\xe9\x01\x02\x03', 'zephyr.elf': b'ELF fixture', 'zephyr.map': b'map fixture',
              'zephyr.config': b'CONFIG_FLASH_SIZE=4194304\nCONFIG_ESP_SIMPLE_BOOT=y\n',
              'LICENSE': b'MIT', 'THIRD_PARTY.md': b'notices'}
@@ -22,6 +22,8 @@ def archive(target, mutate=None, modern=False):
     s2mini = target['artifact_board'] == 'esp32s2mini'
     if modern:
         files['zephyr.config'] = b'CONFIG_ESP_SIMPLE_BOOT=y\n'
+        if flash_kib:
+            files['zephyr.config'] += b'CONFIG_FLASH_SIZE=4096\n'
         files['zephyr.dts'] = b'compiled DTS fixture; validated by pinned builder'
     if s2mini:
         files['zephyr.config'] = (b'CONFIG_ESP_SIMPLE_BOOT=y\nCONFIG_SOC="esp32s2"\n'
@@ -185,6 +187,18 @@ class FirmwareSiteTests(unittest.TestCase):
                                lambda m, f: f.update({'zephyr.dts': b'tampered'})):
                     with self.assertRaises((ValueError, KeyError)):
                         site.image_from_archive(archive(target, change, modern=True), target, HEAD)
+
+    def test_c3_kconfig_kib_matches_devicetree_bytes_without_relaxing_capacity(self):
+        for target in POLICY['targets']:
+            if target.get('artifact_board') != 'esp32c3':
+                continue
+            files, size = site.image_from_archive(archive(target, modern=True, flash_kib=True), target, HEAD)
+            self.assertEqual(size, 4194304)
+            self.assertIn(b'CONFIG_FLASH_SIZE=4096', files['zephyr.config'])
+            for capacity in (2097152, 8388608):
+                with self.assertRaisesRegex(ValueError, 'Contradictory flash'):
+                    site.image_from_archive(archive(target, lambda m, f: m.update(flash_bytes=capacity),
+                                                    modern=True, flash_kib=True), target, HEAD)
 
     def test_invalid_archive_identity_hash_boot_bounds_notices(self):
         target = POLICY['targets'][0]

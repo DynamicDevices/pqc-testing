@@ -169,8 +169,11 @@ def image_from_archive(data, target, head):
         if ((not flash and (type(dt_flash) is not int or dt_flash <= 0)) or
                 "CONFIG_ESP_SPIRAM=y" in config or "CONFIG_SPIRAM=y" in config):
             raise ValueError("Unknown flash/PSRAM board configuration")
+        # C3 retains Kconfig FLASH_SIZE in KiB; older ESP32 packages used bytes.
+        # The builder-validated devicetree size is authoritative when present;
+        # accept only these exact unit conversions, never inconsistent capacity.
         if dt_flash is not None and (type(dt_flash) is not int or dt_flash <= 0 or
-                                     (flash and int(flash[1]) != dt_flash)):
+                                     (flash and int(flash[1]) != dt_flash and int(flash[1]) * 1024 != dt_flash)):
             raise ValueError("Contradictory flash configuration")
         if s2mini:
             # The pinned builder checks chosen flash in compiled devicetree;
@@ -183,7 +186,7 @@ def image_from_archive(data, target, head):
             if (type(manifest.get("flash_bytes")) is not int or manifest["flash_bytes"] != 4194304 or
                     manifest.get("psram_enabled") is not False or
                     not required.issubset(config.splitlines()) or
-                    (flash and int(flash[1]) != manifest["flash_bytes"])):
+                    (flash and int(flash[1]) != manifest["flash_bytes"] and int(flash[1]) * 1024 != manifest["flash_bytes"])):
                 raise ValueError("Unsupported S2 Mini flash/USB/stack configuration")
         # Retain earlier image-bound CONFIG_FLASH_SIZE values in bytes;
         # 4.5 packages carry the builder-validated chosen-devicetree size.
