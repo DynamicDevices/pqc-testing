@@ -28,11 +28,13 @@ compilation commands, and publisher recomputes it rather than trusting a flipped
 flag. Inventories include identified target C/GCC runtimes and receipt provenance.
 Main alone stages the validated expanded `cheerlightsq/` Actions artifact;
 topic runs still expose diagnostics only. No image yet retained/published/flashed.
-All180 Python tests pass with official pinned schemas, no skips:
-`/tmp/cheerlightsq-eligible-export-tests.log`. All59 JS tests pass:
+Current-main integration passes189 Python tests with official pinned schemas,
+no skips: `/tmp/cheerlightsq-current-main-tests.log`. All59 JS tests pass:
 `/tmp/cheerlightsq-eligible-js-tests.log`.
-Next: bring candidate onto current main, complete exact-candidate self-review
-and required CI, ready PR/protected merge, current-main image and trusted Pages.
+Current base `ee1d1ac6903cafac5286a61c8276fafc7946bfa0` is merged, preserving
+SSH/main work; the sole overlap was the static-file test allowlist, resolved by
+retaining both features. Next: exact-candidate self-review, required CI, ready
+PR/protected merge, current-main image and trusted Pages.
 Preserve strict TLS, protected CI/merge and trusted-current-main publication.
 Physical TLS/colour/peak RAM acceptance remains pending.
 

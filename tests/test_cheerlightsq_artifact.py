@@ -97,6 +97,11 @@ class CheerLightsArtifactTests(unittest.TestCase):
             self.assertEqual(size, 4194304)
             self.assertIn('sbom.spdx.json', files)
             self.assertIn('cbom.cdx.json', files)
+            provenance = json.loads(files['provenance.json'])
+            self.assertEqual(provenance['build']['distribution_review'], manifest['distribution_review'])
+            sbom = json.loads(files['sbom.spdx.json'])
+            self.assertTrue(any('picolibc' in p['name'] for p in sbom['packages']))
+            self.assertTrue(any('GCC runtime' in p['name'] for p in sbom['packages']))
             notices['DEPENDENCY-NOTICES.zip'] += b'changed corpus'
             with self.assertRaisesRegex(ValueError, 'reviewed corpus'):
                 artifact.assemble(build, config, report, notices, distribution=True)

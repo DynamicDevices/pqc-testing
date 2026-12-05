@@ -7,10 +7,13 @@ account. Only the exact `cheerlights` topic and documented colour names are
 accepted. Received colours print on UART0 at115200; no LED is needed.
 
 Status: **source candidate, not an accepted or downloadable firmware image**.
-See [the development record](../../docs/cheerlightsq-clients.md). The admitted
-runner workflow builds a compile-only report, not public firmware. Security
-updates to the vendor Mbed TLS fork remain a release gate. Peak RAM, physical
-colour receipt, image inventories and the served installer are not yet proved.
+See [the development record](../../docs/cheerlightsq-clients.md). Topic builds
+retain diagnostics only. Main can export the complete experimental image after
+maintained-source, [runtime/notice review](../../docs/cheerlightsq-licences.md),
+configuration, layout and exact-image inventory checks. Trusted Pages publication
+and freshness remain required before browser flashing is offered. Physical TLS,
+colour reception and target peak RAM/stack remain pending, not inferred from a
+successful build or host interoperability test.
 
 ## USB setup protocol1
 

@@ -20,6 +20,23 @@ spec.loader.exec_module(builder)
 
 
 class ClientBuilderTests(unittest.TestCase):
+    def test_only_main_stages_exact_validated_distribution(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            (work / 'client-distribution.zip').write_bytes(b'synthetic archive')
+            with mock.patch.object(builder.cheerlightsq_artifact, 'stage_distribution') as stage, \
+                    mock.patch.object(builder, 'git_head', return_value='a' * 40):
+                with mock.patch.dict(os.environ, {'GITHUB_REF': 'refs/heads/briar/cheerlightsq-clients'}):
+                    builder.stage_main_distribution(work)
+                    stage.assert_not_called()
+                with mock.patch.dict(os.environ, {'GITHUB_REF': 'refs/heads/main'}):
+                    builder.stage_main_distribution(work)
+                    args = stage.call_args.args
+                    self.assertEqual(args[0], b'synthetic archive')
+                    self.assertEqual(args[1], builder.ROOT / 'build-cheerlightsq-firmware')
+                    self.assertEqual(args[2]['id'], 'esp32-cheerlightsq')
+                    self.assertEqual(args[3], 'a' * 40)
+
     def test_build_metadata_is_exact_text_only_and_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             build = Path(temporary)

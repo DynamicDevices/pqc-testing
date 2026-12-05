@@ -7,7 +7,7 @@ lab, building firmware and reviewing evidence have different prerequisites.
 | --- | --- | --- |
 | Use the live website | [Browser checks](browser-tests.md) and [compatibility](browser-compatibility.md) | Server-run results are not your browser's TLS results. |
 | Test HTTPS/MQTTS/WSS yourself | [Protocol guide](test-guide.md) and [runner details](server-tests.md) | Python ssl and CLI OpenSSL 3.5+, verified CA, operator test account. No SDK/pip setup. |
-| Join CheerLightsQ | [Maker's guide](cheerlights.md) | Public colour channel, not worldwide CheerLights; device TLS support still matters. |
+| Join CheerLightsQ | [Maker's guide](cheerlights.md) and [experimental ESP32 client](../firmware/cheerlightsq/README.md) | Public colour channel, not worldwide CheerLights; device TLS support still matters. |
 | Build Mac SSH tools | [SSH guide](../examples/oqs-ssh/README.md) | Build-only script; key, trust and login steps separate. scp transfers still need validation. |
 | Run Zephyr application code | [Native simulator](zephyr-simulator.md) | Linux with pinned tools; host OpenSSL is not embedded MCU TLS. |
 | Flash test firmware | [ESP32 builds](esp32-images.md) and [browser installer](browser-firmware.md) | Exact development board; existing firmware is overwritten. Current images test boot/signatures. |

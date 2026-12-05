@@ -110,16 +110,21 @@ def host_build():
         docker(work, "compile")
         # Topic builds retain diagnostics only. Distribution bytes leave the
         # disposable job solely on authenticated main, after full validation.
-        if os.environ.get("GITHUB_REF") == "refs/heads/main":
-            policy = json.loads((ROOT / "site/firmware-targets.json").read_text())
-            target = next(item for item in policy["targets"] if item["id"] == "esp32-cheerlightsq")
-            cheerlightsq_artifact.stage_distribution(
-                (work / "client-distribution.zip").read_bytes(),
-                ROOT / "build-cheerlightsq-firmware", target, git_head(ROOT))
+        stage_main_distribution(work)
     finally:
         # Preserve text-only diagnostics even if later candidate validation
         # fails. The original build exception still fails the job. No images.
         copy_build_reports(work, output)
+
+
+def stage_main_distribution(work):
+    if os.environ.get("GITHUB_REF") != "refs/heads/main":
+        return
+    policy = json.loads((ROOT / "site/firmware-targets.json").read_text())
+    target = next(item for item in policy["targets"] if item["id"] == "esp32-cheerlightsq")
+    cheerlightsq_artifact.stage_distribution(
+        (work / "client-distribution.zip").read_bytes(),
+        ROOT / "build-cheerlightsq-firmware", target, git_head(ROOT))
 
 
 def copy_build_reports(work, output):
