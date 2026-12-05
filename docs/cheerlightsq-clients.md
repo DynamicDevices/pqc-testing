@@ -1,6 +1,6 @@
 # CheerLightsQ embedded clients — development
 
-## Resume checkpoint — 5 December, eligible export prepared; publication pending
+## Delivery checkpoint — 5 December, experimental web flasher ready
 
 Alex's current delivery request is the experimental ESP32-WROOM client on the
 CheerLightsQ static page with browser flashing, serial colour output and
@@ -8,9 +8,53 @@ USB-local RAM-only Wi-Fi setup. Ready to flash does not require prior physical
 colour reception; hardware acceptance remains pending. ESP8266 is unsupported
 by the selected strict-PQC stack, not a classical substitute.
 
+PR https://github.com/DynamicDevices/pqc-testing/pull/26 merged non-admin after
+exact-head client validation47455944887 and required CI47455949082 passed,
+fresh live grant and actual current-base/protection checks. Merge source:
+`9c4b51b9f60fff1263c2c7c9499e535ce41c8ef6`.
+Main image run https://github.com/DynamicDevices/pqc-testing/actions/runs/47457227751
+SUCCEEDED. Expanded artifact is downloaded at
+`/tmp/cheerlightsq-main-image-47457227751/cheerlightsq/`.
+All23 output/evidence files passed archive/receipt/source/image/layout/inventory
+semantic validation; actual SPDX2.3 and CycloneDX1.6 documents passed the pinned
+official schemas. Image layout is4MiB, parts26160/3072/865056bytes at0x1000/8000/10000.
+Physical execution remains false. Do not reread the completed image run.
+Final publication https://github.com/DynamicDevices/pqc-testing/actions/runs/47457845735
+SUCCEEDED on runner139/group1 for the exact merged source. Served catalogue now
+has available esp32-cheerlightsq/run47457227751. Actual installer freshBuild
+accepted the latest eligible main build and current-source comparison.
+All12 served downloads checked against the accepted main artifact and evidence
+ZIP; actual served SBOM/CBOM passed pinned schemas and exact-image semantics.
+Evidence SHA256:
+`9652d595a13fbd5dec67363080a810547de5253cb4ac859e6281bd95e65eee44`.
+Served installer/flasher/setup scripts match reviewed source. Fresh browser
+navigation verified visible SBOM/CBOM/provenance/evidence links, enabled Program
+latest and115200 serial controls, Wi-Fi form locked until board setup readiness,
+masked/autocomplete-off password field and the fully loaded selected hero.
+No USB port was opened and no Wi-Fi input supplied; physical acceptance pending.
+Ready link: https://dynamicdevices.github.io/pqc-testing/cheerlights/.
+Readiness heartbeat deleted after notification; no further automatic checks.
+Exact integration self-review: `/tmp/cheerlightsq-client-review-aa39167.md`.
+Alex explicitly requested that the final delivery record be committed and
+pushed. This is documentation-only; preserve the verified firmware inputs and
+image identity rather than rebuilding just to update the record.
+
+### Programming and Wi-Fi setup
+
+Use desktop Chrome/Edge at the ready link. Select **Program latest**, then
+**Open serial console · 115200 baud** and the ESP32 USB port. If Wi-Fi fields
+remain disabled, press the board's **RESET/EN** button with the console open.
+They unlock only after `CQ_SETUP_READY`; entering Wi-Fi before that is deliberately
+blocked. Enter credentials locally on the page, never in chat. Power cycling
+requires setup again because credentials remain only in RAM.
+
+Alex reported positive acceptance after these instructions. No exact-image
+serial transcript was supplied, so this is not recorded as measured physical
+TLS/colour/peak RAM acceptance. Preserve that distinction for future testing.
+
 Accepted metadata export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47453990259
 SUCCEEDED for source `d85ad5d8c33ab921db6f04dad8c418a2b2955c6f` on runner139/group1.
-No build is currently running. Reports/notices/build metadata are retained in
+Reuse its accepted reports/notices/build metadata retained in
 `/tmp/cheerlightsq-report-47453990259/cheerlightsq-esp32-feasibility-d85ad5d8c33ab921db6f04dad8c418a2b2955c6f/`.
 Metadata ZIP/member hashes match the report. Actual927 compilation units contain
 no compiler plugins or test/helper sources. Generated config selects picolibc;
@@ -20,21 +64,26 @@ Alex explicitly reaffirmed both SBOM and CBOM are required: include downloadable
 SPDX2.3 `sbom.spdx.json` and CycloneDX1.6 `cbom.cdx.json`, bound to this exact
 three-segment image/configuration, plus provenance/claims and evidence ZIP.
 Source generation, archive requirement and installer download links are present;
-verify actual published documents/links before claiming delivery.
+actual published documents/links are verified above.
 
 Eligible export is implemented under a pinned runtime/notice review:
 `docs/cheerlightsq-licences.md`. Its receipt binds notice corpus, config, map and
 compilation commands, and publisher recomputes it rather than trusting a flipped
 flag. Inventories include identified target C/GCC runtimes and receipt provenance.
 Main alone stages the validated expanded `cheerlightsq/` Actions artifact;
-topic runs still expose diagnostics only. No image yet retained/published/flashed.
+topic runs still expose diagnostics only. Main image is retained/published, not flashed.
 Current-main integration passes189 Python tests with official pinned schemas,
 no skips: `/tmp/cheerlightsq-current-main-tests.log`. All59 JS tests pass:
 `/tmp/cheerlightsq-eligible-js-tests.log`.
 Current base `ee1d1ac6903cafac5286a61c8276fafc7946bfa0` is merged, preserving
 SSH/main work; the sole overlap was the static-file test allowlist, resolved by
-retaining both features. Next: exact-candidate self-review, required CI, ready
-PR/protected merge, current-main image and trusted Pages.
+retaining both features. Self-review completed, honestly not independent review.
+Next user step: desktop Chrome/Edge, Program latest, open the115200 serial console,
+then enter Wi-Fi locally after CQ_SETUP_READY (RESET if needed). Only actual
+exact-image serial TLS/subscription/colour evidence can establish physical success.
+Workspace retained for Alex's forthcoming bench test/debugging, not automatic
+continuation. Earlier CI history was removed under separately signed cleanup;
+current main/Pages results and local accepted evidence remain retained.
 Preserve strict TLS, protected CI/merge and trusted-current-main publication.
 Physical TLS/colour/peak RAM acceptance remains pending.
 
