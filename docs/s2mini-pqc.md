@@ -50,6 +50,11 @@ and fails closed on drift. Patch files/hashes and base revisions are shipped wit
 the artifacts. The non-S2 builds remain unpatched. Hardware USB enumeration is
 still unverified on this XTVTX board.
 
+The packaging guard reads flash capacity from the compiled devicetree's chosen
+flash node, matching Zephyr 4.5's Espressif image builder. It does not depend on
+the old `CONFIG_FLASH_SIZE` symbol. USB, stack-sentinel and disabled-PSRAM checks
+still use the effective configuration and report their observed values on failure.
+
 ## Obtain the exact build
 
 Use a successful **ESP32 test images** run with an `images-esp32s2mini` job.

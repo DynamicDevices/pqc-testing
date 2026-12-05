@@ -225,18 +225,36 @@ def read_config(path):
     return dict(line.split("=", 1) for line in path.read_text().splitlines() if line.startswith("CONFIG_") and "=" in line)
 
 
+def compiled_flash_bytes(dts):
+    # Zephyr 4.5 derives Espressif flash size from chosen DT, not CONFIG_FLASH_SIZE.
+    sys.path.insert(0, "/work/zephyr/scripts/dts/python-devicetree/src")
+    from devicetree.dtlib import DT
+    flash = DT(str(dts)).get_node("/chosen").props["zephyr,flash"].to_path()
+    cells = flash.props["reg"].to_nums()
+    if len(cells) != 2 or cells[0] != 0:
+        raise RuntimeError("Unexpected S2 flash address/size encoding")
+    return cells[1]
+
+
+def check_s2mini_policy(config, flash_bytes):
+    observed = dict(flash_bytes=flash_bytes,
+                    usb_cdc=config.get("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT") == "y",
+                    psram=config.get("CONFIG_ESP_SPIRAM") == "y",
+                    stack_sentinel=config.get("CONFIG_STACK_SENTINEL") == "y")
+    expected = dict(flash_bytes=4 * 1024 * 1024, usb_cdc=True, psram=False, stack_sentinel=True)
+    if observed != expected:
+        raise RuntimeError("S2 Mini requires 4MB flash, USB CDC, stack sentinel and PSRAM disabled: " +
+                           json.dumps(observed, sort_keys=True))
+
+
 def package(board, profile, build_dir, output, head):
     zephyr = build_dir / "zephyr"
     config = read_config(zephyr / ".config")
     target, chip, offset = BOARDS[board]
     if config.get("CONFIG_ESP_SIMPLE_BOOT") != "y" or config.get("CONFIG_SOC", "").strip('"') != chip:
         raise RuntimeError("Unexpected boot layout/SoC; do not publish flash instructions")
-    if board == "esp32s2mini" and (
-            config.get("CONFIG_FLASH_SIZE") != "4096" or
-            config.get("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT") != "y" or
-            config.get("CONFIG_ESP_SPIRAM") == "y" or
-            config.get("CONFIG_STACK_SENTINEL") != "y"):
-        raise RuntimeError("S2 Mini requires 4MB flash, USB CDC, stack sentinel and PSRAM disabled")
+    if board == "esp32s2mini":
+        check_s2mini_policy(config, compiled_flash_bytes(zephyr / "zephyr.dts"))
     destination = output / board / profile
     destination.mkdir(parents=True)
     for name in ("zephyr.bin", "zephyr.elf", "zephyr.map"):

@@ -4,8 +4,9 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 PATH = Path(__file__).resolve().parents[1] / "ci/esp32_images.py"
 spec = importlib.util.spec_from_file_location("esp32_images", PATH)
@@ -110,14 +111,37 @@ class ImageBuilderTests(unittest.TestCase):
 
     def test_s2mini_rejects_wrong_flash_console_psram_or_stack_policy(self):
         good = dict(CONFIG_ESP_SIMPLE_BOOT="y", CONFIG_SOC='"esp32s2"',
-                    CONFIG_FLASH_SIZE="4096", CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT="y",
+                    CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT="y",
                     CONFIG_STACK_SENTINEL="y")
-        for key, value in (("CONFIG_FLASH_SIZE", "8192"),
-                           ("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT", "n"),
+        # A modern configuration without legacy CONFIG_FLASH_SIZE must be accepted.
+        builder.check_s2mini_policy(good, 4 * 1024 * 1024)
+        with self.assertRaisesRegex(RuntimeError, "S2 Mini requires"):
+            builder.check_s2mini_policy(good, 8 * 1024 * 1024)
+        for key, value in (("CONFIG_CDC_ACM_SERIAL_INITIALIZE_AT_BOOT", "n"),
                            ("CONFIG_ESP_SPIRAM", "y"), ("CONFIG_STACK_SENTINEL", "n")):
-            with self.subTest(key=key), patch.object(builder, "read_config", return_value=dict(good, **{key: value})):
+            with self.subTest(key=key):
                 with self.assertRaisesRegex(RuntimeError, "S2 Mini requires"):
-                    builder.package("esp32s2mini", "baseline", Path("/unused"), Path("/unused"), "a" * 40)
+                    builder.check_s2mini_policy(dict(good, **{key: value}), 4 * 1024 * 1024)
+
+    def test_compiled_flash_size_uses_chosen_node_and_rejects_bad_reg(self):
+        reg = Mock()
+        flash = types.SimpleNamespace(props={"reg": reg})
+        chosen = types.SimpleNamespace(props={"zephyr,flash": Mock()})
+        chosen.props["zephyr,flash"].to_path.return_value = flash
+        tree = Mock()
+        tree.get_node.return_value = chosen
+        module = types.ModuleType("devicetree.dtlib")
+        module.DT = Mock(return_value=tree)
+        with patch.dict(builder.sys.modules, {"devicetree": types.ModuleType("devicetree"),
+                                             "devicetree.dtlib": module}), \
+             patch.object(builder.sys, "path", list(builder.sys.path)):
+            reg.to_nums.return_value = [0, 4 * 1024 * 1024]
+            self.assertEqual(builder.compiled_flash_bytes(Path("effective.dts")), 4 * 1024 * 1024)
+            tree.get_node.assert_called_with("/chosen")
+            for cells in ([4 * 1024 * 1024], [1, 4 * 1024 * 1024], [0, 0, 4 * 1024 * 1024]):
+                reg.to_nums.return_value = cells
+                with self.assertRaisesRegex(RuntimeError, "Unexpected S2 flash"):
+                    builder.compiled_flash_bytes(Path("effective.dts"))
 
     def test_container_is_nonroot_confined_and_has_independent_timeout(self):
         with patch.object(builder, "command") as run, patch.object(builder.subprocess, "run") as stop, \
