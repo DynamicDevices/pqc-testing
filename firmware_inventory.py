@@ -73,7 +73,8 @@ def build_spec(manifest):
             raise ValueError("Invalid image-bound ESP-IDF layout")
         return ("firmware.bin", "sdkconfig",
                 ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "maintenance_tree", "tls13_kconfig_sha256",
-                 "tfpsa_revision", "liboqs_revision", "cjson_revision", "sdk_version", "build_image", "boot_method", "parts"),
+                 "tfpsa_revision", "liboqs_revision", "cjson_revision", "sdk_version", "build_image", "boot_method", "parts") +
+                (("distribution_review",) if "distribution_review" in manifest else ()),
                 [("Application", "pqc-testing", manifest["source_head"], "https://github.com/DynamicDevices/pqc-testing"),
                  ("SDK", "ESP-IDF", manifest["sdk_revision"], "https://github.com/espressif/esp-idf"),
                  ("EspPQC", "esp-pqc", manifest["esp_pqc_revision"], "https://github.com/espressif/esp-pqc"),
@@ -96,6 +97,13 @@ def make_documents(manifest, now=None):
     now = now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     head, profile = manifest["source_head"], manifest["profile"]
     image_file, config_file, build_keys, components = build_spec(manifest)
+    if profile == "cheerlightsq" and "distribution_review" in manifest:
+        # Version is the verified containing toolchain release, not a guessed
+        # upstream libc revision. Exact notices/config/link-map are receipt-bound.
+        components += [("RuntimeLIBC", "picolibc (Espressif toolchain runtime)", "esp-15.2.0_20251204",
+                        "https://github.com/espressif/crosstool-NG"),
+                       ("RuntimeGCC", "GCC runtime libraries with Runtime Library Exception 3.1", "esp-15.2.0_20251204",
+                        "https://github.com/espressif/crosstool-NG")]
     image_hash = manifest["sha256"][image_file]
     config_hash = manifest["sha256"][config_file]
     evidence = claims(profile)

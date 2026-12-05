@@ -37,6 +37,14 @@ jobs:
             build-cheerlightsq-report/build-metadata.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Upload validated experimental firmware from main only
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: pqc-esp32-${{ github.sha }}
+          path: build-cheerlightsq-firmware/
+          if-no-files-found: error
+          retention-days: 14
       - name: Stop and remove only this disposable build
         if: always()
         env:

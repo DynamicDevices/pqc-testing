@@ -26,16 +26,28 @@ def partition_table(entries=None):
 
 
 class CheerLightsArtifactTests(unittest.TestCase):
+    def setUp(self):
+        # Only synthetic fixtures use a synthetic reviewed corpus identity.
+        patcher = mock.patch.object(artifact, 'REVIEWED_NOTICE_BUNDLE',
+                                    inventory.digest(b"synthetic-notice: packaging test, not legal clearance"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     target = {"id": "esp32-cheerlightsq", "board": "esp32-wroom-32", "family": "ESP32",
               "profile": "cheerlightsq", "offset": 0x1000, "flash_layout": "esp-idf-esp32-v1"}
 
     def published_fixture(self, raw, mutate=None):
-        # Synthetic publisher contract only. This is not a real release approval
-        # mechanism, and production assemble() never changes this flag.
+        # Synthetic publisher contract only, using the test-only corpus above.
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             files = {name: archive.read(name) for name in archive.namelist()}
         manifest = json.loads(files["cheerlightsq/manifest.json"])
         manifest["distribution_eligible"] = True
+        manifest["distribution_review"] = artifact.distribution_clearance(
+            {name.removeprefix('cheerlightsq/'): value for name, value in files.items()})
+        now = json.loads(files['cheerlightsq/provenance.json'])['created']
+        for name, value in inventory.make_documents(manifest, now).items():
+            files['cheerlightsq/' + name] = value
+            manifest['sha256'][name] = inventory.digest(value)
         files["cheerlightsq/manifest.json"] = inventory.encoded(manifest)
         if mutate:
             mutate(files)
@@ -54,8 +66,13 @@ class CheerLightsArtifactTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(("synthetic " + name).encode())
         (build / artifact.OUTPUTS['partition-table.bin']).write_bytes(partition_table())
+        runtime = '/opt/esp/tools/xtensa-esp-elf/esp-15.2.0_20251204/picolibc/lib/esp32/no-rtti/'
+        (build / artifact.OUTPUTS['firmware.map']).write_text(
+            ''.join('LOAD ' + runtime + name + '\n' for name in ('libc.a', 'libm.a', 'libgcc.a')))
+        (build / 'compile_commands.json').write_text(json.dumps([
+            {'file': '/work/main.c', 'command': 'xtensa-esp-elf-gcc -c /work/main.c'}]))
         config = ('CONFIG_IDF_TARGET="esp32"\nCONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\n'
-                  "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y\nCONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y\n"
+                  "CONFIG_LIBC_PICOLIBC=y\nCONFIG_MBEDTLS_USE_BUNDLED_PQC=y\nCONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y\n"
                   "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y\n"
                   "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y\n").encode()
         report = {"kind": "compile-only-feasibility", "target": "esp32", "flash_bytes": 4194304,
@@ -69,6 +86,35 @@ class CheerLightsArtifactTests(unittest.TestCase):
                            for relative, offset in zip(list(artifact.OUTPUTS.values())[:3], (0x1000, 0x8000, 0x10000))]
         notices = {name: b"synthetic-notice: packaging test, not legal clearance" for name in artifact.NOTICES}
         return config, report, notices
+
+    def test_explicit_distribution_requires_reviewed_exact_runtime_notices(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices = self.fixture(build)
+            raw, manifest = artifact.assemble(build, config, report, notices, distribution=True)
+            self.assertTrue(manifest['distribution_eligible'])
+            files, size = artifact.read_archive(raw, self.target, 'a' * 40)
+            self.assertEqual(size, 4194304)
+            self.assertIn('sbom.spdx.json', files)
+            self.assertIn('cbom.cdx.json', files)
+            notices['DEPENDENCY-NOTICES.zip'] += b'changed corpus'
+            with self.assertRaisesRegex(ValueError, 'reviewed corpus'):
+                artifact.assemble(build, config, report, notices, distribution=True)
+
+    def test_distribution_review_rejects_runtime_plugin_and_test_source_drift(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices = self.fixture(build)
+            files = {name: (build / path).read_bytes() for name, path in artifact.OUTPUTS.items()}
+            files.update(notices)
+            files['sdkconfig'] = config
+            mutations = ({'sdkconfig': config.replace(b'CONFIG_LIBC_PICOLIBC=y', b'CONFIG_LIBC_NEWLIB=y')},
+                         {'firmware.map': files['firmware.map'].replace(b'/picolibc/', b'/unknown/')},
+                         {'compile_commands.json': b'[{"file":"/work/main.c","command":"gcc -fplugin=unknown"}]'},
+                         {'compile_commands.json': b'[{"file":"/work/test/copyleft.c","command":"gcc"}]'})
+            for mutation in mutations:
+                with self.assertRaises(ValueError):
+                    artifact.distribution_clearance(dict(files, **mutation))
 
     def test_partition_table_rejects_mismatched_layout_corruption_and_app_bounds(self):
         valid = partition_table()

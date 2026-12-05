@@ -1,6 +1,6 @@
 # CheerLightsQ embedded clients — development
 
-## Resume checkpoint — 5 December 00:15 UTC, publication pending
+## Resume checkpoint — 5 December, eligible export prepared; publication pending
 
 Alex's current delivery request is the experimental ESP32-WROOM client on the
 CheerLightsQ static page with browser flashing, serial colour output and
@@ -8,41 +8,31 @@ USB-local RAM-only Wi-Fi setup. Ready to flash does not require prior physical
 colour reception; hardware acceptance remains pending. ESP8266 is unsupported
 by the selected strict-PQC stack, not a classical substitute.
 
-Run47452020336 SUCCEEDED for exact source
-`6f9057a6ab3a6d45ce8f05f1e908fa4e4482cc7e`; no build is now running.
-Accepted report/notices:
-`/tmp/cheerlightsq-report-47452020336/cheerlightsq-esp32-feasibility-6f9057a6ab3a6d45ce8f05f1e908fa4e4482cc7e/`.
-All466 notice ZIP members match report lengths/SHA256 and the exact member set;
-bundle SHA256 `3fe69ab22520fc00d21c5802a23f58e0d9f18cc129dfde020ccecd88d446ce4e`.
-App865056 bytes, SHA256
-`363efd2c5654bf61636f23d694105081a6090502199b1a5d25ad834350270637`;
-safe three-segment layout and maintained tree checks passed. Candidate remained
-in the disposable job; no image retained/published/flashed. Do not reread runs.
+Accepted metadata export: https://github.com/DynamicDevices/pqc-testing/actions/runs/47453990259
+SUCCEEDED for source `d85ad5d8c33ab921db6f04dad8c418a2b2955c6f` on runner139/group1.
+No build is currently running. Reports/notices/build metadata are retained in
+`/tmp/cheerlightsq-report-47453990259/cheerlightsq-esp32-feasibility-d85ad5d8c33ab921db6f04dad8c418a2b2955c6f/`.
+Metadata ZIP/member hashes match the report. Actual927 compilation units contain
+no compiler plugins or test/helper sources. Generated config selects picolibc;
+libc/libm/libgcc and C++ runtime paths use the pinned ESP32/no-rtti sysroot.
+Notice corpus matches the reviewed466-file bundle. Do not reread completed runs.
+Alex explicitly reaffirmed both SBOM and CBOM are required: include downloadable
+SPDX2.3 `sbom.spdx.json` and CycloneDX1.6 `cbom.cdx.json`, bound to this exact
+three-segment image/configuration, plus provenance/claims and evidence ZIP.
+Source generation, archive requirement and installer download links are present;
+verify actual published documents/links before claiming delivery.
 
-Actual upstream notice inspection confirms ESP32 Wi-Fi/PHY binary licences match
-the SDK Apache-2.0 text. GCC Runtime Library Exception3.1 is included and permits
-eligible compiled independent modules; it is not blanket clearance for every
-toolchain component. SDK/toolchain bundles contain both newlib and picolibc
-notices; source-scope collection alone does not identify which runtime actually
-linked. Distribution clearance therefore remains pending, not waived.
-
-Candidate correction adds deterministic `build-metadata.zip`, containing only
-the actual linker map, generated sdkconfig and exact compilation commands, with
-hashes and archive references in the report. No image, ELF, ambient files or
-credentials collected; symlinks/non-linker input/unreviewed GCC plugins rejected.
-The workflow retains this alongside report/notices. All178 host Python tests
-pass with pinned official schemas and no skips; evidence:
-`/tmp/cheerlightsq-build-metadata-tests.log`. Briar local self-review covers the
-complete diagnostic change: exact fixed inputs only, no firmware publication or
-licence/security gate waiver; not independent review.
-
-Actual picolibc notice-file mapping scopes its AGPL component only to
-`scripts/GeneratePicolibcCrossFile.sh` and GPL component only to test sources,
-not the target C library. Newlib LGPL clauses explicitly concern Linux targets.
-Retain full notices; check actual target linkage/configuration and eligible
-GCC compilation before recording distribution clearance, not blanket corpus
-clearance. Collect all missing build metadata in one admitted build, then finish
-eligible expanded export and required CI/protected merge; no diagnostic ladder.
+Eligible export is implemented under a pinned runtime/notice review:
+`docs/cheerlightsq-licences.md`. Its receipt binds notice corpus, config, map and
+compilation commands, and publisher recomputes it rather than trusting a flipped
+flag. Inventories include identified target C/GCC runtimes and receipt provenance.
+Main alone stages the validated expanded `cheerlightsq/` Actions artifact;
+topic runs still expose diagnostics only. No image yet retained/published/flashed.
+All180 Python tests pass with official pinned schemas, no skips:
+`/tmp/cheerlightsq-eligible-export-tests.log`. All59 JS tests pass:
+`/tmp/cheerlightsq-eligible-js-tests.log`.
+Next: bring candidate onto current main, complete exact-candidate self-review
+and required CI, ready PR/protected merge, current-main image and trusted Pages.
 Preserve strict TLS, protected CI/merge and trusted-current-main publication.
 Physical TLS/colour/peak RAM acceptance remains pending.
 

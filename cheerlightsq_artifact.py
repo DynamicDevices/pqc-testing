@@ -9,6 +9,8 @@ import io
 import hashlib
 import json
 import os
+import posixpath
+import re
 from pathlib import Path
 import struct
 import zipfile
@@ -20,9 +22,53 @@ OUTPUTS = {"bootloader.bin": "bootloader/bootloader.bin",
            "partition-table.bin": "partition_table/partition-table.bin",
            "firmware.bin": "cheerlightsq_client.bin",
            "firmware.elf": "cheerlightsq_client.elf",
-           "firmware.map": "cheerlightsq_client.map"}
+           "firmware.map": "cheerlightsq_client.map",
+           "compile_commands.json": "compile_commands.json"}
 NOTICES = ("LICENSE", "THIRD_PARTY.md", "ESP-IDF-LICENSE", "ESP-PQC-LICENSE",
            "MBEDTLS-LICENSE", "TFPSA-LICENSE", "LIBOQS-LICENSE", "CJSON-LICENSE", "DEPENDENCY-NOTICES.zip")
+
+# Reviewed upstream notice corpus from admitted run47453990259. A dependency or
+# toolchain notice change requires review, not an environment-variable override.
+REVIEWED_NOTICE_BUNDLE = "3fe69ab22520fc00d21c5802a23f58e0d9f18cc129dfde020ccecd88d446ce4e"
+
+
+def distribution_clearance(files):
+    """Apply this pinned build's notice/runtime review, not a generic licence scan.
+
+    See docs/cheerlightsq-licences.md. This grants no source trust, publication
+    authority or physical acceptance; those remain separate enforced gates.
+    """
+    if inventory.digest(files["DEPENDENCY-NOTICES.zip"]) != REVIEWED_NOTICE_BUNDLE:
+        raise ValueError("Dependency notices differ from the reviewed corpus")
+    lines = files["sdkconfig"].decode().splitlines()
+    if "CONFIG_LIBC_PICOLIBC=y" not in lines or "CONFIG_LIBC_NEWLIB=y" in lines:
+        raise ValueError("Unreviewed target C runtime")
+    link_map = files["firmware.map"].decode()
+    for library in ("libc.a", "libm.a", "libgcc.a", "libstdc++.a"):
+        paths = re.findall(r"[^\s()]+/" + re.escape(library) + r"(?=[(\s]|$)", link_map)
+        paths = [posixpath.normpath(path) for path in paths]
+        if (not paths and library != "libstdc++.a") or any(not p.startswith("/opt/esp/tools/xtensa-esp-elf/esp-15.2.0_20251204/") or
+                            "/picolibc/" not in p or "/esp32/no-rtti/" not in p for p in paths):
+            raise ValueError("Unreviewed target runtime linkage: " + library)
+    commands = json.loads(files["compile_commands.json"])
+    if not isinstance(commands, list) or not commands:
+        raise ValueError("Missing eligible-compilation evidence")
+    for entry in commands:
+        if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
+            raise ValueError("Malformed compilation evidence")
+        command, arguments = entry.get("command", ""), entry.get("arguments", [])
+        if (not isinstance(command, str) or not isinstance(arguments, list) or
+                not all(isinstance(arg, str) for arg in arguments) or not (command or arguments)):
+            raise ValueError("Malformed compilation evidence")
+        if "-fplugin" in command + " " + " ".join(arguments):
+            raise ValueError("Unreviewed compiler plugin")
+        if any(part in entry["file"] for part in ("/test/", "/tests/", "GeneratePicolibcCrossFile")):
+            raise ValueError("Unreviewed test/build-helper source in target")
+    return {"policy": "cheerlightsq-picolibc-notices-v1", "runtime": "picolibc-esp32-no-rtti",
+            "notice_bundle_sha256": REVIEWED_NOTICE_BUNDLE,
+            "sdkconfig_sha256": inventory.digest(files["sdkconfig"]),
+            "link_map_sha256": inventory.digest(files["firmware.map"]),
+            "compile_commands_sha256": inventory.digest(files["compile_commands.json"])}
 
 
 def check_partition_table(raw, app_bytes):
@@ -121,12 +167,12 @@ def build_file(build, relative):
     return raw
 
 
-def assemble(build, config, report, notices, *, now=None):
+def assemble(build, config, report, notices, *, now=None, distribution=False):
     """Return a self-contained candidate ZIP and manifest, with no public writes.
 
     Only the named build outputs/config/notices enter the archive. Every image
     must match the compile report. Candidate status remains explicitly false
-    for distribution until the publishing workflow has checked its own gates.
+    for distribution unless the explicit pinned runtime/notice review passes.
     """
     from ci import cheerlightsq_client as pins
     if (report.get("kind") != "compile-only-feasibility" or report.get("target") != "esp32" or
@@ -171,8 +217,10 @@ def assemble(build, config, report, notices, *, now=None):
                 "maintenance_tree": pins.esp_pqc_security.FIXED_TREE, "liboqs_revision": pins.LIBOQS,
                 "cjson_revision": pins.CJSON, "hardware_tested": False, "pqc_tls": False,
                 "tls13_kconfig_sha256": pins.KCONFIG_TLS13,
-                "distribution_eligible": False, "experimental_candidate": True,
+                "distribution_eligible": bool(distribution), "experimental_candidate": not distribution,
                 "sha256": {name: inventory.digest(raw) for name, raw in files.items()}}
+    if distribution:
+        manifest["distribution_review"] = distribution_clearance(files)
     files.update(inventory.make_documents(manifest, now))
     manifest["sha256"].update({name: inventory.digest(files[name]) for name in inventory.INVENTORIES})
     inventory.validate_documents(files, manifest)
@@ -229,6 +277,8 @@ def read_archive(raw, target, head):
     if files["SHA256SUMS"] != sums:
         raise ValueError("ESP-IDF checksum index mismatch")
     check_configuration(files["sdkconfig"])
+    if manifest.get("distribution_review") != distribution_clearance(files):
+        raise ValueError("Missing or mismatched distribution review")
     check_partition_table(files["partition-table.bin"], len(files["firmware.bin"]))
     inventory.validate_documents(files, manifest)
     # The complete original archive is also the immutable downloadable evidence.

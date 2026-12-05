@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Compile-only feasibility gate on the admitted runner; never publish firmware.
+"""Build the experimental client on the admitted runner with exact evidence.
 
-Espressif's pinned PQC fork needs security-update reconciliation before any
-network/device acceptance or downloadable image. This job emits a report only.
+Topic runs emit diagnostics only. Main may export a validated image for the
+trusted publisher; successful compilation does not prove hardware acceptance.
 Assisted-by: Briar
 """
 import argparse
@@ -102,11 +102,20 @@ def host_build():
     (work / "source-head.txt").write_text(git_head(ROOT) + "\n")
     run(["docker", "pull", IMAGE], timeout=600)
     docker(work, "prepare")
-    # DO NOT copy/upload binaries while the upstream security gate is unresolved.
+    # Keep topic outputs diagnostic-only. Main export below validates the full
+    # maintained-source, notice/runtime, inventory and image-layout contract.
     output = ROOT / "build-cheerlightsq-report"
     output.mkdir(exist_ok=False)
     try:
         docker(work, "compile")
+        # Topic builds retain diagnostics only. Distribution bytes leave the
+        # disposable job solely on authenticated main, after full validation.
+        if os.environ.get("GITHUB_REF") == "refs/heads/main":
+            policy = json.loads((ROOT / "site/firmware-targets.json").read_text())
+            target = next(item for item in policy["targets"] if item["id"] == "esp32-cheerlightsq")
+            cheerlightsq_artifact.stage_distribution(
+                (work / "client-distribution.zip").read_bytes(),
+                ROOT / "build-cheerlightsq-firmware", target, git_head(ROOT))
     finally:
         # Preserve text-only diagnostics even if later candidate validation
         # fails. The original build exception still fails the job. No images.
@@ -354,10 +363,13 @@ def export_candidate(build, config, report):
     for relative in ("docs/algorithms/kem/ml_kem.md", "docs/algorithms/sig/ml_dsa.md"):
         third_party += "\n## Pinned upstream implementation metadata\n\n" + (oqs / relative).read_text()
     notices["THIRD_PARTY.md"] = third_party.encode()
-    raw, manifest = cheerlightsq_artifact.assemble(build, config, report, notices)
-    Path("/work/client-candidate.zip").write_bytes(raw)
+    raw, manifest = cheerlightsq_artifact.assemble(build, config, report, notices, distribution=True)
+    Path("/work/client-distribution.zip").write_bytes(raw)
+    report["distribution_eligible"] = True
+    report["security_gate"] = "Experimental web-flash candidate; physical TLS/colour/peak RAM acceptance pending"
     report["candidate"] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw),
-                           "distribution_eligible": False, "notice_records": records,
+                           "distribution_eligible": True, "notice_records": records,
+                           "distribution_review": manifest["distribution_review"],
                            "notice_bundle_sha256": hashlib.sha256(bundle).hexdigest(),
                            "manifest_sha256": hashlib.sha256(cheerlightsq_artifact.inventory.encoded(manifest)).hexdigest()}
     Path("/work/feasibility.json").write_text(json.dumps(report, indent=2) + "\n")
