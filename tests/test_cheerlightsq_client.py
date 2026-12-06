@@ -174,7 +174,9 @@ class ClientBuilderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with mock.patch.dict(os.environ, {"RUNNER_TEMP": temporary,
                                              "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "2"}):
-                self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2")
+                self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2-esp32")
+                with mock.patch.object(builder, 'TARGET', 'esp32s2'):
+                    self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2-esp32s2")
                 for bad in ("", "../123", "12/3", "123-2"):
                     with mock.patch.dict(os.environ, {"GITHUB_RUN_ID": bad}):
                         with self.assertRaisesRegex(RuntimeError, "identity"):

@@ -1,5 +1,11 @@
 # CheerLightsQ client — experimental development
 
+The separate [S2 Mini / HW-705 build](../../docs/cheerlightsq-s2mini.md) uses
+native USB setup and one low-brightness WS2812B on GPIO33. The WROOM build
+below retains UART setup and serial-only colour output. Both use ESP-IDF,
+not the offline Zephyr signature-test firmware. Hardware acceptance remains
+separate from a successful build or public download.
+
 ESP32-WROOM-32 client using the official Espressif `esp-pqc` component, with
 TLS1.3, X25519MLKEM768, ML-DSA-65-only authentication, the lab CA and broker
 hostname verification. MQTT3.1.1 uses the deliberately public restricted demo

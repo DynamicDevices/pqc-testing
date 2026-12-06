@@ -4,7 +4,7 @@
   "channels": {
     "cheerlightsq": {
       "workflow": "cheerlightsq-client.yml",
-      "jobs": ["cheerlightsq-esp32-feasibility"],
+      "jobs": ["cheerlightsq-esp32-feasibility", "cheerlightsq-esp32s2-feasibility"],
       "inputs": ["firmware/cheerlightsq/", "ci/cheerlightsq_client.py", "ci/esp_pqc_security.py", "ci/esp-pqc-", "cheerlightsq_artifact.py", "firmware_inventory.py", "examples/andysc/review/schema-sources.json", "site/cheerlights/lab-ca.pem", "LICENSE", "THIRD_PARTY.md", ".github/workflows/cheerlightsq-client.yml"]
     },
     "esp32": {
@@ -28,6 +28,7 @@
     {"id":"esp32s2mini-baseline","channel":"esp32","family":"ESP32-S2","board":"esp32s2_lolin_mini/esp32s2","artifact_board":"esp32s2mini","chip":"esp32s2","profile":"baseline","offset":4096,"label":"LOLIN / XTVTX S2 Mini · boot baseline (PSRAM off; hardware untested)"},
     {"id":"esp32s2mini-mldsa44","channel":"esp32","family":"ESP32-S2","board":"esp32s2_lolin_mini/esp32s2","artifact_board":"esp32s2mini","chip":"esp32s2","profile":"mldsa44","offset":4096,"label":"LOLIN / XTVTX S2 Mini · ML-DSA-44 verification (offline; PSRAM off)"},
     {"id":"esp32-cheerlightsq","channel":"cheerlightsq","family":"ESP32","board":"esp32-wroom-32","artifact_board":"esp32","profile":"cheerlightsq","offset":4096,"flash_layout":"esp-idf-esp32-v1","label":"ESP32-WROOM-32 · experimental CheerLightsQ colour client"},
+    {"id":"esp32s2mini-cheerlightsq","channel":"cheerlightsq","family":"ESP32-S2","board":"esp32s2_lolin_mini","artifact_board":"esp32s2mini","chip":"esp32s2","profile":"cheerlightsq","offset":4096,"flash_layout":"esp-idf-esp32s2-v1","label":"S2 Mini · CheerLightsQ · HW-705, one RGB LED on GPIO33 (low brightness)"},
     {"id":"d1mini-hybrid-https","channel":"esp8266","family":"ESP8266","board":"lolin-d1-mini-4mb","profile":"hybrid-https","label":"LOLIN D1 mini · hybrid HTTPS","blocked":"No distribution-eligible firmware yet: target build, complete flash layout and wolfSSL/SDK licence/source-package checks are required."}
   ]
 }

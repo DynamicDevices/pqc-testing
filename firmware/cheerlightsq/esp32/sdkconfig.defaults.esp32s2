@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: MIT. Assisted-by: Briar.
+# Native ROM USB CDC console: no UART bridge on S2 Mini.
+CONFIG_ESP_CONSOLE_USB_CDC=y
+CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE=1024
+CONFIG_SPIRAM=n

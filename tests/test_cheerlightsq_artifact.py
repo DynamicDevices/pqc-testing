@@ -26,6 +26,78 @@ def partition_table(entries=None):
 
 
 class CheerLightsArtifactTests(unittest.TestCase):
+    def s2_fixture(self, build):
+        config, report, notices = self.fixture(build)
+        config = config.replace(b'CONFIG_IDF_TARGET="esp32"', b'CONFIG_IDF_TARGET="esp32s2"')
+        config += (b'CONFIG_ESP_CONSOLE_USB_CDC=y\nCONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE=1024\n'
+                   b'CONFIG_CHEERLIGHTSQ_LED_GPIO=33\nCONFIG_CHEERLIGHTSQ_LED_COUNT=1\n'
+                   b'CONFIG_CHEERLIGHTSQ_LED_BRIGHTNESS=16\n')
+        report['target'] = 'esp32s2'
+        report['sdkconfig_sha256'] = inventory.digest(config)
+        path = build / artifact.OUTPUTS['firmware.map']
+        path.write_bytes(path.read_bytes().replace(b'/esp32/no-rtti/', b'/esp32s2/no-rtti/'))
+        for name in ('bootloader.bin', 'firmware.bin'):
+            path = build / artifact.OUTPUTS[name]
+            header = bytearray(32)
+            header[0] = 0xe9
+            header[12] = 2  # esptool ESP32-S2 image chip ID
+            path.write_bytes(header)
+        for part in report['parts']:
+            content = (build / part['file']).read_bytes()
+            part.update(bytes=len(content), sha256=inventory.digest(content))
+        target = dict(self.target, id='esp32s2mini-cheerlightsq', board='esp32s2_lolin_mini',
+                      family='ESP32-S2', chip='esp32s2', flash_layout='esp-idf-esp32s2-v1')
+        return config, report, notices, target
+
+    def test_s2_distribution_roundtrip_is_chip_usb_led_and_runtime_bound(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices, target = self.s2_fixture(build)
+            raw, manifest = artifact.assemble(build, config, report, notices, distribution=True)
+            files, size = artifact.read_archive(raw, target, 'a' * 40)
+            self.assertEqual(size, 4194304)
+            self.assertEqual(manifest['led'], {'gpio': 33, 'count': 1, 'order': 'GRB', 'brightness': 16})
+            self.assertEqual(manifest['console'], 'USB CDC ACM')
+            self.assertFalse(manifest['psram_enabled'])
+            self.assertEqual(manifest['distribution_review']['runtime'], 'picolibc-esp32s2-no-rtti')
+            self.assertEqual(files['sdkconfig'], config)
+            with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+                artifact.read_archive(raw, self.target, 'a' * 40)
+            provenance = json.loads(files['provenance.json'])
+            self.assertEqual(provenance['build']['led'], manifest['led'])
+
+    def test_s2_refuses_wrong_console_gpio_count_brightness_and_psram(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            config, _, _, _ = self.s2_fixture(Path(temporary))
+            for old, new in ((b'USB_CDC=y', b'USB_CDC=n'), (b'RX_BUF_SIZE=1024', b'RX_BUF_SIZE=64'),
+                             (b'LED_GPIO=33', b'LED_GPIO=4'), (b'LED_COUNT=1', b'LED_COUNT=7'),
+                             (b'LED_BRIGHTNESS=16', b'LED_BRIGHTNESS=255')):
+                with self.subTest(old=old), self.assertRaises(ValueError):
+                    artifact.check_configuration(config.replace(old, new), 'esp32s2')
+            with self.assertRaisesRegex(ValueError, 'external-RAM'):
+                artifact.check_configuration(config + b'CONFIG_SPIRAM=y\n', 'esp32s2')
+            with self.assertRaises(ValueError):
+                artifact.check_configuration(config, 'esp32')
+            for flag in ('CONFIG_ESP_CONSOLE_UART_DEFAULT', 'CONFIG_ESP_CONSOLE_UART_CUSTOM',
+                         'CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG', 'CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG'):
+                with self.subTest(flag=flag), self.assertRaisesRegex(ValueError, 'native USB console only'):
+                    artifact.check_configuration(config + (flag + '=y\n').encode(), 'esp32s2')
+
+    def test_s2_refuses_cross_chip_executable_and_runtime(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            build = Path(temporary)
+            config, report, notices, _ = self.s2_fixture(build)
+            path = build / artifact.OUTPUTS['bootloader.bin']
+            path.write_bytes(bytes(32))
+            report['parts'][0]['sha256'] = inventory.digest(path.read_bytes())
+            with self.assertRaisesRegex(ValueError, 'executable image'):
+                artifact.assemble(build, config, report, notices, distribution=True)
+            config, report, notices, _ = self.s2_fixture(build)
+            path = build / artifact.OUTPUTS['firmware.map']
+            path.write_bytes(path.read_bytes().replace(b'/esp32s2/no-rtti/', b'/esp32/no-rtti/'))
+            with self.assertRaisesRegex(ValueError, 'runtime linkage'):
+                artifact.assemble(build, config, report, notices, distribution=True)
+
     def setUp(self):
         # Only synthetic fixtures use a synthetic reviewed corpus identity.
         patcher = mock.patch.object(artifact, 'REVIEWED_NOTICE_BUNDLE',

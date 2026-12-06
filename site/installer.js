@@ -14,8 +14,12 @@ export function inspectionLinks(entry) {
   const directory = snapshotDirectory(entry);
   return [
     ['Source revision', `https://github.com/${REPO}/tree/${entry.source_head}`],
-    ['Compiled configuration', directory + (entry.flash_layout === 'esp-idf-esp32-v1' ? 'sdkconfig' : 'zephyr.config')],
-    ...(entry.artifact_board === 'esp32s2mini' ? [
+    ['Compiled configuration', directory + (['esp-idf-esp32-v1', 'esp-idf-esp32s2-v1'].includes(entry.flash_layout) ? 'sdkconfig' : 'zephyr.config')],
+    ...(entry.artifact_board === 'esp32s2mini' && entry.profile === 'cheerlightsq' ? [
+      ['S2 Mini CheerLightsQ setup and shield guide', `https://github.com/${REPO}/blob/${entry.source_head}/docs/cheerlightsq-s2mini.md`],
+      ['S2 Mini build configuration', `https://github.com/${REPO}/blob/${entry.source_head}/firmware/cheerlightsq/esp32/sdkconfig.defaults.esp32s2`],
+      ['RGB shield driver', `https://github.com/${REPO}/blob/${entry.source_head}/firmware/cheerlightsq/esp32/main/client.c`],
+    ] : entry.artifact_board === 'esp32s2mini' ? [
       ['S2 Mini flashing and USB serial guide', `https://github.com/${REPO}/blob/${entry.source_head}/docs/s2mini-pqc.md`],
       ['S2 Mini build configuration', `https://github.com/${REPO}/blob/${entry.source_head}/ci/s2mini.conf`],
       ['S2 Mini USB overlay', `https://github.com/${REPO}/blob/${entry.source_head}/ci/s2mini.overlay`],
@@ -66,8 +70,9 @@ function selectedLayout(entry, target) {
       throw Error('Selected board/profile changed; refresh the matrix');
     return [{name: 'firmware.bin', offset: target.offset, limit: entry.flash_bytes - target.offset}];
   }
-  if (target.flash_layout !== 'esp-idf-esp32-v1' || entry.flash_layout !== target.flash_layout ||
-      target.family !== 'ESP32' || target.offset !== 0x1000 || entry.flash_bytes !== 4194304)
+  const families = {'esp-idf-esp32-v1': 'ESP32', 'esp-idf-esp32s2-v1': 'ESP32-S2'};
+  if (!Object.hasOwn(families, target.flash_layout) || entry.flash_layout !== target.flash_layout ||
+      target.family !== families[target.flash_layout] || target.offset !== 0x1000 || entry.flash_bytes !== 4194304)
     throw Error('Unsupported or changed flash layout');
   // This layout leaves NVS and PHY data untouched and uses the pinned factory
   // partition size. New layouts require their own explicit validation.
