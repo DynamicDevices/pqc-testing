@@ -137,25 +137,32 @@ export async function checkDevice(loader, entry) {
 export async function program(entry, services) {
   // Port selection does not open/reset it. Download/hash checks precede opening.
   const port = await services.port;
+  services.phase?.('checking-build');
   const current = await services.catalogue(entry.id);
   const target = services.policy.targets.find(t => t.id === entry.id);
   if (!target || target.blocked || !current || ['id', 'board', 'family', 'profile', 'channel', 'offset'].some(k => current[k] !== target[k]))
     throw Error('Selected board/profile changed; refresh the matrix');
   selectedLayout(current, target);
   await freshBuild(current, services.policy, services.api);
+  services.phase?.('checking-images');
   const files = await verifiedParts(current, services.bytes, services.subtle, target);
   const totalBytes = files.reduce((total, file) => total + file.data.length, 0);
   let transport;
   try {
+    services.phase?.('loading-usb');
     const runtime = await services.runtime(port);
     transport = runtime.transport;
     if (typeof runtime.md5 !== 'function') throw Error('Readback verification unavailable');
+    services.phase?.('connecting');
     await runtime.loader.main();
+    services.phase?.('checking-device');
     await checkDevice(runtime.loader, current);
     // Revalidate after slow device detection, immediately before the first write.
     // Keep this immutable snapshot for all segments, even if a build changes.
+    services.phase?.('rechecking-build');
     await freshBuild(current, services.policy, services.api);
     services.log(`Programming ${current.label}; main ${current.source_head}; run ${current.run_id}. No full-chip erase.`);
+    services.phase?.('writing');
     await runtime.loader.writeFlash({fileArray: files, flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
       eraseAll: false, compress: true, calculateMD5Hash: runtime.md5,
       reportProgress: (i, written, total) => {
@@ -164,6 +171,7 @@ export async function program(entry, services) {
         const completed = files.slice(0, i).reduce((sum, file) => sum + file.data.length, 0);
         services.progress(Math.round(100 * (completed + files[i].data.length * written / total) / totalBytes));
       }});
+    services.phase?.('resetting');
     await runtime.loader.after('hard_reset');
     services.log('Programming and transfer verification complete. This is not a PQC test pass. Use Serial console to inspect firmware results.');
     return {port, source_head: current.source_head};

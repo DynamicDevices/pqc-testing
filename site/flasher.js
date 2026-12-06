@@ -51,6 +51,17 @@ async function install(entry, status, progress) {
   status.textContent = 'Select your USB port to start programming…';
   progress.hidden = true;
   progress.value = 0;
+  let phase = 'select-port';
+  const phaseMessage = {
+    'checking-build': 'Checking the latest firmware build on GitHub…',
+    'checking-images': 'Downloading firmware and verifying image checksums…',
+    'loading-usb': 'Loading the USB programmer…',
+    connecting: 'Connecting to the board bootloader… No firmware has been written yet. If it stays here, hold BOOT / 0, tap RESET / RST, then release BOOT. If USB reconnects, reload and select the Espressif programming port.',
+    'checking-device': 'Connected. Checking board type, flash size and security settings…',
+    'rechecking-build': 'Board checked. Rechecking the latest build before writing…',
+    writing: 'Writing firmware… Keep the USB cable connected.',
+    resetting: 'Transfer verified. Resetting the board…'
+  };
   try {
     // Keep the chooser directly in the user gesture, before any network await.
     const port = navigator.serial.requestPort().then(selected => {
@@ -58,6 +69,7 @@ async function install(entry, status, progress) {
       return selected;
     });
     const result = await program(entry, {port, policy, api, catalogue, runtime, log,
+      phase: value => { phase = value; status.textContent = phaseMessage[value]; },
       bytes: async path => new Uint8Array(await (await fetchChecked(local(path))).arrayBuffer()),
       progress: value => {
         progress.hidden = false;
@@ -72,7 +84,11 @@ async function install(entry, status, progress) {
   } catch (error) {
     progress.hidden = true;
     status.className = 'error';
-    status.textContent = `Programming not confirmed: ${error.message}`;
+    const hint = phase === 'connecting'
+      ? ' No firmware has been written. Hold BOOT / 0, tap RESET / RST, then release BOOT. Reload this page and try Program latest again.' +
+        (entry.chip === 'esp32s2' ? ' Select Espressif ESP32-S2, not the Zephyr USB port.' : ' Select the board’s programming USB port.')
+      : '';
+    status.textContent = `Programming not confirmed: ${error.message}${hint}`;
     log(error.message);
   } finally { setBusy(false); }
 }
