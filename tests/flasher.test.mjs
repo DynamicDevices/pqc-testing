@@ -11,32 +11,37 @@ class Element {
   replaceChildren(...items) { this.children = items; }
   addEventListener(name, callback) { this.listeners[name] = callback; }
   setAttribute(name, value) { this[name] = value; }
+  before(element) { this.previous = element; }
 }
 const source = fs.readFileSync(new URL('../site/flasher.js', import.meta.url), 'utf8')
   .replace("import {program, inspectionLinks} from './installer.js';", '')
   .replace("import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';", '')
   .replace('import.meta.url', "'https://example.invalid/flasher.js'");
-async function fixture(program, requestPort = () => Promise.resolve({}), clientPage = false, chip = 'esp32') {
-  const ids = ['firmware-refresh', 'firmware-state', 'firmware-matrix', 'firmware-log', 'serial-start', 'serial-stop'];
+async function fixture(program, requestPort = () => Promise.resolve({}), clientPage = false, chip = 'esp32', hasSerialState = true) {
+  const ids = ['firmware-refresh', 'firmware-state', 'firmware-matrix', 'firmware-log', 'serial-start', 'serial-stop', 'serial-state'];
   if (clientPage) ids.push('wifi-setup', 'wifi-fields', 'wifi-ssid', 'wifi-password', 'wifi-state');
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+  elements['serial-state'].id = 'serial-state';
+  if (!hasSerialState) delete elements['serial-state'];
   const targets = ['esp32-baseline', 'esp32-mldsa44'].map(id => ({id, label: id, channel: 'esp32', chip}));
   if (clientPage) {
     elements['firmware-matrix'].dataset.channel = 'cheerlightsq';
     elements['wifi-fields'].disabled = true;
-    targets.push({id: 'esp32-cheerlightsq', label: 'client', channel: 'cheerlightsq', profile: 'cheerlightsq'});
+    targets.push({id: 'esp32-cheerlightsq', label: 'client', channel: 'cheerlightsq', profile: 'cheerlightsq', chip});
   }
-  const requests = [];
+  const requests = [], timers = new Map();
   const context = vm.createContext({document: {
     getElementById: id => elements[id], createElement: tag => new Element(tag),
     querySelectorAll: () => elements['firmware-matrix'].children.flatMap(row => row.children.filter(e => e.tag === 'button'))
   }, window: {isSecureContext: true}, navigator: {serial: {requestPort}}, URL, AbortSignal,
   inspectionLinks: () => [], program, ClientConsole, encodeSetup, TextEncoder, TextDecoder,
+  setTimeout: fn => { const id = {}; timers.set(id, fn); return id; },
+  clearTimeout: id => timers.delete(id),
   fetch: async url => { requests.push(String(url)); return {ok: true, json: async () => ({schema: 1, repository: 'DynamicDevices/pqc-testing',
     targets, builds: targets.map(t => ({...t, available: true, source_head: 'a'.repeat(40), run_id: 7}))})}; }});
   // Await initial asynchronous refresh without a timer or external I/O.
   await vm.runInContext(source.replace(/refresh\(\);\s*$/, 'refresh();'), context);
-  return {elements, rows: elements['firmware-matrix'].children, requests};
+  return {elements, rows: elements['firmware-matrix'].children, requests, timers};
 }
 
 test('CheerLightsQ UI sends setup only after readiness over USB and clears fields without network/log disclosure', async () => {
@@ -58,6 +63,8 @@ test('CheerLightsQ UI sends setup only after readiness over USB and clears field
   const consoleSession = f.elements['serial-start'].listeners.click();
   await Promise.race([firstRead, consoleSession.then(() => { throw Error(f.elements['firmware-log'].textContent); })]);
   assert.equal(fields.disabled, true);
+  assert.match(f.elements['serial-state'].textContent, /Waiting for CQ_SETUP_READY/);
+  assert.equal(f.timers.size, 1);
   async function feed(text) {
     const nextRead = new Promise(resolve => { markRead = resolve; });
     deliver({value: new TextEncoder().encode(text), done: false});
@@ -65,10 +72,13 @@ test('CheerLightsQ UI sends setup only after readiness over USB and clears field
   }
   await feed('CQ_SETUP_READY protocol=1 persistence=ram baud=115200\n');
   assert.equal(fields.disabled, false);
+  assert.equal(f.timers.size, 0);
+  assert.match(f.elements['serial-state'].textContent, /firmware is running/);
   f.elements['wifi-ssid'].value = 'synthetic-network';
   f.elements['wifi-password'].value = 'synthetic-password';
   const requestCount = f.requests.length;
   await f.elements['wifi-setup'].listeners.submit({preventDefault() {}});
+  assert.match(f.elements['serial-state'].textContent, /Wi-Fi setup sent/);
   assert.equal(writes.length, 1);
   const packet = JSON.parse(new TextDecoder().decode(writes[0]));
   assert.equal(packet.cmd, 'configure');
@@ -89,6 +99,69 @@ test('CheerLightsQ UI sends setup only after readiness over USB and clears field
   assert.equal(calls.at(-1), 'close');
 });
 const controls = row => ({button: row.children.at(-3), progress: row.children.at(-2), status: row.children.at(-1)});
+
+test('S2 flash discards the ROM port and checks readiness on a freshly selected application port', async () => {
+  let deliver, markRead, selections = 0, applicationOpens = 0, closes = 0;
+  let nextRead = new Promise(resolve => { markRead = resolve; });
+  const rom = {open: async () => { throw Error('Must not reopen ROM port'); }};
+  const reader = {read: () => new Promise(resolve => { deliver = resolve; markRead(); }),
+    cancel: async () => deliver({done: true}), releaseLock() {}};
+  const application = {open: async () => { applicationOpens++; },
+    readable: {getReader: () => reader}, close: async () => { closes++; }};
+  const f = await fixture(async (_entry, services) => ({port: await services.port, source_head: 'a'.repeat(40)}),
+    async () => ++selections === 1 ? rom : application, true, 'esp32s2');
+  await controls(f.rows[0]).button.listeners.click();
+  assert.match(f.elements['serial-start'].textContent, /Reconnect S2 application/);
+  assert.match(f.elements['serial-state'].textContent, /boot not checked yet/);
+  const session = f.elements['serial-start'].listeners.click();
+  await nextRead;
+  assert.equal(selections, 2);
+  assert.equal(applicationOpens, 1);
+  assert.equal(f.elements['wifi-fields'].disabled, true);
+  assert.doesNotMatch(f.elements['serial-state'].textContent, /firmware is running/);
+  [...f.timers.values()][0]();
+  assert.match(f.elements['serial-state'].textContent, /Boot is not confirmed/);
+  nextRead = new Promise(resolve => { markRead = resolve; });
+  deliver({value: new TextEncoder().encode('CQ_SETUP_READY protocol=1 persistence=ram baud=115200\n'), done: false});
+  await nextRead;
+  assert.match(f.elements['serial-state'].textContent, /firmware is running/);
+  assert.equal(f.elements['wifi-fields'].disabled, false);
+  f.elements['serial-stop'].listeners.click();
+  await session;
+  assert.equal(closes, 1);
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.elements['wifi-fields'].disabled, true);
+  const reopened = f.elements['serial-start'].listeners.click();
+  nextRead = new Promise(resolve => { markRead = resolve; });
+  await nextRead;
+  assert.equal(selections, 3);
+  f.elements['serial-stop'].listeners.click();
+  await reopened;
+  assert.equal(closes, 2);
+});
+
+test('failed console open clears stale selection and allows choosing another port', async () => {
+  let selections = 0;
+  const f = await fixture(async (_entry, services) => ({port: await services.port, source_head: 'a'.repeat(40)}),
+    async () => { selections++; return {open: async () => { throw Error('Device has been lost'); }}; }, true);
+  await controls(f.rows[0]).button.listeners.click();
+  await f.elements['serial-start'].listeners.click();
+  assert.equal(selections, 1);
+  assert.match(f.elements['serial-state'].textContent, /Console not connected/);
+  assert.equal(f.elements['wifi-fields'].disabled, true);
+  await f.elements['serial-start'].listeners.click();
+  assert.equal(selections, 2);
+  assert.equal(f.elements['serial-start'].disabled, false);
+});
+
+test('root programming page gets an accessible console status when absent from HTML', async () => {
+  const f = await fixture(async () => {}, undefined, false, 'esp32', false);
+  const status = f.elements['firmware-log'].previous;
+  assert.equal(status.id, 'serial-state');
+  assert.equal(status.role, 'status');
+  assert.equal(status['aria-live'], 'polite');
+  assert.match(status.textContent, /Console closed/);
+});
 
 test('connection failures show bootloader recovery rather than a stuck build check', async () => {
   let release;
