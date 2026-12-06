@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * CheerLightsQ: strict-PQC MQTT subscriber; serial output, no LED driver.
+ * CheerLightsQ: strict-PQC MQTT subscriber; optional S2 Mini RGB shield.
  * Experimental. No credentials in the image, NVS or serial diagnostics.
  * Assisted-by: Briar
  */
@@ -33,6 +33,48 @@
 #include "nvs_flash.h"
 #include "psa/crypto.h"
 #include "protocol.h"
+#include "rgb.h"
+#if CONFIG_IDF_TARGET_ESP32S2
+#include "driver/rmt_tx.h"
+#include "driver/rmt_encoder.h"
+static rmt_channel_handle_t led_channel;
+static rmt_encoder_handle_t led_encoder;
+
+static void led_colour(const char *name)
+{
+    uint8_t grb[3];
+    if (!cq_rgb(name, grb, CONFIG_CHEERLIGHTSQ_LED_BRIGHTNESS)) abort();
+    rmt_symbol_word_t symbols[25] = {0};
+    for (unsigned bit = 0; bit < 24; ++bit) {
+        int one = grb[bit / 8] & (0x80 >> (bit % 8));
+        symbols[bit].level0 = 1;
+        symbols[bit].duration0 = one ? 16 : 8;
+        symbols[bit].level1 = 0;
+        symbols[bit].duration1 = one ? 9 : 17;
+    }
+    /* 800 kbit/s, 80 us low latch at 20 MHz; send the GRB frame once. */
+    symbols[24].duration0 = 800;
+    symbols[24].duration1 = 800;
+    rmt_transmit_config_t tx = {.loop_count = 0};
+    ESP_ERROR_CHECK(rmt_transmit(led_channel, led_encoder, symbols, sizeof(symbols), &tx));
+    ESP_ERROR_CHECK(rmt_tx_wait_all_done(led_channel, 100));
+}
+
+static void led_init(void)
+{
+    rmt_tx_channel_config_t channel = {
+        .gpio_num = CONFIG_CHEERLIGHTSQ_LED_GPIO, .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 20000000, .mem_block_symbols = 64, .trans_queue_depth = 1
+    };
+    /* IDF 6 defines this configuration as an empty struct. */
+    rmt_copy_encoder_config_t encoder = {};
+    ESP_ERROR_CHECK(rmt_new_tx_channel(&channel, &led_channel));
+    ESP_ERROR_CHECK(rmt_new_copy_encoder(&encoder, &led_encoder));
+    ESP_ERROR_CHECK(rmt_enable(led_channel));
+    led_colour("off");
+    puts("CQ_LED_READY gpio=33 count=1 order=GRB brightness=16");
+}
+#endif
 
 #if !defined(MBEDTLS_SSL_TLS1_3_SIG_MLDSA65) || !defined(MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768)
 #error "The verified Espressif PQC component is required; no classical fallback"
@@ -80,9 +122,25 @@ static void setup(wifi_config_t *wifi)
         size_t used = 0;
         int overflow = 0, invalid = 0;
         puts("CQ_SETUP_READY protocol=1 persistence=ram baud=115200");
+#if CONFIG_IDF_TARGET_ESP32S2
+        int64_t next_ready = now_ms() + 2000;
+#endif
         for (;;) {
             unsigned char ch;
+#if CONFIG_IDF_TARGET_ESP32S2
+            if (read(STDIN_FILENO, &ch, 1) != 1) {
+                /* The browser may attach after USB enumerates. Repeat only
+                 * the non-secret readiness banner while no input is pending. */
+                if (!used && !overflow && !invalid && now_ms() >= next_ready) {
+                    puts("CQ_SETUP_READY protocol=1 persistence=ram baud=115200");
+                    next_ready = now_ms() + 2000;
+                }
+                vTaskDelay(pdMS_TO_TICKS(10));
+                continue;
+            }
+#else
             if (uart_read_bytes(UART_NUM_0, &ch, 1, pdMS_TO_TICKS(1000)) != 1) continue;
+#endif
             if (ch == '\n') break;
             if (ch == '\r') continue;
             if (!ch) invalid = 1;
@@ -211,6 +269,9 @@ static void mqtt(mbedtls_ssl_context *ssl, const char *client_id)
             } else {
                 char colour[CQ_COLOUR_MAX + 1];
                 if (!cq_colour(rx, (size_t)total, colour)) return;
+#if CONFIG_IDF_TARGET_ESP32S2
+                led_colour(colour);
+#endif
                 printf("COLOUR received=%s topic=cheerlights\n", colour);
             }
             used -= (size_t)total;
@@ -278,8 +339,15 @@ void app_main(void)
     /* Avoid SDK diagnostics echoing SSIDs. Our own output has no user inputs. */
     esp_log_level_set("*", ESP_LOG_NONE);
     setvbuf(stdout, NULL, _IONBF, 0);
+#if CONFIG_IDF_TARGET_ESP32S2
+    int input_flags = fcntl(STDIN_FILENO, F_GETFL);
+    if (input_flags < 0 || fcntl(STDIN_FILENO, F_SETFL, input_flags | O_NONBLOCK) < 0) abort();
+    led_init();
+    puts("CheerLightsQ ESP32-S2 experimental client; HW-705 RGB shield");
+#else
     ESP_ERROR_CHECK(uart_driver_install(UART_NUM_0, 1024, 0, 0, NULL, 0));
     puts("CheerLightsQ ESP32 experimental client; serial colours only");
+#endif
     setup(&wifi);
     /* Do not erase existing NVS to recover an init failure. */
     ESP_ERROR_CHECK(nvs_flash_init());

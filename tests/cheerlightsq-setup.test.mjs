@@ -4,6 +4,17 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {ClientConsole, encodeSetup} from '../site/cheerlightsq-setup.js';
 
+test('S2 shield statuses and repeated late-attach readiness remain non-secret', () => {
+  const output = new ClientConsole();
+  assert.deepEqual(output.push('CheerLightsQ ESP32-S2 experimental client; HW-705 RGB shield\nCQ_LED_READY gpio=33 count=1 order=GRB brightness=16\n'),
+    ['CheerLightsQ ESP32-S2 experimental client; HW-705 RGB shield', 'CQ_LED_READY gpio=33 count=1 order=GRB brightness=16']);
+  for (let i = 0; i < 2; i++) output.push('CQ_SETUP_READY protocol=1 persistence=ram baud=115200\n');
+  assert.equal(output.ready, true);
+  output.push('CQ_CONFIG_ACCEPTED persistence=ram\n');
+  assert.equal(output.ready, false);
+  assert.deepEqual(output.push('CQ_LED_READY gpio=4 count=1 order=GRB brightness=255\n'), []);
+});
+
 test('setup is one bounded JSON line for the exact RAM-only device protocol', () => {
   const raw = encodeSetup('fixture-network', 'fixture-password', 1796425200);
   const text = new TextDecoder().decode(raw);

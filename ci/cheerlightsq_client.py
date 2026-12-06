@@ -24,7 +24,11 @@ PQC = "37953195672cbc7502b06fc845fc9219627f31fd"
 MBEDTLS = "3deef6a6ef81952c9468419fccd543f9caaebdb6"
 LIBOQS = "d9459ff25b8fd6181189ef3ace0e86f206d64dd8"
 CJSON = "c859b25da02955fef659d658b8f324b5cde87be3"
-JOB = "cheerlightsq-esp32-feasibility"
+TARGET = os.environ.get("CQ_TARGET", "esp32")
+if TARGET not in ("esp32", "esp32s2"):
+    raise RuntimeError("Unsupported CheerLightsQ target")
+ARTIFACT_BOARD = "esp32s2mini" if TARGET == "esp32s2" else "esp32"
+JOB = f"cheerlightsq-{TARGET}-feasibility"
 KCONFIG_ORIGINAL = "65f97995d2e28ea9917e756956f82f0a2e33840f6a9df930b538cca3815c7c59"
 KCONFIG_TLS13 = "affe0301aaf503e706d1dbf9ef0a6b42f23844358c0821a7a0cdf71d180c967b"
 TLS13_KCONFIG = Path("/work/mbedtls-tls13.Kconfig")
@@ -57,7 +61,7 @@ def work_path():
     if not run_id.isdigit() or not attempt.isdigit():
         raise RuntimeError("Missing exact job identity")
     base = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
-    return base / f"cheerlightsq-{run_id}-{attempt}"
+    return base / f"cheerlightsq-{run_id}-{attempt}-{TARGET}"
 
 
 def docker(work, phase):
@@ -73,6 +77,7 @@ def docker(work, phase):
              "--env", "CCACHE_DIR=/work/.ccache", "--env", "IDF_COMPONENT_MANAGER=0",
              "--env", "PQC_COMPONENT_DIR=/work/esp-pqc",
              "--env", "CJSON_SOURCE_DIR=/work/cjson",
+             "--env", "CQ_TARGET=" + TARGET,
              IMAGE, "timeout", "--signal=TERM", "--kill-after=20s", str(seconds) + "s",
              "python3", "/work/pqc-testing/ci/cheerlightsq_client.py", phase], timeout=seconds + 40)
     finally:
@@ -100,7 +105,9 @@ def host_build():
     if archive.wait(timeout=15):
         raise RuntimeError("Tracked source export failed")
     (work / "source-head.txt").write_text(git_head(ROOT) + "\n")
-    run(["docker", "pull", IMAGE], timeout=600)
+    if subprocess.run(["docker", "image", "inspect", IMAGE], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL, timeout=30).returncode:
+        run(["docker", "pull", IMAGE], timeout=600)
     docker(work, "prepare")
     # Keep topic outputs diagnostic-only. Main export below validates the full
     # maintained-source, notice/runtime, inventory and image-layout contract.
@@ -121,7 +128,7 @@ def stage_main_distribution(work):
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         return
     policy = json.loads((ROOT / "site/firmware-targets.json").read_text())
-    target = next(item for item in policy["targets"] if item["id"] == "esp32-cheerlightsq")
+    target = next(item for item in policy["targets"] if item["id"] == ARTIFACT_BOARD + "-cheerlightsq")
     cheerlightsq_artifact.stage_distribution(
         (work / "client-distribution.zip").read_bytes(),
         ROOT / "build-cheerlightsq-firmware", target, git_head(ROOT))
@@ -253,13 +260,18 @@ def compile_client():
     verify_dependencies(secured=True)
     app = ROOT / "firmware/cheerlightsq/esp32"
     build = Path("/work/client-build")
-    run(["idf.py", "-C", str(app), "-B", str(build), "set-target", "esp32", "reconfigure"], timeout=300)
+    # This is a fresh source export/build directory. set-target already runs
+    # CMake; appending reconfigure runs that expensive pass a second time.
+    # Select the target on the single configure instead. Keep the existing
+    # deadline, generated-config guard and stock/bundled-header check.
+    run(["idf.py", "-C", str(app), "-B", str(build), "-D", "IDF_TARGET=" + TARGET,
+         "reconfigure"], timeout=300)
     check_headers(build)
     # Reject bad generated configuration before spending a complete cross-build.
-    cheerlightsq_artifact.check_configuration((app / "sdkconfig").read_bytes())
+    cheerlightsq_artifact.check_configuration((app / "sdkconfig").read_bytes(), TARGET)
     run(["idf.py", "-C", str(app), "-B", str(build), "build"], timeout=1100)
     config = (app / "sdkconfig").read_text()
-    cheerlightsq_artifact.check_configuration(config.encode())
+    cheerlightsq_artifact.check_configuration(config.encode(), TARGET)
     required = ("CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
                 "CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
                 "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
@@ -268,7 +280,7 @@ def compile_client():
         raise RuntimeError("Built configuration lacks strict PQC support")
     if "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in config.splitlines():
         raise RuntimeError("Built configuration still enables TLS1.2")
-    report = {"kind": "compile-only-feasibility", "target": "esp32", "flash_bytes": 4194304,
+    report = {"kind": "compile-only-feasibility", "target": TARGET, "flash_bytes": 4194304,
               "source_commit": Path("/work/source-head.txt").read_text().strip(),
               "sdk_commit": IDF, "esp_pqc_commit": PQC, "mbedtls_commit": MBEDTLS,
               "liboqs_commit": LIBOQS, "container": IMAGE,

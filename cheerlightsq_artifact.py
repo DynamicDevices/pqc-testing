@@ -30,6 +30,19 @@ NOTICES = ("LICENSE", "THIRD_PARTY.md", "ESP-IDF-LICENSE", "ESP-PQC-LICENSE",
 # Reviewed upstream notice corpus from admitted run47453990259. A dependency or
 # toolchain notice change requires review, not an environment-variable override.
 REVIEWED_NOTICE_BUNDLE = "3fe69ab22520fc00d21c5802a23f58e0d9f18cc129dfde020ccecd88d446ce4e"
+TARGETS = {
+    "esp32": ("esp32-wroom-32", "ESP32", "esp-idf-esp32-v1"),
+    "esp32s2": ("esp32s2_lolin_mini", "ESP32-S2", "esp-idf-esp32s2-v1"),
+}
+S2_LED = {"gpio": 33, "count": 1, "order": "GRB", "brightness": 16}
+
+
+def configured_chip(config):
+    lines = config.decode("utf-8").splitlines()
+    matches = [chip for chip in TARGETS if f'CONFIG_IDF_TARGET="{chip}"' in lines]
+    if len(matches) != 1:
+        raise ValueError("Unknown target configuration; not the strict PQC client")
+    return matches[0]
 
 
 def distribution_clearance(files):
@@ -41,6 +54,7 @@ def distribution_clearance(files):
     if inventory.digest(files["DEPENDENCY-NOTICES.zip"]) != REVIEWED_NOTICE_BUNDLE:
         raise ValueError("Dependency notices differ from the reviewed corpus")
     lines = files["sdkconfig"].decode().splitlines()
+    chip = configured_chip(files["sdkconfig"])
     if "CONFIG_LIBC_PICOLIBC=y" not in lines or "CONFIG_LIBC_NEWLIB=y" in lines:
         raise ValueError("Unreviewed target C runtime")
     link_map = files["firmware.map"].decode()
@@ -48,7 +62,7 @@ def distribution_clearance(files):
         paths = re.findall(r"[^\s()]+/" + re.escape(library) + r"(?=[(\s]|$)", link_map)
         paths = [posixpath.normpath(path) for path in paths]
         if (not paths and library != "libstdc++.a") or any(not p.startswith("/opt/esp/tools/xtensa-esp-elf/esp-15.2.0_20251204/") or
-                            "/picolibc/" not in p or "/esp32/no-rtti/" not in p for p in paths):
+                            "/picolibc/" not in p or f"/{chip}/no-rtti/" not in p for p in paths):
             raise ValueError("Unreviewed target runtime linkage: " + library)
     commands = json.loads(files["compile_commands.json"])
     if not isinstance(commands, list) or not commands:
@@ -64,7 +78,7 @@ def distribution_clearance(files):
             raise ValueError("Unreviewed compiler plugin")
         if any(part in entry["file"] for part in ("/test/", "/tests/", "GeneratePicolibcCrossFile")):
             raise ValueError("Unreviewed test/build-helper source in target")
-    return {"policy": "cheerlightsq-picolibc-notices-v1", "runtime": "picolibc-esp32-no-rtti",
+    return {"policy": "cheerlightsq-picolibc-notices-v1", "runtime": f"picolibc-{chip}-no-rtti",
             "notice_bundle_sha256": REVIEWED_NOTICE_BUNDLE,
             "sdkconfig_sha256": inventory.digest(files["sdkconfig"]),
             "link_map_sha256": inventory.digest(files["firmware.map"]),
@@ -129,14 +143,25 @@ def collect_notices(roots):
     return result.getvalue(), records
 
 
-def check_configuration(config):
+def check_configuration(config, chip="esp32"):
+    if chip not in TARGETS or configured_chip(config) != chip:
+        raise ValueError("Wrong compiled target")
     lines = config.decode("utf-8").splitlines()
     if any(line not in lines for line in ("CONFIG_MBEDTLS_USE_BUNDLED_PQC=y",
-            'CONFIG_IDF_TARGET="esp32"', "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+            f'CONFIG_IDF_TARGET="{chip}"', "CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
             "CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y",
             "CONFIG_MBEDTLS_SSL_TLS1_3_KEY_EXCHANGE_GROUP_X25519MLKEM768=y",
             "CONFIG_MBEDTLS_SSL_TLS1_3_SIG_MLDSA65=y")) or "CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y" in lines:
         raise ValueError("Compiled configuration is not the strict PQC client")
+    if chip == "esp32s2" and any(line not in lines for line in (
+            "CONFIG_ESP_CONSOLE_USB_CDC=y", "CONFIG_ESP_CONSOLE_USB_CDC_RX_BUF_SIZE=1024",
+            "CONFIG_CHEERLIGHTSQ_LED_GPIO=33", "CONFIG_CHEERLIGHTSQ_LED_COUNT=1",
+            "CONFIG_CHEERLIGHTSQ_LED_BRIGHTNESS=16")):
+        raise ValueError("S2 Mini requires native USB and the one-LED low-brightness shield configuration")
+    if chip == "esp32s2" and any(line in lines for line in (
+            "CONFIG_ESP_CONSOLE_UART_DEFAULT=y", "CONFIG_ESP_CONSOLE_UART_CUSTOM=y",
+            "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y", "CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y")):
+        raise ValueError("S2 Mini setup must use the native USB console only")
     # Pinned IDF bootloader/Kconfig.projbuild defines these as hardware
     # capability/preference metadata, not enabling secure boot or provisioning.
     # Do not allow arbitrary *_SUPPORTED names: unknown security flags fail closed.
@@ -175,7 +200,8 @@ def assemble(build, config, report, notices, *, now=None, distribution=False):
     for distribution unless the explicit pinned runtime/notice review passes.
     """
     from ci import cheerlightsq_client as pins
-    if (report.get("kind") != "compile-only-feasibility" or report.get("target") != "esp32" or
+    chip = report.get("target")
+    if (report.get("kind") != "compile-only-feasibility" or chip not in TARGETS or
             report.get("flash_bytes") != 4194304 or
             report.get("security_preparation", {}).get("tree") != pins.esp_pqc_security.FIXED_TREE):
         raise ValueError("Unaccepted build or maintained source identity")
@@ -191,7 +217,7 @@ def assemble(build, config, report, notices, *, now=None, distribution=False):
     files = {name: build_file(build, relative) for name, relative in OUTPUTS.items()}
     if not isinstance(config, bytes) or inventory.digest(config) != report.get("sdkconfig_sha256"):
         raise ValueError("Compiled sdkconfig checksum mismatch")
-    check_configuration(config)
+    check_configuration(config, chip)
     files["sdkconfig"] = config
     for name in NOTICES:
         raw = notices.get(name)
@@ -208,8 +234,14 @@ def assemble(build, config, report, notices, *, now=None, distribution=False):
             raise ValueError("Compile-report segment mismatch: " + name)
         normalized.append(dict(part, file=name))
     check_partition_table(files["partition-table.bin"], len(files["firmware.bin"]))
-    manifest = {"schema": 1, "board": "esp32-wroom-32", "chip": "esp32", "profile": "cheerlightsq",
-                "source_head": head, "flash_bytes": 4194304, "flash_layout": "esp-idf-esp32-v1",
+    board, _, layout = TARGETS[chip]
+    if chip == "esp32s2":
+        for name in ("bootloader.bin", "firmware.bin"):
+            image = files[name]
+            if len(image) < 24 or image[0] != 0xe9 or int.from_bytes(image[12:14], "little") != 2:
+                raise ValueError("Not an ESP32-S2 executable image: " + name)
+    manifest = {"schema": 1, "board": board, "chip": chip, "profile": "cheerlightsq",
+                "source_head": head, "flash_bytes": 4194304, "flash_layout": layout,
                 "boot_method": "ESP-IDF unsigned development image", "parts": normalized,
                 "sdk_revision": pins.IDF, "sdk_version": "ESP-IDF6.0.3", "build_image": pins.IMAGE,
                 "esp_pqc_revision": pins.PQC, "mbedtls_revision": pins.esp_pqc_security.MBED_FIXED,
@@ -219,6 +251,8 @@ def assemble(build, config, report, notices, *, now=None, distribution=False):
                 "tls13_kconfig_sha256": pins.KCONFIG_TLS13,
                 "distribution_eligible": bool(distribution), "experimental_candidate": not distribution,
                 "sha256": {name: inventory.digest(raw) for name, raw in files.items()}}
+    if chip == "esp32s2":
+        manifest.update(console="USB CDC ACM", led=dict(S2_LED), psram_enabled=False)
     if distribution:
         manifest["distribution_review"] = distribution_clearance(files)
     files.update(inventory.make_documents(manifest, now))
@@ -253,11 +287,12 @@ def read_archive(raw, target, head):
     manifest = json.loads(files["manifest.json"])
     if manifest.get("distribution_eligible") is not True:
         raise ValueError("ESP-IDF candidate has not passed distribution clearance")
-    if (target.get("flash_layout") != "esp-idf-esp32-v1" or target.get("family") != "ESP32" or
-            target.get("offset") != 0x1000 or target.get("board") != "esp32-wroom-32" or
+    chip = target.get("chip", "esp32")
+    if (chip not in TARGETS or (target.get("board"), target.get("family"), target.get("flash_layout")) != TARGETS[chip] or
+            target.get("offset") != 0x1000 or
             target.get("profile") != "cheerlightsq"):
         raise ValueError("Unsupported ESP-IDF target policy")
-    expected = {"source_head": head, "board": target["board"], "chip": "esp32", "profile": "cheerlightsq",
+    expected = {"source_head": head, "board": target["board"], "chip": chip, "profile": "cheerlightsq",
                 "flash_layout": target["flash_layout"], "boot_method": "ESP-IDF unsigned development image",
                 "sdk_revision": pins.IDF, "esp_pqc_revision": pins.PQC,
                 "mbedtls_revision": pins.esp_pqc_security.MBED_FIXED,
@@ -276,7 +311,14 @@ def read_archive(raw, target, head):
     sums = "".join(f"{inventory.digest(content)}  {name}\n" for name, content in sorted(files.items()) if name != "SHA256SUMS").encode()
     if files["SHA256SUMS"] != sums:
         raise ValueError("ESP-IDF checksum index mismatch")
-    check_configuration(files["sdkconfig"])
+    check_configuration(files["sdkconfig"], chip)
+    if chip == "esp32s2":
+        if manifest.get("console") != "USB CDC ACM" or manifest.get("led") != S2_LED or manifest.get("psram_enabled") is not False:
+            raise ValueError("Wrong S2 Mini hardware configuration")
+        for name in ("bootloader.bin", "firmware.bin"):
+            image = files[name]
+            if len(image) < 24 or image[0] != 0xe9 or int.from_bytes(image[12:14], "little") != 2:
+                raise ValueError("Wrong S2 executable image")
     if manifest.get("distribution_review") != distribution_clearance(files):
         raise ValueError("Missing or mismatched distribution review")
     check_partition_table(files["partition-table.bin"], len(files["firmware.bin"]))

@@ -74,7 +74,8 @@ def build_spec(manifest):
         return ("firmware.bin", "sdkconfig",
                 ("sdk_revision", "esp_pqc_revision", "mbedtls_revision", "maintenance_tree", "tls13_kconfig_sha256",
                  "tfpsa_revision", "liboqs_revision", "cjson_revision", "sdk_version", "build_image", "boot_method", "parts") +
-                (("distribution_review",) if "distribution_review" in manifest else ()),
+                (("distribution_review",) if "distribution_review" in manifest else ()) +
+                (("console", "led", "psram_enabled") if manifest["chip"] == "esp32s2" else ()),
                 [("Application", "pqc-testing", manifest["source_head"], "https://github.com/DynamicDevices/pqc-testing"),
                  ("SDK", "ESP-IDF", manifest["sdk_revision"], "https://github.com/espressif/esp-idf"),
                  ("EspPQC", "esp-pqc", manifest["esp_pqc_revision"], "https://github.com/espressif/esp-pqc"),

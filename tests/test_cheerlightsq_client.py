@@ -115,6 +115,11 @@ class ClientBuilderTests(unittest.TestCase):
                     builder.compile_client()
                 self.assertEqual(command.call_count, 1)
                 self.assertNotIn('build', command.call_args.args[0])
+                argv = command.call_args.args[0]
+                self.assertNotIn('set-target', argv)
+                self.assertEqual(argv.count('reconfigure'), 1)
+                self.assertIn('IDF_TARGET=esp32', argv)
+                self.assertEqual(command.call_args.kwargs['timeout'], 300)
 
     def test_tls13_kconfig_adapter_is_exact_and_keeps_other_options(self):
         source = b'menu "TLS"\n        select MBEDTLS_SSL_PROTO_TLS1_2\n    default y\n'
@@ -174,7 +179,9 @@ class ClientBuilderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with mock.patch.dict(os.environ, {"RUNNER_TEMP": temporary,
                                              "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "2"}):
-                self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2")
+                self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2-esp32")
+                with mock.patch.object(builder, 'TARGET', 'esp32s2'):
+                    self.assertEqual(builder.work_path(), Path(temporary).resolve() / "cheerlightsq-123-2-esp32s2")
                 for bad in ("", "../123", "12/3", "123-2"):
                     with mock.patch.dict(os.environ, {"GITHUB_RUN_ID": bad}):
                         with self.assertRaisesRegex(RuntimeError, "identity"):

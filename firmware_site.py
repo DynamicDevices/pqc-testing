@@ -137,7 +137,7 @@ def latest(api, channel):
 
 
 def image_from_archive(data, target, head):
-    if target.get("flash_layout") == "esp-idf-esp32-v1":
+    if target.get("flash_layout") in ("esp-idf-esp32-v1", "esp-idf-esp32s2-v1"):
         return cheerlightsq_artifact.read_archive(data, target, head)
     if target.get("flash_layout") is not None:
         raise ValueError("Unsupported flash layout")
@@ -307,7 +307,7 @@ def catalogue(api, policy, output):
             dest.mkdir(parents=True)
             for leaf, content in files.items():
                 (dest / leaf).write_bytes(content)
-            idf = target.get("flash_layout") == "esp-idf-esp32-v1"
+            idf = target.get("flash_layout") in ("esp-idf-esp32-v1", "esp-idf-esp32s2-v1")
             layout = json.loads(files["build-manifest.json"])["parts"] if idf else [
                 {"file": "firmware.bin", "offset": target["offset"]}]
             entry.update(available=True, run_id=run["id"], run_attempt=run["run_attempt"], run_url=run["html_url"],

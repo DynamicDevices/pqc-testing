@@ -22,6 +22,8 @@ const messages = [
   /^CQ_RETRY seconds=\d{1,5}$/,
   /^CQ_MEMORY phase=(before_tls|after_tls|after_disconnect) free=\d{1,10} minimum=\d{1,10} largest=\d{1,10} stack_free=\d{1,10}$/,
   /^CheerLightsQ ESP32 experimental client; serial colours only$/,
+  /^CheerLightsQ ESP32-S2 experimental client; HW-705 RGB shield$/,
+  /^CQ_LED_READY gpio=33 count=1 order=GRB brightness=16$/,
 ];
 
 // Render only known, non-secret client statuses on the Wi-Fi setup page. This

@@ -9,7 +9,7 @@ const policy = JSON.parse(readFileSync(new URL('../site/firmware-targets.json', 
 const data = new Uint8Array([0xe9, 1, 2, 3]);
 const digest = createHash('sha256').update(data).digest('hex');
 test('S2 Mini profiles retain exact build/config links and ESP32-S2 layout', () => {
-  const targets = policy.targets.filter(t => t.artifact_board === 'esp32s2mini');
+  const targets = policy.targets.filter(t => t.artifact_board === 'esp32s2mini' && t.channel === 'esp32');
   assert.equal(targets.length, 2);
   assert.ok(policy.channels.esp32.jobs.includes('images-esp32s2mini'));
   for (const target of targets) {
@@ -24,7 +24,7 @@ test('S2 Mini profiles retain exact build/config links and ESP32-S2 layout', () 
 });
 
 test('both S2 Mini profiles program only a matching non-provisioned ESP32-S2', async () => {
-  for (const target of policy.targets.filter(t => t.artifact_board === 'esp32s2mini')) {
+  for (const target of policy.targets.filter(t => t.artifact_board === 'esp32s2mini' && t.channel === 'esp32')) {
     const f = fixture();
     Object.assign(f.entry, target);
     f.entry.parts[0].path = `firmware/7/attempt-1/${target.id}/${'b'.repeat(64)}/firmware.bin`;
@@ -62,10 +62,9 @@ test('one verified snapshot; no full erase; reset and release port', async () =>
   assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
 });
 
-function idfFixture() {
+function idfFixture(targetId = 'esp32-cheerlightsq') {
   const f = fixture();
-  const target = {...policy.targets[0], id: 'esp32-cheerlightsq', channel: 'cheerlightsq',
-    board: 'esp32-wroom-32', profile: 'cheerlightsq', flash_layout: 'esp-idf-esp32-v1'};
+  const target = {...policy.targets.find(t => t.id === targetId)};
   Object.assign(f.entry, target);
   const prefix = `firmware/7/attempt-1/${target.id}/${'b'.repeat(64)}/`;
   f.entry.parts = [['bootloader.bin', 0x1000], ['partition-table.bin', 0x8000], ['firmware.bin', 0x10000]]
@@ -92,6 +91,31 @@ test('policy-selected ESP-IDF layout verifies all three parts before opening ser
     'download:firmware.bin', 'open', 'write', 'reset', 'close']);
   assert.equal(Object.fromEntries(inspectionLinks(f.entry))['Compiled configuration'],
     `firmware/7/attempt-1/esp32-cheerlightsq/${'b'.repeat(64)}/sdkconfig`);
+});
+
+test('S2 CheerLights verifies all three segments, native USB target and inspection links', async () => {
+  const f = idfFixture('esp32s2mini-cheerlightsq');
+  f.loader.chip.CHIP_NAME = 'ESP32-S2';
+  f.loader.getSecurityInfo = async () => ({parsedFlags: {SECURE_BOOT_EN: false, SECURE_DOWNLOAD_ENABLE: false}, flashCryptCnt: 0});
+  await program(f.entry, f.services);
+  assert.deepEqual(f.calls, ['download:bootloader.bin', 'download:partition-table.bin',
+    'download:firmware.bin', 'open', 'write', 'reset', 'close']);
+  const links = Object.fromEntries(inspectionLinks(f.entry));
+  assert.match(links['Compiled configuration'], /\/sdkconfig$/);
+  assert.match(links['S2 Mini CheerLightsQ setup and shield guide'], /docs\/cheerlightsq-s2mini\.md$/);
+  assert.match(links['S2 Mini build configuration'], /sdkconfig\.defaults\.esp32s2$/);
+  assert.equal(links['S2 Mini USB overlay'], undefined);
+});
+
+test('S2 CheerLights refuses the S3, provisioned security and changed layout without writing', async () => {
+  for (const kind of ['wrong-chip', 'security', 'layout']) {
+    const f = idfFixture('esp32s2mini-cheerlightsq');
+    f.loader.chip.CHIP_NAME = kind === 'wrong-chip' ? 'ESP32-S3' : 'ESP32-S2';
+    f.loader.getSecurityInfo = async () => ({parsedFlags: {SECURE_BOOT_EN: kind === 'security', SECURE_DOWNLOAD_ENABLE: false}, flashCryptCnt: 0});
+    if (kind === 'layout') f.entry.flash_layout = 'esp-idf-esp32-v1';
+    await assert.rejects(program(f.entry, f.services));
+    assert.equal(f.calls.includes('write'), false);
+  }
 });
 
 for (const [name, change] of [
@@ -145,7 +169,7 @@ test('real CheerLightsQ policy selects only the client workflow and invalidates 
   assert.equal(target.flash_layout, 'esp-idf-esp32-v1');
   const channel = policy.channels[target.channel];
   assert.equal(channel.workflow, 'cheerlightsq-client.yml');
-  assert.deepEqual(channel.jobs, ['cheerlightsq-esp32-feasibility']);
+  assert.deepEqual(channel.jobs, ['cheerlightsq-esp32-feasibility', 'cheerlightsq-esp32s2-feasibility']);
   for (const filename of ['site/cheerlights/lab-ca.pem', 'firmware/cheerlightsq/esp32/main/client.c',
     'ci/esp-pqc-hybrid-state.patch', 'cheerlightsq_artifact.py'])
     assert.throws(() => validateFresh({status: 'ahead', files: [{filename}]}, channel.inputs));
