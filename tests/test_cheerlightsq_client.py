@@ -115,6 +115,11 @@ class ClientBuilderTests(unittest.TestCase):
                     builder.compile_client()
                 self.assertEqual(command.call_count, 1)
                 self.assertNotIn('build', command.call_args.args[0])
+                argv = command.call_args.args[0]
+                self.assertNotIn('set-target', argv)
+                self.assertEqual(argv.count('reconfigure'), 1)
+                self.assertIn('IDF_TARGET=esp32', argv)
+                self.assertEqual(command.call_args.kwargs['timeout'], 300)
 
     def test_tls13_kconfig_adapter_is_exact_and_keeps_other_options(self):
         source = b'menu "TLS"\n        select MBEDTLS_SSL_PROTO_TLS1_2\n    default y\n'

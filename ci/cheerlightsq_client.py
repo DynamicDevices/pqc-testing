@@ -260,7 +260,12 @@ def compile_client():
     verify_dependencies(secured=True)
     app = ROOT / "firmware/cheerlightsq/esp32"
     build = Path("/work/client-build")
-    run(["idf.py", "-C", str(app), "-B", str(build), "set-target", TARGET, "reconfigure"], timeout=300)
+    # This is a fresh source export/build directory. set-target already runs
+    # CMake; appending reconfigure runs that expensive pass a second time.
+    # Select the target on the single configure instead. Keep the existing
+    # deadline, generated-config guard and stock/bundled-header check.
+    run(["idf.py", "-C", str(app), "-B", str(build), "-D", "IDF_TARGET=" + TARGET,
+         "reconfigure"], timeout=300)
     check_headers(build)
     # Reject bad generated configuration before spending a complete cross-build.
     cheerlightsq_artifact.check_configuration((app / "sdkconfig").read_bytes(), TARGET)
