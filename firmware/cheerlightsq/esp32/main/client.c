@@ -66,7 +66,8 @@ static void led_init(void)
         .gpio_num = CONFIG_CHEERLIGHTSQ_LED_GPIO, .clk_src = RMT_CLK_SRC_DEFAULT,
         .resolution_hz = 20000000, .mem_block_symbols = 64, .trans_queue_depth = 1
     };
-    rmt_copy_encoder_config_t encoder = {0};
+    /* IDF 6 defines this configuration as an empty struct. */
+    rmt_copy_encoder_config_t encoder = {};
     ESP_ERROR_CHECK(rmt_new_tx_channel(&channel, &led_channel));
     ESP_ERROR_CHECK(rmt_new_copy_encoder(&encoder, &led_encoder));
     ESP_ERROR_CHECK(rmt_enable(led_channel));

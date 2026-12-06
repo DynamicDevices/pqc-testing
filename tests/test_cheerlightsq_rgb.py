@@ -45,3 +45,20 @@ class RGBTests(unittest.TestCase):
         output = (ctypes.c_uint8 * 3)(255, 255, 255)
         self.assertEqual(self.library.cq_rgb(b'white', output, 0), 1)
         self.assertEqual(tuple(output), (0, 0, 0))
+
+    def test_idf6_empty_copy_encoder_configuration_compiles(self):
+        client = (ROOT / 'firmware/cheerlightsq/esp32/main/client.c').read_text()
+        declaration = next(line.strip() for line in client.splitlines()
+                           if 'rmt_copy_encoder_config_t encoder =' in line)
+        # Host-only API-shape regression, not an ESP-IDF firmware build.
+        source = ('typedef struct {} rmt_copy_encoder_config_t;\n'
+                  'int main(void) { ' + declaration + ' (void)encoder; return 0; }\n')
+        result = subprocess.run(['cc', '-x', 'c', '-std=gnu17', '-Wall', '-Wextra',
+                                 '-Werror', '-fsyntax-only', '-'],
+                                input=source, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        negative = subprocess.run(['cc', '-x', 'c', '-std=gnu17', '-Wall', '-Wextra',
+                                   '-Werror', '-fsyntax-only', '-'],
+                                  input=source.replace('= {};', '= {0};'),
+                                  text=True, capture_output=True)
+        self.assertNotEqual(negative.returncode, 0)
