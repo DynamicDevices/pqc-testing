@@ -5,9 +5,21 @@ import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';
 const $ = id => document.getElementById(id);
 const base = new URL('./', import.meta.url);
 const repo = 'DynamicDevices/pqc-testing';
-let policy, busy = false, rememberedPort, consoleReader;
+let policy, busy = false, rememberedPort, consoleReader, lastProgrammed;
 let activeConsolePort, clientConsole, sendingSetup = false;
 const setupForm = $('wifi-setup');
+const serialState = $('serial-state') || document.createElement('output');
+if (!serialState.id) {
+  serialState.id = 'serial-state';
+  serialState.setAttribute('role', 'status');
+  serialState.setAttribute('aria-live', 'polite');
+  $('firmware-log').before(serialState);
+}
+function consoleStatus(message, kind = '') {
+  serialState.textContent = message;
+  serialState.className = kind;
+}
+consoleStatus('Console closed. Open it after flashing to check the running firmware.');
 function updateSetup() {
   if (setupForm) $('wifi-fields').disabled = !activeConsolePort || !clientConsole?.ready || sendingSetup;
 }
@@ -76,7 +88,15 @@ async function install(entry, status, progress) {
         progress.value = value;
         status.textContent = `Programming: ${value}%. Waiting for transfer verification and reset…`;
       }});
-    rememberedPort = result.port;
+    lastProgrammed = entry;
+    // Native USB is re-enumerated from ROM downloader to application CDC.
+    // A granted ROM port handle is not proof of the new application port.
+    rememberedPort = entry.chip === 'esp32s2' ? undefined : result.port;
+    $('serial-start').textContent = entry.chip === 'esp32s2'
+      ? 'Reconnect S2 application console · 115200 baud' : 'Open serial console · 115200 baud';
+    consoleStatus(entry.chip === 'esp32s2'
+      ? 'Flash transfer verified; boot not checked yet. Wait for S2 USB to reconnect, then click Reconnect S2 application console and choose the running board. Do not hold BOOT.'
+      : 'Flash transfer verified; boot not checked yet. Open the serial console to check the firmware.');
     progress.hidden = false;
     progress.value = 100;
     status.className = 'pass';
@@ -144,17 +164,27 @@ $('firmware-refresh').addEventListener('click', refresh);
 $('serial-stop').addEventListener('click', () => { if (!sendingSetup) consoleReader?.cancel(); });
 $('serial-start').addEventListener('click', async () => {
   if (busy) return;
-  const selected = rememberedPort ? Promise.resolve(rememberedPort) : navigator.serial.requestPort();
-  setBusy(true);
-  let port;
+  let port, readinessTimer, opened = false, failed = false;
   try {
+    // Keep permission selection in the click gesture; never reuse an S2 ROM handle.
+    const selected = rememberedPort ? Promise.resolve(rememberedPort) : navigator.serial.requestPort();
+    setBusy(true);
+    consoleStatus('Opening the application USB console…');
     port = await selected;
     await port.open({baudRate: 115200});
+    opened = true;
     rememberedPort = port;
     activeConsolePort = port;
-    clientConsole = setupForm ? new ClientConsole() : undefined;
+    clientConsole = setupForm || lastProgrammed?.profile === 'cheerlightsq' ? new ClientConsole() : undefined;
     updateSetup();
-    if (setupForm) log('Waiting for CQ_SETUP_READY. If needed, press the board RESET button. Unrecognised serial lines are hidden to prevent accidental credential echo.');
+    consoleStatus(clientConsole ? 'Console open. Waiting for CQ_SETUP_READY. Boot is not confirmed yet…'
+      : 'Serial console open at 115200 baud. Inspect the firmware output below.');
+    if (clientConsole) {
+      log('Waiting for CQ_SETUP_READY. If needed, press the board RESET button. Unrecognised serial lines are hidden to prevent accidental credential echo.');
+      readinessTimer = setTimeout(() => {
+        consoleStatus('No CheerLights setup-ready message received yet. Release BOOT and press RESET. If USB reconnects, stop and reopen the console, selecting the running application port. Boot is not confirmed.', 'warning');
+      }, 15000);
+    }
     consoleReader = port.readable.getReader(); $('serial-stop').disabled = false;
     const decoder = new TextDecoder();
     while (true) {
@@ -163,14 +193,28 @@ $('serial-start').addEventListener('click', async () => {
       const text = decoder.decode(value, {stream: true});
       if (clientConsole) {
         for (const line of clientConsole.push(text)) log(line);
+        if (clientConsole.ready) {
+          clearTimeout(readinessTimer);
+          consoleStatus(setupForm ? 'CheerLights firmware is running. Ready for Wi-Fi setup below.'
+            : 'CheerLights firmware is running. Use the CheerLights page for Wi-Fi setup.', 'pass');
+        }
         updateSetup();
       } else log(text);
     }
-  } catch (error) { log(error.message); }
+  } catch (error) {
+    failed = true;
+    rememberedPort = undefined;
+    consoleStatus(`Console not connected: ${error.message} Reopen the console and select the running application port. If needed, release BOOT and press RESET.`, 'error');
+    log(error.message);
+  }
   finally {
+    clearTimeout(readinessTimer);
     consoleReader?.releaseLock(); consoleReader = undefined;
     activeConsolePort = undefined; clientConsole = undefined; updateSetup();
-    if (port?.readable) await port.close().catch(error => log(error.message));
+    if (opened) await port.close().catch(error => log(error.message));
+    // A disconnect/reset invalidates native USB handles even after a good session.
+    rememberedPort = undefined;
+    if (!failed) consoleStatus('Console closed or USB disconnected. Reopen it to monitor the board.');
     $('serial-stop').disabled = true; setBusy(false);
   }
 });
@@ -185,6 +229,7 @@ setupForm?.addEventListener('submit', async event => {
     writer = activeConsolePort.writable.getWriter();
     await writer.write(payload);
     clientConsole.ready = false;
+    consoleStatus('Wi-Fi setup sent. Waiting for the board to confirm configuration and its TLS connection.');
     $('wifi-state').textContent = 'Setup sent locally over USB. Waiting for CQ_CONFIG_ACCEPTED, TLS and colour messages below.';
   } catch {
     $('wifi-state').textContent = 'Setup not confirmed. Check the SSID/password byte lengths, console connection and device setup status.';

@@ -36,9 +36,10 @@
 <output id="firmware-state" role="status">Loading client build metadata…</output>
 <div id="firmware-matrix" data-channel="cheerlightsq"></div>
 <h3>Watch the board and set up Wi-Fi</h3>
-<p>After flashing, open the console. If you do not see <code>CQ_SETUP_READY</code>, press the board RESET button. Wi-Fi setup becomes available only when the client is waiting for it.</p>
+<p>After flashing, open the console to check that the firmware is running. S2 Mini changes its native USB connection after flashing: wait for it to reconnect, then select the running application port, not the ROM downloader. Release BOOT; do not hold it while starting the firmware. If you do not see <code>CQ_SETUP_READY</code>, press RESET, then reopen the console if USB disconnects. Wi-Fi setup becomes available only after the setup-ready message arrives.</p>
 <button id="serial-start" type="button">Open serial console · 115200 baud</button>
 <button id="serial-stop" type="button" disabled>Stop console</button>
+<output id="serial-state" role="status" aria-live="polite">Console closed. Boot has not been checked.</output>
 <form id="wifi-setup" autocomplete="off">
 <fieldset id="wifi-fields" disabled><legend>Wi-Fi for this session only</legend>
 <label for="wifi-ssid">Wi-Fi network name (SSID)</label><input id="wifi-ssid" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
