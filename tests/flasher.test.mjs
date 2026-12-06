@@ -16,11 +16,11 @@ const source = fs.readFileSync(new URL('../site/flasher.js', import.meta.url), '
   .replace("import {program, inspectionLinks} from './installer.js';", '')
   .replace("import {ClientConsole, encodeSetup} from './cheerlightsq-setup.js';", '')
   .replace('import.meta.url', "'https://example.invalid/flasher.js'");
-async function fixture(program, requestPort = () => Promise.resolve({}), clientPage = false) {
+async function fixture(program, requestPort = () => Promise.resolve({}), clientPage = false, chip = 'esp32') {
   const ids = ['firmware-refresh', 'firmware-state', 'firmware-matrix', 'firmware-log', 'serial-start', 'serial-stop'];
   if (clientPage) ids.push('wifi-setup', 'wifi-fields', 'wifi-ssid', 'wifi-password', 'wifi-state');
   const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
-  const targets = ['esp32-baseline', 'esp32-mldsa44'].map(id => ({id, label: id, channel: 'esp32'}));
+  const targets = ['esp32-baseline', 'esp32-mldsa44'].map(id => ({id, label: id, channel: 'esp32', chip}));
   if (clientPage) {
     elements['firmware-matrix'].dataset.channel = 'cheerlightsq';
     elements['wifi-fields'].disabled = true;
@@ -89,6 +89,43 @@ test('CheerLightsQ UI sends setup only after readiness over USB and clears field
   assert.equal(calls.at(-1), 'close');
 });
 const controls = row => ({button: row.children.at(-3), progress: row.children.at(-2), status: row.children.at(-1)});
+
+test('connection failures show bootloader recovery rather than a stuck build check', async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const f = await fixture(async (_entry, services) => {
+    await services.port;
+    services.phase('checking-build');
+    services.phase('checking-images');
+    services.phase('connecting');
+    await pending;
+    throw Error("Failed to execute 'setSignals' on 'SerialPort': Failed to set control signals.");
+  }, undefined, false, 'esp32s2');
+  const selected = controls(f.rows[0]);
+  const attempt = selected.button.listeners.click();
+  await Promise.resolve(); await Promise.resolve();
+  assert.match(selected.status.textContent, /Connecting to the board bootloader/);
+  assert.match(selected.status.textContent, /BOOT \/ 0/);
+  assert.doesNotMatch(selected.status.textContent, /Checking latest build/);
+  release(); await attempt;
+  assert.equal(selected.status.className, 'error');
+  assert.match(selected.status.textContent, /No firmware has been written/);
+  assert.match(selected.status.textContent, /RESET \/ RST/);
+  assert.match(selected.status.textContent, /Espressif ESP32-S2, not the Zephyr/);
+  assert.equal(selected.button.disabled, false);
+});
+
+test('metadata failures do not suggest bootloader recovery or claim a verified transfer', async () => {
+  const f = await fixture(async (_entry, services) => {
+    await services.port;
+    services.phase('checking-build');
+    throw Error('Latest firmware build is queued/pending; no older-build fallback');
+  });
+  const selected = controls(f.rows[0]);
+  await selected.button.listeners.click();
+  assert.match(selected.status.textContent, /queued\/pending/);
+  assert.doesNotMatch(selected.status.textContent, /BOOT|transfer-verified|No firmware has been written/);
+});
 
 test('progress and verified completion stay beneath the clicked board button', async () => {
   let release;

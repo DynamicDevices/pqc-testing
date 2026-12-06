@@ -62,6 +62,16 @@ test('one verified snapshot; no full erase; reset and release port', async () =>
   assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
 });
 
+test('installer reports actual validation, connection, writing and reset phases in order', async () => {
+  const f = fixture();
+  const phases = [];
+  f.services.phase = phase => phases.push(phase);
+  await program(f.entry, f.services);
+  assert.deepEqual(phases, ['checking-build', 'checking-images', 'loading-usb',
+    'connecting', 'checking-device', 'rechecking-build', 'writing', 'resetting']);
+  assert.deepEqual(f.calls, ['open', 'write', 'reset', 'close']);
+});
+
 function idfFixture(targetId = 'esp32-cheerlightsq') {
   const f = fixture();
   const target = {...policy.targets.find(t => t.id === targetId)};
